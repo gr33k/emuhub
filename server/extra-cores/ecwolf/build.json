@@ -1,0 +1,28 @@
+{
+    "minimumEJSVersion": "4.2.2",
+    "version": "1.22.2-emuhub-ecwolf-webgl2.2",
+    "sourceType": "bundled",
+    "upstreamCommit": "cbd3eedd220e25715020e870303848e70999be53",
+    "libretroCommonCommit": "2a3f75550d79fab5c0deb45349de7011bf696f1a",
+    "retroarchCommit": "d907a125ee76e02a21d89003c140fd0b72886e90",
+    "emscriptenImage": "emscripten/emsdk:4.0.15",
+    "compatibilityPatch": "ecwolf-emulatorjs-file-path-abi.patch",
+    "inputPatch": "ecwolf-emuhub-keyboard-latch.patch",
+    "patches": [
+        "ecwolf-emulatorjs-file-path-abi.patch",
+        "ecwolf-emuhub-keyboard-latch.patch"
+    ],
+    "builtAt": "2026-08-23T18:00:10.989Z",
+    "variants": {
+        "standard": {
+            "filePrefix": "ecwolf",
+            "openGLES": 3,
+            "webGL": 2
+        },
+        "legacy": {
+            "filePrefix": "ecwolf_legacy",
+            "openGLES": 2,
+            "webGL": 1
+        }
+    }
+}

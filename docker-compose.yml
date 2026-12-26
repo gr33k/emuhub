@@ -1,0 +1,121 @@
+# All registered systems. Set EMUHUB_IMAGE in .env and remove unused mounts. Trusted LAN only.
+x-emuhub-volumes: &emuhub-volumes
+  - ./config:/config
+  - ./docker-compose.yml:/app/docker-compose.yml:ro
+  - ./data:/data
+  - ./roms/3do:/roms/3do:ro
+  - ./roms/amiga:/roms/amiga:ro
+  - ./roms/amstradcpc:/roms/amstradcpc:ro
+  - ./roms/arcade:/roms/arcade:ro
+  - ./roms/arduboy:/roms/arduboy:ro
+  - ./roms/atari2600:/roms/atari2600:ro
+  - ./roms/atari5200:/roms/atari5200:ro
+  - ./roms/atari7800:/roms/atari7800:ro
+  - ./roms/jaguar:/roms/jaguar:ro
+  - ./roms/lynx:/roms/lynx:ro
+  - ./roms/colecovision:/roms/colecovision:ro
+  - ./roms/c128:/roms/c128:ro
+  - ./roms/c64:/roms/c64:ro
+  - ./roms/pet:/roms/pet:ro
+  - ./roms/plus4:/roms/plus4:ro
+  - ./roms/doom:/roms/doom:ro
+  - ./roms/dos:/roms/dos:ro
+  - ./roms/channelf:/roms/channelf:ro
+  - ./roms/fds:/roms/fds:ro
+  - ./roms/gw:/roms/gw:ro
+  - ./roms/gb:/roms/gb:ro
+  - ./roms/gba:/roms/gba:ro
+  - ./roms/gbc:/roms/gbc:ro
+  - ./roms/segaGG:/roms/segaGG:ro
+  - ./roms/intv:/roms/intv:ro
+  - ./roms/lowresnx:/roms/lowresnx:ro
+  - ./roms/msx:/roms/msx:ro
+  - ./roms/msx2:/roms/msx2:ro
+  - ./roms/pc88:/roms/pc88:ro
+  - ./roms/supergrafx:/roms/supergrafx:ro
+  - ./roms/neogeoaes:/roms/neogeoaes:ro
+  - ./roms/neocd:/roms/neocd:ro
+  - ./roms/ngp:/roms/ngp:ro
+  - ./roms/nes:/roms/nes:ro
+  - ./roms/3ds:/roms/3ds:ro
+  - ./roms/n64:/roms/n64:ro
+  - ./roms/nds:/roms/nds:ro
+  - ./roms/gamecube:/roms/gamecube:ro
+  - ./roms/switch:/roms/switch:ro
+  - ./roms/switch2:/roms/switch2:ro
+  - ./roms/wii:/roms/wii:ro
+  - ./roms/wiiu:/roms/wiiu:ro
+  - ./roms/odyssey2:/roms/odyssey2:ro
+  - ./roms/pcfx:/roms/pcfx:ro
+  - ./roms/cdi:/roms/cdi:ro
+  - ./roms/p2000:/roms/p2000:ro
+  - ./roms/retro8:/roms/retro8:ro
+  - ./roms/psx:/roms/psx:ro
+  - ./roms/ps2:/roms/ps2:ro
+  - ./roms/ps3:/roms/ps3:ro
+  - ./roms/vita:/roms/vita:ro
+  - ./roms/pokemini:/roms/pokemini:ro
+  - ./roms/psp:/roms/psp:ro
+  - ./roms/quake:/roms/quake:ro
+  - ./roms/quake2:/roms/quake2:ro
+  - ./roms/scummvm:/roms/scummvm:ro
+  - ./roms/sega32x:/roms/sega32x:ro
+  - ./roms/segaCD:/roms/segaCD:ro
+  - ./roms/dreamcast:/roms/dreamcast:ro
+  - ./roms/segaMD:/roms/segaMD:ro
+  - ./roms/segaMS:/roms/segaMS:ro
+  - ./roms/segaSaturn:/roms/segaSaturn:ro
+  - ./roms/segaSG:/roms/segaSG:ro
+  - ./roms/x1:/roms/x1:ro
+  - ./roms/snes:/roms/snes:ro
+  - ./roms/tamagotchi:/roms/tamagotchi:ro
+  - ./roms/tic80:/roms/tic80:ro
+  - ./roms/pce:/roms/pce:ro
+  - ./roms/pcecd:/roms/pcecd:ro
+  - ./roms/vectrex:/roms/vectrex:ro
+  - ./roms/vic20:/roms/vic20:ro
+  - ./roms/vb:/roms/vb:ro
+  - ./roms/wolf3d:/roms/wolf3d:ro
+  - ./roms/ws:/roms/ws:ro
+  - ./roms/xbox:/roms/xbox:ro
+  - ./roms/xbox360:/roms/xbox360:ro
+  - ./roms/zxspectrum:/roms/zxspectrum:ro
+  - ./roms/zx81:/roms/zx81:ro
+
+services:
+  frontend:
+    build:
+      context: .
+      secrets: [screenscraper_dev_id, screenscraper_dev_pass, screenscraper_softname]
+    image: ${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    environment:
+      TRUSTED_PROXY_IPS: "${TRUSTED_PROXY_IPS:-}"
+      LAN_HTTPS_HOSTS: "${LAN_HTTPS_HOSTS:-}"
+      SERVER_MODE: frontend
+      FRONTEND_PORT: "80"
+      LAN_HTTPS_ENABLED: "false"
+    ports:
+      - "8080:80"
+    volumes: *emuhub-volumes
+    restart: unless-stopped
+
+  management:
+    image: ${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    environment:
+      TRUSTED_PROXY_IPS: "${TRUSTED_PROXY_IPS:-}"
+      LAN_HTTPS_HOSTS: "${LAN_HTTPS_HOSTS:-}"
+      SERVER_MODE: management
+      MANAGEMENT_PORT: "3000"
+      LAN_HTTPS_ENABLED: "false"
+    ports:
+      - "3000:3000"
+    volumes: *emuhub-volumes
+    restart: unless-stopped
+
+secrets:
+  screenscraper_dev_id:
+    file: ${SCREENSCRAPER_DEV_ID_FILE:?Use a file outside the checkout}
+  screenscraper_dev_pass:
+    file: ${SCREENSCRAPER_DEV_PASS_FILE:?Use a file outside the checkout}
+  screenscraper_softname:
+    file: ${SCREENSCRAPER_SOFTNAME_FILE:?Use a file outside the checkout}

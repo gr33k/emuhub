@@ -1,0 +1,29 @@
+# LAN starter only. Set EMUHUB_IMAGE in a private .env file before starting.
+x-emuhub-volumes: &emuhub-volumes
+  - ./config:/config
+  - ./data:/data
+  - ./roms/nes:/roms/nes:ro
+  - ./roms/snes:/roms/snes:ro
+
+services:
+  frontend:
+    image: ${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    environment:
+      SERVER_MODE: frontend
+      FRONTEND_PORT: "80"
+      LAN_HTTPS_ENABLED: "false"
+    ports:
+      - "8080:80"
+    volumes: *emuhub-volumes
+    restart: unless-stopped
+
+  management:
+    image: ${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    environment:
+      SERVER_MODE: management
+      MANAGEMENT_PORT: "3000"
+      LAN_HTTPS_ENABLED: "false"
+    ports:
+      - "3000:3000"
+    volumes: *emuhub-volumes
+    restart: unless-stopped

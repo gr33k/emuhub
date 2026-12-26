@@ -1,0 +1,19 @@
+{
+  "minimumEJSVersion": "4.2.2",
+  "version": "e092097037d4-emuhub-source",
+  "sourceType": "bundled",
+  "displayName": "FinalBurn Alpha 2012 Neo Geo",
+  "upstreamCommit": "e092097037d494c50d17c5144a2758d68538061b",
+  "retroarchCommit": "170ffa717026f4cc1c17a6096d09a245e4f9b448",
+  "emscriptenImage": "emscripten/emsdk:4.0.15",
+  "initialHeap": 268435456,
+  "openGLES": 3,
+  "webGL": 2,
+  "threaded": false,
+  "patches": [],
+  "sourceJsSize": 537278,
+  "sourceWasmSize": 15969392,
+  "sourceJsSha256": "f17ee44f9551937d0e2e001a99cc5306a260de34c3daf9bfb38f9621e05083a5",
+  "sourceWasmSha256": "da5e37f53e8213dc20b5a29ad1ced5ad2eb39e024e5bda48fedf5aa1236745bc",
+  "builtAt": "2026-08-24T04:59:09.211Z"
+}

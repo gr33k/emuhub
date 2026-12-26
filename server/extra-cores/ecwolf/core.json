@@ -1,0 +1,1 @@
+{"name":"ecwolf","extensions":[],"makeoptions":{"buildpath":"./","makescript":"Makefile","arguments":["platform=emscripten"]},"options":{},"save":"srm","repo":"https://github.com/libretro/ecwolf"}

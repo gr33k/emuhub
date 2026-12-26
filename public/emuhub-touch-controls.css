@@ -1,0 +1,20 @@
+.emuhub-system-artwork .ejs_virtualGamepad_parent > :not(.emuhub-touch-art) { display: none !important; }
+.emuhub-system-artwork .ejs_canvas_parent {
+  position: absolute !important;
+  inset: var(--eh-touch-top, 0px) var(--eh-touch-side, 0px) var(--eh-touch-bottom, 0px) !important;
+  width: auto !important;
+  height: auto !important;
+}
+.emuhub-system-artwork .ejs_canvas { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+.emuhub-touch-art { position: absolute; inset: 0; overflow: hidden; box-sizing: border-box; pointer-events: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.emuhub-touch-panel { position: absolute; user-select: none; -webkit-user-select: none; }
+.emuhub-touch-panel > img { position: absolute; max-width: none; max-height: none; pointer-events: none; }
+.emuhub-touch-art .emuhub-touch-target { position: absolute; display: block; box-sizing: border-box; min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; appearance: none; background: transparent; box-shadow: none; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.emuhub-touch-outline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+.emuhub-touch-outline path { fill: rgb(65 214 230 / 14%); stroke: #63e3ef; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.emuhub-show-targets .emuhub-touch-outline, .emuhub-touch-target[data-pressed] .emuhub-touch-outline { display: block; }
+.emuhub-touch-target[data-pressed] { background: rgb(64 216 235 / 22%) !important; box-shadow: inset 0 0 8px rgb(98 223 255 / 65%) !important; }
+.emuhub-touch-target:focus-visible { outline: 2px solid #5dd6e5; outline-offset: 2px; }
+.emuhub-touch-art .emuhub-touch-supplemental { background: #131a23; color: #e5ebf0; border: 1px solid #54616b; font: 600 11px sans-serif; }
+.emuhub-touch-classic, .emuhub-touch-stick-click { position: absolute; bottom: max(4px, env(safe-area-inset-bottom, 0px)); pointer-events: auto; touch-action: none; color: #d4dce5; background: #10151deb; border: 1px solid #46505c; border-radius: 4px; padding: 5px 8px; font: 11px sans-serif; }
+.emuhub-touch-classic { left: 50%; transform: translateX(-50%); }

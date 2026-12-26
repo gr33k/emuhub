@@ -1,0 +1,3 @@
+Bundled X Millennium libretro Emscripten core for EmuHub.
+Upstream project: https://github.com/libretro/xmil-libretro
+Built with EmulatorJS RetroArch; upstream and bundled dependency licenses apply.

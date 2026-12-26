@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/favicon-eh.png" id="emuhub-favicon">
+    <link rel="preload" as="image" href="/retro-paradise-backdrop.webp" fetchpriority="high">
+    <link rel="preload" as="image" href="/retro-paradise-lockup.webp" fetchpriority="high">
+    <script>
+      (() => {
+        const fallback = '/retro-paradise-lockup.webp';
+        const match = window.location.pathname.match(/^\/play\/([^/]+)\/([^/?#]+)/);
+        let bootArt = { source: fallback, fallbackSource: fallback, isGame: false };
+        if (match) {
+          try {
+            const systemId = decodeURIComponent(match[1]);
+            const gameId = decodeURIComponent(match[2]);
+            const safeSystem = /^[a-zA-Z0-9_.-]+$/.test(systemId) && !systemId.includes('..');
+            const safeGame = gameId && gameId.length <= 512 && !gameId.includes('/') && !gameId.includes('\\');
+            if (safeSystem && safeGame) {
+              bootArt = {
+                source: `/api/launch-art/${encodeURIComponent(systemId)}/${encodeURIComponent(gameId)}`,
+                fallbackSource: `/data/main/logos/${encodeURIComponent(systemId)}.png`,
+                isGame: true,
+              };
+            }
+          } catch (_error) {}
+        }
+        window.__EMUHUB_BOOT_ART__ = bootArt;
+        const themeBackground = '/retro-paradise-backdrop.webp';
+        let loaderMode = 'theme';
+        let loaderBackground = themeBackground;
+        let systemBackground = '';
+        try {
+          const stored = window.localStorage.getItem('emuhub.web.loader-artwork');
+          if (['game', 'game-clean', 'system'].includes(stored)) loaderMode = stored;
+        } catch (_error) {}
+        if (match && bootArt.isGame && loaderMode !== 'theme') {
+          const systemId = decodeURIComponent(match[1]);
+          systemBackground = `/data/main/backgrounds/${encodeURIComponent(systemId)}.png`;
+          loaderBackground = systemBackground;
+          if (loaderMode === 'game' || loaderMode === 'game-clean') {
+            try {
+              const hint = JSON.parse(window.sessionStorage.getItem('emuhub.web.loader-launch') || 'null');
+              if (hint?.path === window.location.pathname && hint.systemId === systemId
+                && hint.hasBackground === true && typeof hint.gameKey === 'string'
+                && hint.gameKey.length > 0 && hint.gameKey.length <= 512) {
+                loaderBackground = `/data/${encodeURIComponent(systemId)}/backgrounds/${encodeURIComponent(hint.gameKey)}.png`;
+              }
+            } catch (_error) {}
+          }
+        }
+        const showGameLogo = bootArt.isGame && loaderMode !== 'game-clean' && loaderMode !== 'system';
+        window.__EMUHUB_LOADER_ARTWORK__ = { showGameLogo };
+        const wallpaperLayers = loaderBackground === themeBackground
+          ? `url("${themeBackground}")`
+          : `url("${loaderBackground}")${loaderBackground === systemBackground ? '' : `, url("${systemBackground}")`}, url("${themeBackground}")`;
+        document.documentElement.style.setProperty('--emuhub-loader-wallpaper', wallpaperLayers);
+        if (showGameLogo) {
+          const preload = document.createElement('link');
+          preload.rel = 'preload';
+          preload.as = 'image';
+          preload.href = bootArt.source;
+          preload.fetchPriority = 'high';
+          document.head.appendChild(preload);
+        }
+      })();
+    </script>
+    <title>EmuHub - Retro Paradise</title>
+    <meta name="description" content="Hyperspin-style retro gaming frontend with EmulatorJS. Play classic console games directly in your browser.">
+    <meta name="author" content="EmuHub" />
+
+    <link rel="canonical" href="https://emuhub.tv/">
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EmuHub">
+    <meta property="og:url" content="https://emuhub.tv/">
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="image_src" href="https://emuhub.tv/emuhub-social-preview-20260831.png">
+    <meta property="og:title" content="EmuHub - Retro Paradise">
+    <meta name="twitter:title" content="EmuHub - Retro Paradise">
+    <meta property="og:description" content="Hyperspin-style retro gaming frontend with EmulatorJS. Play classic console games directly in your browser.">
+    <meta name="twitter:description" content="Hyperspin-style retro gaming frontend with EmulatorJS. Play classic console games directly in your browser.">
+    <meta property="og:image" content="https://emuhub.tv/emuhub-social-preview-20260831.png">
+    <meta property="og:image:url" content="https://emuhub.tv/emuhub-social-preview-20260831.png">
+    <meta property="og:image:secure_url" content="https://emuhub.tv/emuhub-social-preview-20260831.png">
+    <meta property="og:image:type" content="image/png">
+    <meta name="twitter:image" content="https://emuhub.tv/emuhub-social-preview-20260831.png">
+    <meta name="twitter:image:alt" content="EmuHub logo">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="EmuHub logo">
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #090d14;
+      color: #e2e8f0;
+    }
+
+    #root {
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .emuhub-boot-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+      background-color: #05071d;
+      background-image: var(--emuhub-loader-wallpaper, url("/retro-paradise-backdrop.webp"));
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .emuhub-management .emuhub-boot-loader {
+      background-color: #05071d;
+      background-image: none;
+    }
+
+    .emuhub-management .emuhub-boot-loader__content::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      left: 50%;
+      width: min(42rem, 100vw);
+      height: 20rem;
+      transform: translateX(-50%);
+      background: url("/retro-paradise-backdrop.webp") center / cover no-repeat;
+      -webkit-mask-image: radial-gradient(ellipse at center, #000 38%, transparent 76%);
+      mask-image: radial-gradient(ellipse at center, #000 38%, transparent 76%);
+    }
+
+    .emuhub-boot-loader::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(2,4,18,0.35), rgba(2,4,18,0.30) 48%, rgba(2,4,18,0.64));
+    }
+
+    .emuhub-management .emuhub-boot-loader::before {
+      display: none;
+    }
+
+    .emuhub-boot-loader__content {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      width: 100%;
+      max-width: 48rem;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      text-align: center;
+    }
+
+    .emuhub-boot-loader__logo {
+      width: min(28rem, calc(100vw - 48px));
+      height: auto;
+      max-height: 14rem;
+      object-fit: contain;
+      filter: drop-shadow(0 0 26px rgba(37,99,235,0.28));
+    }
+
+    .emuhub-boot-loader__game-logo {
+      width: min(23rem, calc(100vw - 48px));
+      height: auto;
+      max-height: 11rem;
+      object-fit: contain;
+      filter: drop-shadow(0 0 24px rgba(37,99,235,0.24));
+    }
+
+    .emuhub-boot-loader__status {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .emuhub-boot-loader__eyebrow,
+    .emuhub-boot-loader__progress,
+    .emuhub-boot-loader__message {
+      display: none;
+    }
+
+    .emuhub-management .emuhub-boot-loader__content {
+      gap: 0;
+      transform: translateY(-12px);
+    }
+
+    .emuhub-management .emuhub-boot-loader__eyebrow {
+      display: block;
+      margin-bottom: 18px;
+      color: #91c8e5;
+      font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+    }
+
+    .emuhub-management .emuhub-boot-loader__logo {
+      width: min(30rem, calc(100vw - 56px));
+      margin-inline: auto;
+    }
+
+    .emuhub-management .emuhub-boot-loader__status {
+      display: none;
+    }
+
+    .emuhub-management .emuhub-boot-loader__progress {
+      display: block;
+      width: min(19rem, calc(100vw - 72px));
+      height: 3px;
+      margin-top: 20px;
+      overflow: hidden;
+      background: rgba(118, 169, 198, 0.2);
+    }
+
+    .emuhub-boot-loader__progress::after {
+      display: block;
+      width: 38%;
+      height: 100%;
+      content: "";
+      background: linear-gradient(90deg, #3296d8, #8edbff);
+      animation: emuhub-boot-progress 1.5s ease-in-out infinite alternate;
+    }
+
+    .emuhub-management .emuhub-boot-loader__message {
+      display: block;
+      margin-top: 15px;
+      color: #b9c8d5;
+      font: 500 12px/1.5 ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .emuhub-boot-loader__spinner {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      border: 2px solid rgba(103,232,249,0.18);
+      border-top-color: rgba(103,232,249,0.92);
+      animation: emuhub-boot-spin 0.9s linear infinite;
+    }
+
+    @keyframes emuhub-boot-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes emuhub-boot-progress {
+      from { transform: translateX(-105%); }
+      to { transform: translateX(270%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .emuhub-boot-loader__progress::after { animation: none; transform: translateX(85%); }
+    }
+  </style>
+</head>
+
+  <body>
+    <script>
+      if (window.__EMUHUB_RUNTIME__ && window.__EMUHUB_RUNTIME__.mode === 'management') {
+        document.documentElement.classList.add('emuhub-management');
+      }
+    </script>
+    <div id="root">
+      <div class="emuhub-boot-loader" role="status" aria-live="polite" aria-label="Loading EmuHub">
+        <div class="emuhub-boot-loader__content">
+          <span class="emuhub-boot-loader__eyebrow">Management console</span>
+          <img id="emuhub-boot-logo" class="emuhub-boot-loader__logo" src="/retro-paradise-lockup.webp" alt="EmuHub" decoding="sync" fetchpriority="high">
+          <img id="emuhub-boot-game-logo" class="emuhub-boot-loader__game-logo" alt="Selected game wheel logo" decoding="async" hidden>
+          <script>
+            (() => {
+              const image = document.getElementById('emuhub-boot-game-logo');
+              const bootArt = document.documentElement.classList.contains('emuhub-management') ? null : window.__EMUHUB_BOOT_ART__;
+              if (!bootArt?.isGame || window.__EMUHUB_LOADER_ARTWORK__?.showGameLogo !== true) return;
+              image.hidden = false;
+              image.addEventListener('error', () => {
+                if (image.src.endsWith(bootArt.fallbackSource)) {
+                  image.hidden = true;
+                  return;
+                }
+                image.src = bootArt.fallbackSource;
+              });
+              image.src = bootArt.source;
+            })();
+          </script>
+          <div class="emuhub-boot-loader__status">
+            <span class="emuhub-boot-loader__spinner" aria-hidden="true"></span>
+          </div>
+          <span class="emuhub-boot-loader__progress" role="progressbar" aria-label="Opening management console"></span>
+          <span class="emuhub-boot-loader__message">Opening your dashboard</span>
+        </div>
+      </div>
+    </div>
+    <script src="/webos-native-bridge.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

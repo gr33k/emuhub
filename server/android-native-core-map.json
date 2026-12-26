@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": "clients/android-mobile/app/src/main/cpp/gambatte",
+  "minimumAndroidApi": 26,
+  "systems": {
+    "gb": {
+      "name": "Game Boy",
+      "coreId": "gambatte",
+      "allowedCoreIds": ["gambatte"],
+      "launchCorePolicy": "system-core",
+      "distribution": "bundled",
+      "limitation": "Android phone native launch currently supports Game Boy through the bundled Gambatte core."
+    },
+    "gbc": {
+      "name": "Game Boy Color",
+      "coreId": "gambatte",
+      "allowedCoreIds": ["gambatte"],
+      "launchCorePolicy": "system-core",
+      "distribution": "bundled",
+      "limitation": "Android phone native launch currently supports Game Boy Color through the bundled Gambatte core."
+    }
+  }
+}

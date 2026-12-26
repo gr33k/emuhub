@@ -1,0 +1,1 @@
+{"name":"DoubleCherryGB","extensions":[],"makeoptions":{"buildpath":"./","makescript":"Makefile","arguments":["platform=emscripten"]},"options":{},"save":"srm","license":"LICENSE","repo":"https://github.com/TimOelrichs/doublecherryGB-libretro"}

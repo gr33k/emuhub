@@ -1,0 +1,1 @@
+{"name":"quasi88","extensions":["d88","m3u"],"makeoptions":{"buildpath":"./","makescript":"Makefile","arguments":["platform=emscripten"]},"options":{},"save":"srm","license":"LICENSE","repo":"https://github.com/libretro/quasi88-libretro"}

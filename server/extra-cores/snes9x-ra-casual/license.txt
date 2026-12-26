@@ -1,0 +1,8 @@
+Source-only metadata for the EmuHub Snes9x RetroAchievements casual canary.
+
+The build script packages the full license texts from each pinned source checkout:
+- Snes9x: https://github.com/libretro/snes9x
+- EmulatorJS RetroArch: https://github.com/EmulatorJS/RetroArch
+- rcheevos: https://github.com/RetroAchievements/rcheevos
+
+No compiled or redistributed third-party binary is present in this directory.

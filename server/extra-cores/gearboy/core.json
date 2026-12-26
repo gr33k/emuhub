@@ -1,0 +1,1 @@
+{"name":"gearboy","extensions":[],"makeoptions":{"buildpath":"./platforms/libretro","makescript":"Makefile","arguments":["platform=emscripten"]},"options":{},"save":"srm","license":"LICENSE","repo":"https://github.com/drhelius/Gearboy"}

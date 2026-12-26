@@ -1,0 +1,18 @@
+{
+    "minimumEJSVersion": "4.2.2",
+    "version": "1.22.2-emuhub-pokemini-local.2",
+    "upstreamCommit": "bb009b1379ad15f1514f20ca7cbf710b4af42b3e",
+    "builtAt": "2026-07-18T21:06:38.738Z",
+    "variants": {
+        "standard": {
+            "filePrefix": "pokemini",
+            "openGLES": 3,
+            "webGL": 2
+        },
+        "legacy": {
+            "filePrefix": "pokemini_legacy",
+            "openGLES": 2,
+            "webGL": 1
+        }
+    }
+}

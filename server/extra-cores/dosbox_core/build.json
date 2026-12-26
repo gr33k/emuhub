@@ -1,0 +1,8 @@
+{
+    "minimumEJSVersion": "4.2.2",
+    "version": "1.22.2-emuhub-dosbox-core-local",
+    "stability": "experimental",
+    "recommendedRole": "backup",
+    "upstreamCommit": "local",
+    "builtAt": "2026-05-28T08:35:45.553Z"
+}

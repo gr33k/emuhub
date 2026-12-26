@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 49 480 277" role="img" aria-labelledby="title desc">
+  <title id="title">8BitDo SN30 Pro button layout</title>
+  <desc id="desc">D-pad on the upper left, B below X and A to its right, Select and Start in the center, two analog sticks below, and shoulder buttons at the top.</desc>
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#65748b"/>
+      <stop offset=".2" stop-color="#344258"/>
+      <stop offset=".7" stop-color="#1a273b"/>
+      <stop offset="1" stop-color="#101b2d"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#33435b"/>
+      <stop offset="1" stop-color="#152238"/>
+    </linearGradient>
+    <radialGradient id="stick">
+      <stop stop-color="#3d4c62"/>
+      <stop offset=".78" stop-color="#233249"/>
+      <stop offset="1" stop-color="#111d30"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-35%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="12" stdDeviation="13" flood-color="#000917" flood-opacity=".52"/>
+    </filter>
+    <style>
+      .button-label{font-family:Arial,sans-serif;font-size:17px;font-weight:800;fill:#eef9ff;text-anchor:middle;dominant-baseline:central}
+      .small-label{font-family:Arial,sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;fill:#a9c7dc;text-anchor:middle}
+      .guide-label{font-family:Arial,sans-serif;font-size:11px;font-weight:800;letter-spacing:1px;fill:#64def1;text-anchor:middle}
+    </style>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M140 102Q139 70 163 65H248Q268 66 267 91H373Q372 66 392 65H477Q501 70 500 102" fill="#1a283b" stroke="#6a8298" stroke-width="3"/>
+    <path d="M109 108Q125 86 179 85H461Q515 86 531 108Q556 139 548 208Q544 279 488 304Q457 317 415 296Q360 276 320 276Q280 276 225 296Q183 317 152 304Q96 279 92 208Q84 139 109 108Z" fill="url(#shell)" stroke="#7a91a5" stroke-width="3"/>
+    <path d="M111 156Q112 107 169 104H471Q528 107 529 156L524 210Q520 268 476 285Q454 293 423 278Q371 253 320 253Q269 253 217 278Q186 293 164 285Q120 268 116 210Z" fill="url(#face)" stroke="#19283d" stroke-width="2"/>
+    <path d="M144 86H237M403 86H496" stroke="#8ba7b8" stroke-width="7" stroke-linecap="round" opacity=".72"/>
+    <path d="M145 79H222M418 79H495" stroke="#1a283c" stroke-width="9" stroke-linecap="round"/>
+    <path d="M156 114Q320 91 484 114" fill="none" stroke="#a8c0ce" stroke-opacity=".19" stroke-width="3"/>
+  </g>
+  <g aria-label="D-pad">
+    <circle cx="176" cy="162" r="50" fill="#0c192b" stroke="#51647a" stroke-width="3"/>
+    <path d="M160 124H192V146H214V178H192V200H160V178H138V146H160Z" fill="#0e1827" stroke="#667e93" stroke-width="2"/>
+    <circle cx="176" cy="162" r="11" fill="#1d2e43" stroke="#738da2"/>
+    <path d="M176 130v10m0 44v10m-32-32h10m44 0h10" stroke="#9eb9c7" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g aria-label="Left and right sticks">
+    <circle cx="220" cy="245" r="43" fill="#0d192a" stroke="#536a80" stroke-width="3"/>
+    <circle cx="220" cy="245" r="31" fill="url(#stick)" stroke="#8099ac" stroke-width="2"/>
+    <circle cx="220" cy="245" r="23" fill="none" stroke="#7d95a9" stroke-opacity=".45"/>
+    <circle cx="420" cy="245" r="43" fill="#0d192a" stroke="#536a80" stroke-width="3"/>
+    <circle cx="420" cy="245" r="31" fill="url(#stick)" stroke="#8099ac" stroke-width="2"/>
+    <circle cx="420" cy="245" r="23" fill="none" stroke="#7d95a9" stroke-opacity=".45"/>
+  </g>
+  <g aria-label="Select, Start, star and home">
+    <rect x="272" y="160" width="30" height="12" rx="6" fill="#0b1727" stroke="#8198a8" stroke-width="2" transform="rotate(-17 287 166)"/>
+    <rect x="338" y="160" width="30" height="12" rx="6" fill="#0b1727" stroke="#8198a8" stroke-width="2" transform="rotate(-17 353 166)"/>
+    <text class="small-label" x="286" y="151">SELECT</text>
+    <text class="small-label" x="353" y="151">START</text>
+    <circle cx="298" cy="229" r="13" fill="#142238" stroke="#668498" stroke-width="2"/>
+    <circle cx="342" cy="229" r="13" fill="#142238" stroke="#668498" stroke-width="2"/>
+    <text class="button-label" x="298" y="228" style="font-size:15px">★</text>
+    <path d="M336 230v-6l6-5 6 5v6h-4v-5h-4v5z" fill="#d4e6ee"/>
+  </g>
+  <g aria-label="Face buttons X, Y, A, B">
+    <circle cx="466" cy="130" r="21" fill="#101b2e" stroke="#97aec0" stroke-width="3"/>
+    <circle cx="433" cy="163" r="21" fill="#101b2e" stroke="#97aec0" stroke-width="3"/>
+    <circle cx="499" cy="163" r="21" fill="#101b2e" stroke="#97aec0" stroke-width="3"/>
+    <circle cx="466" cy="196" r="21" fill="#101b2e" stroke="#97aec0" stroke-width="3"/>
+    <text class="button-label" x="466" y="129">X</text>
+    <text class="button-label" x="433" y="162">Y</text>
+    <text class="button-label" x="499" y="162">A</text>
+    <text class="button-label" x="466" y="195">B</text>
+  </g>
+  <text class="guide-label" x="171" y="61">L / L2</text>
+  <text class="guide-label" x="469" y="61">R / R2</text>
+  <text class="small-label" x="220" y="319">L3</text>
+  <text class="small-label" x="420" y="319">R3</text>
+  <path d="M184 308h72m128 0h72" stroke="#397e91" stroke-width="1.5" opacity=".7"/>
+</svg>

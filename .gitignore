@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+/config/
+/data/
+/roms/
+/secrets/
+*.pem
+*.key
+*.log
+*.wasm
+*.data
+*.7z
+*.exe
+*.mp4

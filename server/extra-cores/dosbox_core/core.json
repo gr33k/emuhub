@@ -1,0 +1,1 @@
+{"name":"dosbox_core","extensions":["exe","com","bat","conf","cue","iso","zip","dosz"],"makeoptions":{},"needs_fullpath":true,"experimental":true,"repo":"https://github.com/realnc/dosbox-core"}

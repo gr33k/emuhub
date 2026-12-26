@@ -1,0 +1,61 @@
+name: Beta bug report
+description: Report a reproducible EmuHub Web, Admin, or client issue.
+title: "[Beta] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing EmuHub. Please describe the behavior, not just the error message. Do not attach games, ROMs, BIOS, firmware, account tokens, passwords, or private server logs. Remove personal and network details from screenshots.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Web player
+        - Admin panel
+        - PS5 client
+        - Other native client
+    validations:
+      required: true
+  - type: input
+    id: system-core
+    attributes:
+      label: System and core, if known
+      placeholder: "Example: Arcade / FBNeo"
+  - type: input
+    id: version
+    attributes:
+      label: EmuHub version and device/browser
+      placeholder: "Example: beta build shown in About, Chrome on Windows"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the last working screen and the action that triggers the problem.
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include a short error excerpt or a redacted screenshot if it helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: repeatable
+    attributes:
+      label: Can you reproduce it after a page reload or app restart?
+      options:
+        - "Yes"
+        - "No"
+        - Not tried

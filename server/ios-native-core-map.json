@@ -1,0 +1,791 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-03T16:59:45.804Z",
+  "generatedFrom": "clients/ios/EmuHubRemote/Resources/NativeCores/ios-native-core-manifest.json",
+  "minimumIOS": "15.0",
+  "systems": {
+    "nes": {
+      "name": "NES",
+      "coreId": "nestopia",
+      "allowedCoreIds": [
+        "nestopia"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "fds": {
+      "name": "Famicom Disk System",
+      "coreId": "nestopia",
+      "allowedCoreIds": [
+        "nestopia"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "iOS uses Nestopia because the current Mesen framework crashes during FDS content startup.",
+      "qualification": "unverified"
+    },
+    "snes": {
+      "name": "SNES",
+      "coreId": "snes9x",
+      "allowedCoreIds": [
+        "snes9x"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "gb": {
+      "name": "Game Boy",
+      "coreId": "gambatte",
+      "allowedCoreIds": [
+        "gambatte"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "gbc": {
+      "name": "Game Boy Color",
+      "coreId": "gambatte",
+      "allowedCoreIds": [
+        "gambatte"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "gba": {
+      "name": "Game Boy Advance",
+      "coreId": "mgba",
+      "allowedCoreIds": [
+        "mgba"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "n64": {
+      "name": "Nintendo 64",
+      "coreId": "mupen64plus_next",
+      "allowedCoreIds": [
+        "mupen64plus_next"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-performance-gate",
+      "limitation": "Bundling is supported, but stock-iOS gameplay requires physical performance proof.",
+      "qualification": "unverified"
+    },
+    "nds": {
+      "name": "Nintendo DS",
+      "coreId": "desmume",
+      "allowedCoreIds": [
+        "desmume"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-performance-gate",
+      "limitation": "Bundling is supported, but stock-iOS gameplay requires physical performance proof.",
+      "qualification": "unverified"
+    },
+    "vb": {
+      "name": "Virtual Boy",
+      "coreId": "mednafen_vb",
+      "allowedCoreIds": [
+        "mednafen_vb"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "pokemini": {
+      "name": "Pokémon Mini",
+      "coreId": "pokemini",
+      "allowedCoreIds": [
+        "pokemini"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "gamecube": {
+      "name": "Nintendo GameCube",
+      "coreId": "dolphin",
+      "allowedCoreIds": [
+        "dolphin"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "Dolphin requires JIT for playable speed and is not viable in the stock-iOS App Store lane.",
+      "qualification": "unverified"
+    },
+    "wii": {
+      "name": "Nintendo Wii",
+      "coreId": "dolphin",
+      "allowedCoreIds": [
+        "dolphin"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "Dolphin requires JIT for playable speed and is not viable in the stock-iOS App Store lane.",
+      "qualification": "unverified"
+    },
+    "segaMD": {
+      "name": "Sega Genesis / Mega Drive",
+      "coreId": "genesis_plus_gx",
+      "allowedCoreIds": [
+        "genesis_plus_gx"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "segaMS": {
+      "name": "Sega Master System",
+      "coreId": "smsplus",
+      "allowedCoreIds": [
+        "smsplus"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "segaGG": {
+      "name": "Game Gear",
+      "coreId": "genesis_plus_gx",
+      "allowedCoreIds": [
+        "genesis_plus_gx"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "segaCD": {
+      "name": "Sega CD",
+      "coreId": "picodrive",
+      "allowedCoreIds": [
+        "picodrive"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "sega32x": {
+      "name": "Sega 32X",
+      "coreId": "picodrive",
+      "allowedCoreIds": [
+        "picodrive"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "segaSaturn": {
+      "name": "Sega Saturn",
+      "coreId": "yabause",
+      "allowedCoreIds": [
+        "yabause"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-performance-gate",
+      "limitation": "Bundling is supported, but stock-iOS gameplay requires physical performance proof.",
+      "qualification": "unverified"
+    },
+    "dreamcast": {
+      "name": "Sega Dreamcast",
+      "coreId": "flycast",
+      "allowedCoreIds": [
+        "flycast"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "Flycast is available for sideload experiments but is outside RetroArch current App Store core set.",
+      "qualification": "unverified"
+    },
+    "segaSG": {
+      "name": "SG-1000",
+      "coreId": "genesis_plus_gx",
+      "allowedCoreIds": [
+        "genesis_plus_gx"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "psx": {
+      "name": "PlayStation",
+      "coreId": "pcsx_rearmed",
+      "allowedCoreIds": [
+        "pcsx_rearmed"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-performance-gate",
+      "limitation": "Bundling is supported, but stock-iOS gameplay requires physical performance proof.",
+      "qualification": "unverified"
+    },
+    "psp": {
+      "name": "PSP",
+      "coreId": "ppsspp",
+      "allowedCoreIds": [
+        "ppsspp"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-performance-gate",
+      "limitation": "Bundling is supported, but stock-iOS gameplay requires physical performance proof.",
+      "qualification": "unverified"
+    },
+    "atari2600": {
+      "name": "Atari 2600",
+      "coreId": "stella2014",
+      "allowedCoreIds": [
+        "stella2014"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "atari5200": {
+      "name": "Atari 5200",
+      "coreId": "a5200",
+      "allowedCoreIds": [
+        "a5200"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "atari7800": {
+      "name": "Atari 7800",
+      "coreId": "prosystem",
+      "allowedCoreIds": [
+        "prosystem"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "jaguar": {
+      "name": "Atari Jaguar",
+      "coreId": "virtualjaguar",
+      "allowedCoreIds": [
+        "virtualjaguar"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "lynx": {
+      "name": "Atari Lynx",
+      "coreId": "handy",
+      "allowedCoreIds": [
+        "handy"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "pce": {
+      "name": "TurboGrafx-16 / PC Engine",
+      "coreId": "mednafen_pce",
+      "allowedCoreIds": [
+        "mednafen_pce"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "pcecd": {
+      "name": "TurboGrafx-CD / PC Engine CD",
+      "coreId": "mednafen_pce",
+      "allowedCoreIds": [
+        "mednafen_pce"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "pcfx": {
+      "name": "PC-FX",
+      "coreId": "mednafen_pcfx",
+      "allowedCoreIds": [
+        "mednafen_pcfx"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-performance-gate",
+      "limitation": "Bundling is supported, but stock-iOS gameplay requires physical performance proof.",
+      "qualification": "unverified"
+    },
+    "ngp": {
+      "name": "Neo Geo Pocket / Color",
+      "coreId": "mednafen_ngp",
+      "allowedCoreIds": [
+        "mednafen_ngp"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "arcade": {
+      "name": "Arcade (MAME)",
+      "coreId": "mame2003_plus",
+      "allowedCoreIds": [
+        "mame2003_plus",
+        "fbneo",
+        "fbalpha2012_cps2"
+      ],
+      "launchCorePolicy": "preferred-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "3do": {
+      "name": "3DO",
+      "coreId": "opera",
+      "allowedCoreIds": [
+        "opera"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "colecovision": {
+      "name": "ColecoVision",
+      "coreId": "gearcoleco",
+      "allowedCoreIds": [
+        "gearcoleco"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "odyssey2": {
+      "name": "Odyssey 2 / Videopac",
+      "coreId": "o2em",
+      "allowedCoreIds": [
+        "o2em"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "vectrex": {
+      "name": "Vectrex",
+      "coreId": "vecx",
+      "allowedCoreIds": [
+        "vecx"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "intv": {
+      "name": "Intellivision",
+      "coreId": "freeintv",
+      "allowedCoreIds": [
+        "freeintv"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "ws": {
+      "name": "WonderSwan / Color",
+      "coreId": "mednafen_wswan",
+      "allowedCoreIds": [
+        "mednafen_wswan"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "doom": {
+      "name": "DOOM",
+      "coreId": "prboom",
+      "allowedCoreIds": [
+        "prboom"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "dos": {
+      "name": "DOS",
+      "coreId": "dosbox_pure",
+      "allowedCoreIds": [
+        "dosbox_pure"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "msx": {
+      "name": "MSX",
+      "coreId": "bluemsx",
+      "allowedCoreIds": [
+        "bluemsx"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "msx2": {
+      "name": "MSX2",
+      "coreId": "bluemsx",
+      "allowedCoreIds": [
+        "bluemsx"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "amiga": {
+      "name": "Amiga",
+      "coreId": "puae",
+      "allowedCoreIds": [
+        "puae"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "c64": {
+      "name": "Commodore 64",
+      "coreId": "vice_x64sc",
+      "allowedCoreIds": [
+        "vice_x64sc"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "c128": {
+      "name": "Commodore 128",
+      "coreId": "vice_x128",
+      "allowedCoreIds": [
+        "vice_x128"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "vic20": {
+      "name": "VIC-20",
+      "coreId": "vice_xvic",
+      "allowedCoreIds": [
+        "vice_xvic"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "pet": {
+      "name": "Commodore PET",
+      "coreId": "vice_xpet",
+      "allowedCoreIds": [
+        "vice_xpet"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "plus4": {
+      "name": "Commodore Plus/4",
+      "coreId": "vice_xplus4",
+      "allowedCoreIds": [
+        "vice_xplus4"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "scummvm": {
+      "name": "ScummVM",
+      "coreId": "scummvm",
+      "allowedCoreIds": [
+        "scummvm"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "quake": {
+      "name": "Quake",
+      "coreId": "tyrquake",
+      "allowedCoreIds": [
+        "tyrquake"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "quake2": {
+      "name": "Quake II",
+      "coreId": "vitaquake2",
+      "allowedCoreIds": [
+        "vitaquake2"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "zx81": {
+      "name": "ZX81",
+      "coreId": "81",
+      "allowedCoreIds": [
+        "81"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "neocd": {
+      "name": "Neo Geo CD",
+      "coreId": "neocd",
+      "allowedCoreIds": [
+        "neocd"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "channelf": {
+      "name": "Fairchild Channel F",
+      "coreId": "freechaf",
+      "allowedCoreIds": [
+        "freechaf"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "pc88": {
+      "name": "NEC PC-8801",
+      "coreId": "quasi88",
+      "allowedCoreIds": [
+        "quasi88"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "x1": {
+      "name": "Sharp X1",
+      "coreId": "x1",
+      "allowedCoreIds": [
+        "x1"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "p2000": {
+      "name": "Philips P2000T",
+      "coreId": "m2000",
+      "allowedCoreIds": [
+        "m2000"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "wolf3d": {
+      "name": "Wolfenstein 3D",
+      "coreId": "ecwolf",
+      "allowedCoreIds": [
+        "ecwolf"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "arduboy": {
+      "name": "Arduboy",
+      "coreId": "ardens",
+      "allowedCoreIds": [
+        "ardens"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "gw": {
+      "name": "Game & Watch",
+      "coreId": "gw",
+      "allowedCoreIds": [
+        "gw"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "lowresnx": {
+      "name": "LowRes NX",
+      "coreId": "lowresnx",
+      "allowedCoreIds": [
+        "lowresnx"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "retro8": {
+      "name": "PICO-8",
+      "coreId": "retro8",
+      "allowedCoreIds": [
+        "retro8"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "tamagotchi": {
+      "name": "Tamagotchi P1",
+      "coreId": "tamalibretro",
+      "allowedCoreIds": [
+        "tamalibretro"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "tic80": {
+      "name": "TIC-80",
+      "coreId": "tic80",
+      "allowedCoreIds": [
+        "tic80"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "cdi": {
+      "name": "Philips CD-i",
+      "coreId": "same_cdi",
+      "allowedCoreIds": [
+        "same_cdi"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "A device artifact exists, but RetroArch does not include this core in its App Store set.",
+      "qualification": "unverified"
+    },
+    "amstradcpc": {
+      "name": "Amstrad CPC",
+      "coreId": "cap32",
+      "allowedCoreIds": [
+        "cap32"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "zxspectrum": {
+      "name": "ZX Spectrum",
+      "coreId": "fuse",
+      "allowedCoreIds": [
+        "fuse"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "3ds": {
+      "name": "Nintendo 3DS",
+      "coreId": "azahar",
+      "allowedCoreIds": [
+        "azahar"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-performance-gate",
+      "limitation": "Official iOS libretro core verified as an artifact only; physical 3DS game rendering, touch, audio, controls, saves, performance and exit remain unqualified.",
+      "qualification": "unverified"
+    },
+    "wiiu": {
+      "name": "Nintendo Wii U",
+      "coreId": "cemu",
+      "allowedCoreIds": [
+        "cemu"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "Opt-in WUA lease in the iOS sideload build only; Cemu gameplay, controls, saves, and performance remain unqualified.",
+      "qualification": "unverified"
+    },
+    "supergrafx": {
+      "name": "SuperGrafx",
+      "coreId": "mednafen_pce",
+      "allowedCoreIds": [
+        "mednafen_pce"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "app-store-bundle",
+      "limitation": "",
+      "qualification": "unverified"
+    },
+    "ps2": {
+      "name": "PlayStation 2",
+      "coreId": "play",
+      "allowedCoreIds": [
+        "play"
+      ],
+      "launchCorePolicy": "system-core",
+      "distribution": "sideload-experimental",
+      "limitation": "TrollStore/sideload canary only. Requires JIT and OpenGL ES 3; real-content rendering, controls, saves, clean exit, and performance remain physically unverified on iOS.",
+      "qualification": "unverified"
+    }
+  }
+}

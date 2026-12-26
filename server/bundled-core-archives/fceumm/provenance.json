@@ -1,0 +1,19 @@
+{
+  "core": "fceumm",
+  "source": "https://cdn.emulatorjs.org/nightly/data/cores/",
+  "sourceRepository": "https://github.com/EmulatorJS/fceumm-libretro",
+  "downloadedAt": "2026-08-23",
+  "officialBuildStart": "2026-07-25T16:39:55+00:00",
+  "officialBuildEnd": "2026-07-25T16:40:32+00:00",
+  "officialArchives": {
+    "fceumm-wasm.data": "cf067afd57eb6a4ca29f2df7161c9c36f8c662b1f5286c6fa1593ac63980134b",
+    "fceumm-thread-wasm.data": "8968a0acfbacb9efc8e8556036bda6f0d1ae174a3e497f51e61a8f94ad8069ee"
+  },
+  "bundledArchives": {
+    "fceumm-wasm.data": "dc5081e922088c01b2232598f3fe9e69e6702930eb2e0095301b37ce25f68c60",
+    "fceumm-thread-wasm.data": "792963b5d1b9b6a8c6eba7518de7f2bb0679052aede34caea4364747af6b6cbb"
+  },
+  "reportSha256": "a8404a2ec6651a95790c381ff5601029facdcbca956dc5f423bbf6d86e4b8c02",
+  "compatibilityAdjustment": "Only build.json minimumEJSVersion changed from 4.3.0 to 4.2.3 after isolated standard and threaded gameplay qualification against the official 4.2.3 runtime.",
+  "license": "LICENSE.fceumm.txt"
+}

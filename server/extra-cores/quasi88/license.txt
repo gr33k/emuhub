@@ -1,0 +1,3 @@
+Bundled Quasi88 libretro core for EmuHub.
+Upstream project: https://github.com/libretro/quasi88-libretro
+Built with EmulatorJS RetroArch; upstream licenses apply.

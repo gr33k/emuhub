@@ -1,0 +1,8 @@
+{
+  "minimumEJSVersion": "4.2.2",
+  "version": "1.22.2-emuhub-pc88-fullpath-v2",
+  "sourceType": "bundled",
+  "quasi88Commit": "520e0a37ac0e9cf8b0536fe83fda3aacc9ba73bb",
+  "retroarchCommit": "d907a125ee76e02a21d89003c140fd0b72886e90",
+  "patch": "need_fullpath=true plus size_t path_basedir ABI alignment for EmulatorJS WebAssembly"
+}

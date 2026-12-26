@@ -1,0 +1,31 @@
+{
+  "coreId": "mupen64plus_next-ra-casual",
+  "version": "1.22.2-emuhub-mupen64plus_next-ra-casual-canary.5",
+  "systems": [
+    "n64"
+  ],
+  "toolchain": "emscripten/emsdk:4.0.15",
+  "flags": {
+    "HAVE_CHEEVOS": 1,
+    "HAVE_NETWORKING": 1,
+    "HAVE_OPENGLES3": 1,
+    "ASYNCIFY": 1,
+    "INITIAL_HEAP": 536870912
+  },
+  "sources": {
+    "core": {
+      "repository": "https://github.com/EmulatorJS/mupen64plus-libretro-nx.git",
+      "commit": "4a3925d2861f17719586dffb178c1dd5339d3a68"
+    },
+    "retroarch": {
+      "commit": "d907bf08a5ee2b3195e16a93f48701ed55925a58"
+    },
+    "rcheevos": {
+      "commit": "e9ca3694c862b61235595176dac4b22677848c93"
+    }
+  },
+  "artifacts": {
+    "mupen64plus_next-ra-casual-wasm.data": "b36e42506d023c18a44986b97ce26c7d0c553f1dd6111ba34bae07d4c1ec6e4a",
+    "mupen64plus_next-ra-casual-thread-wasm.data": "c1ad945ccbc687b7c041eb2a9c0510452dbba841f476ef607026668911387ec8"
+  }
+}

@@ -1,0 +1,1 @@
+{"name":"clownmdemu","extensions":["bin","md","gen","cue","iso","chd"],"makeoptions":{"buildpath":"./","makescript":"Makefile","arguments":["platform=emscripten"]},"options":{},"save":"srm","license":"LICENCE.txt","repo":"https://github.com/Clownacy/clownmdemu-libretro"}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 30 500 300" role="img" aria-labelledby="title desc">
+  <title id="title">SN30 Pro, front view</title>
+  <desc id="desc">Straight-on light silver SN30 Pro with left and right shoulder pairs L1 and L2, R1 and R2, black D-pad, two sticks, purple X Y A B buttons, Select, Start, star and Home buttons.</desc>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".57" stop-color="#e5e7f0"/><stop offset="1" stop-color="#bdc4d1"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f8f9ff"/><stop offset="1" stop-color="#818b9c"/></linearGradient>
+    <linearGradient id="pad" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3c4149"/><stop offset="1" stop-color="#121722"/></linearGradient>
+    <radialGradient id="stick"><stop stop-color="#555964"/><stop offset=".8" stop-color="#2b303a"/><stop offset="1" stop-color="#161b24"/></radialGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#000916" flood-opacity=".5"/></filter>
+    <clipPath id="x"><circle cx="451" cy="137" r="19"/></clipPath><clipPath id="y"><circle cx="451" cy="191" r="19"/></clipPath><clipPath id="a"><circle cx="503" cy="137" r="19"/></clipPath><clipPath id="b"><circle cx="503" cy="191" r="19"/></clipPath>
+    <style>.text{font:700 11px Arial,sans-serif;fill:#4a5263;letter-spacing:.8px;text-anchor:middle}.shoulder{font:800 12px Arial,sans-serif;fill:#72deef;text-anchor:middle}.face{font:800 15px Arial,sans-serif;fill:#434858;text-anchor:middle;dominant-baseline:middle}</style>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M128 77Q130 54 152 53H232Q254 53 255 77M385 77Q386 53 408 53H488Q510 54 512 77" fill="#828b9d" stroke="#d9deeb" stroke-width="3"/>
+    <path d="M135 88Q136 67 156 67H222Q241 67 242 88M398 88Q399 67 418 67H484Q504 67 505 88" fill="#d7dbe7" stroke="#f7f8ff" stroke-width="3"/>
+    <path d="M104 112Q126 84 187 84H453Q514 84 536 112Q559 140 553 206Q548 277 495 300Q464 316 423 300Q373 279 320 279Q267 279 217 300Q176 316 145 300Q92 277 87 206Q81 140 104 112Z" fill="url(#rim)" stroke="#f9fbff" stroke-width="4"/>
+    <path d="M109 116Q128 94 190 94H450Q512 94 531 116Q547 145 541 204Q537 264 489 286Q461 298 427 285Q369 263 320 263Q271 263 213 285Q179 298 151 286Q103 264 99 204Q93 145 109 116Z" fill="url(#body)" stroke="#b6bdcb" stroke-width="2"/>
+    <path d="M400 104Q449 91 495 108Q538 128 537 191Q535 246 495 270Q465 286 424 273Q452 243 448 198Q443 138 400 104Z" fill="#9699a9" opacity=".9"/>
+    <path d="M399 104Q451 91 494 109Q534 128 537 180" fill="none" stroke="#eeeefa" stroke-opacity=".66" stroke-width="3"/>
+  </g>
+  <g>
+    <circle cx="170" cy="167" r="47" fill="#e9ebf2" stroke="#b1b8c6" stroke-width="3"/>
+    <path d="M157 130H183V154H207V180H183V204H157V180H133V154H157Z" fill="url(#pad)" stroke="#111821" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="170" cy="167" r="11" fill="#4d5159" stroke="#131923" stroke-width="2"/>
+    <path d="M170 136v10m0 42v10m-31-31h10m42 0h10" stroke="#767b83" stroke-width="2"/>
+  </g>
+  <g>
+    <circle cx="225" cy="246" r="42" fill="#f3f5fb" stroke="#aeb5c3" stroke-width="4"/>
+    <circle cx="225" cy="246" r="31" fill="url(#stick)" stroke="#171c24" stroke-width="4"/>
+    <circle cx="225" cy="246" r="23" fill="none" stroke="#646976" stroke-opacity=".7" stroke-width="2"/>
+    <circle cx="417" cy="246" r="42" fill="#f3f5fb" stroke="#aeb5c3" stroke-width="4"/>
+    <circle cx="417" cy="246" r="31" fill="url(#stick)" stroke="#171c24" stroke-width="4"/>
+    <circle cx="417" cy="246" r="23" fill="none" stroke="#646976" stroke-opacity=".7" stroke-width="2"/>
+  </g>
+  <g>
+    <rect x="267" y="161" width="32" height="13" rx="6" fill="#1d2028" stroke="#777f8d" stroke-width="2" transform="rotate(-20 283 167)"/>
+    <rect x="339" y="161" width="32" height="13" rx="6" fill="#1d2028" stroke="#777f8d" stroke-width="2" transform="rotate(-20 355 167)"/>
+    <text class="text" x="283" y="152">SELECT</text><text class="text" x="355" y="152">START</text>
+    <circle cx="144" cy="252" r="12" fill="#dde0e9" stroke="#838b9a" stroke-width="2"/><text x="144" y="257" text-anchor="middle" font-size="16" fill="#596271">★</text>
+    <circle cx="503" cy="245" r="12" fill="#dde0e9" stroke="#838b9a" stroke-width="2"/><path d="M497 247v-5l6-5 6 5v5h-4v-5h-4v5z" fill="#596271"/>
+  </g>
+  <g>
+    <circle cx="451" cy="137" r="21" fill="#e8e6f4" stroke="#f9f8ff" stroke-width="3"/><g clip-path="url(#x)"><path d="M431 117H471V157H431Z" fill="#c4b9f2"/><path d="M432 156 470 118V157H432Z" fill="#8a6bd9"/></g>
+    <circle cx="451" cy="191" r="21" fill="#e8e6f4" stroke="#f9f8ff" stroke-width="3"/><g clip-path="url(#y)"><path d="M431 171H471V211H431Z" fill="#c4b9f2"/><path d="M432 210 470 172V211H432Z" fill="#8a6bd9"/></g>
+    <circle cx="503" cy="137" r="21" fill="#e8e6f4" stroke="#f9f8ff" stroke-width="3"/><g clip-path="url(#a)"><path d="M483 117H523V157H483Z" fill="#8260cf"/><path d="M484 156 522 118V157H484Z" fill="#4d249d"/></g>
+    <circle cx="503" cy="191" r="21" fill="#e8e6f4" stroke="#f9f8ff" stroke-width="3"/><g clip-path="url(#b)"><path d="M483 171H523V211H483Z" fill="#8260cf"/><path d="M484 210 522 172V211H484Z" fill="#4d249d"/></g>
+    <text class="face" x="451" y="103">X</text><text class="face" x="417" y="191">Y</text><text class="face" x="535" y="137">A</text><text class="face" x="535" y="191">B</text>
+  </g>
+  <text class="shoulder" x="176" y="43">L2</text><text class="shoulder" x="218" y="62">L1</text>
+  <text class="shoulder" x="464" y="43">R2</text><text class="shoulder" x="422" y="62">R1</text>
+</svg>

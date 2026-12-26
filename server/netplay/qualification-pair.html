@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EmuHub HTTPS Netplay Check</title>
+<style>html,body{margin:0;height:100%;background:#0c1016;color:#dce3eb;font:14px sans-serif}body{display:flex;flex-direction:column}header{padding:10px 16px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #303640}button{background:#e7ad38;color:#181b20;border:0;border-radius:4px;padding:8px 12px;cursor:pointer}main{display:flex;flex:1;min-height:0}iframe{border:0;width:50%;height:100%}iframe+iframe{border-left:1px solid #303640}small{color:#95a2b3}</style>
+</head><body><header><strong>HTTPS transport check</strong><button id="join">Request player 2</button><small>Two visible runtimes on one device. This does not qualify separate-device play.</small><span id="error" role="alert"></span></header>
+<main><iframe id="host" title="Host test" src="/api/netplay/qualification"></iframe><iframe id="guest" title="Guest test" src="about:blank"></iframe></main>
+<script type="module" src="/api/netplay/qualification-pair.js"></script></body></html>

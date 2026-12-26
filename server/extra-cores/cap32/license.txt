@@ -1,0 +1,3 @@
+Caprice32 libretro Emscripten core for EmuHub.
+Upstream project: https://github.com/libretro/libretro-cap32
+Raw core assets sourced from the EmulatorJS nightly channel and bundled as an isolated Amstrad CPC / GX4000 extra core.

@@ -1,0 +1,16 @@
+{
+  "minimumEJSVersion": "4.2.3",
+  "upstreamMinimumEJSVersion": "4.3.0",
+  "version": "2.0.3",
+  "sourceType": "bundled",
+  "sourceRepository": "https://github.com/EmulatorJS/Genesis-Plus-GX-Wide",
+  "sourceArchive": "https://cdn.emulatorjs.org/nightly/data/cores/genesis_plus_gx_wide-wasm.data",
+  "sourceArchiveSha256": "92a73bbc0fc9382fd2fbd08735d790fe9c798caa1c184094ef8e76b642d201e0",
+  "sourceReport": "https://cdn.emulatorjs.org/nightly/data/cores/reports/genesis_plus_gx_wide.json",
+  "upstreamBuildStart": "2026-07-25T16:57:09+00:00",
+  "upstreamBuildEnd": "2026-07-25T16:57:39+00:00",
+  "sourceJsSha256": "0785951ea4dbdab4b7aa87919ada3d7b6b97b7287053714a6e2988a1281f5584",
+  "sourceWasmSha256": "2d85d45800a0c23e32816a9cca86a339051e09c96ad2aa349c359d87c4b5629e",
+  "compatibilityAdjustment": "minimumEJSVersion metadata changed from 4.3.0 to EmuHub's compatible 4.2.3 runtime; generated JS and WASM are unchanged",
+  "qualifiedContent": "Sonic CD (USA) reached the Sega CD BIOS screen at 61 FPS in the isolated EmuHub canary"
+}

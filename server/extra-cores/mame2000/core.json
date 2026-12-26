@@ -1,0 +1,17 @@
+{
+  "name": "mame2000",
+  "extensions": [
+    "zip"
+  ],
+  "makeoptions": {
+    "buildpath": "./",
+    "makescript": "Makefile",
+    "arguments": [
+      "platform=emscripten"
+    ]
+  },
+  "options": {},
+  "save": "srm",
+  "license": "LICENSE",
+  "repo": "https://github.com/libretro/mame2000-libretro"
+}

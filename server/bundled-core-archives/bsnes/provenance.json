@@ -1,0 +1,19 @@
+{
+  "core": "bsnes",
+  "source": "https://cdn.emulatorjs.org/nightly/data/cores/",
+  "sourceRepository": "https://github.com/EmulatorJS/bsnes-libretro",
+  "downloadedAt": "2026-08-23",
+  "officialBuildStart": "2026-07-25T16:44:36+00:00",
+  "officialBuildEnd": "2026-07-25T16:46:09+00:00",
+  "officialArchives": {
+    "bsnes-wasm.data": "c9f92df3b3ebd7379e5cd4c9b8c109d7405da91b57f59263835869da5573a064",
+    "bsnes-thread-wasm.data": "5b57432a871e0ae187865711dc713ff8b87b50cd003dd978bb2df18baafca58d"
+  },
+  "bundledArchives": {
+    "bsnes-wasm.data": "38d9c231afe2ec623e18dbc07f30ef8cc1047401ea222ddf11b3d4db87d3cc23",
+    "bsnes-thread-wasm.data": "3927fb026a19a480f923aa97679a207c917824c799b927c2a474dc5fb3cb8d23"
+  },
+  "reportSha256": "2445eb459cbdb8077aa62abfbe160a797c7eb7c10d97bcc90bb8fae20c1fdb13",
+  "compatibilityAdjustment": "Only build.json minimumEJSVersion changed from 4.3.0 to 4.2.3 after isolated standard and threaded gameplay qualification against the official 4.2.3 runtime.",
+  "license": "LICENSE.bsnes.txt"
+}

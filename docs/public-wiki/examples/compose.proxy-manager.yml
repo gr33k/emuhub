@@ -1,0 +1,59 @@
+# Public-hostname starter. Never publish the management or proxy-admin port.
+# Set EMUHUB_IMAGE, EMUHUB_DOMAIN, NPM_ADMIN_EMAIL and NPM_ADMIN_PASSWORD in
+# a private .env file. Choose an unused private subnet and a fixed proxy IP.
+x-emuhub-volumes: &emuhub-volumes
+  - ./config:/config
+  - ./data:/data
+  - ./roms/nes:/roms/nes:ro
+  - ./roms/snes:/roms/snes:ro
+
+x-emuhub-env: &emuhub-env
+  LAN_HTTPS_ENABLED: "false"
+  FRONTEND_PUBLIC_URL: https://${EMUHUB_DOMAIN:?Set a domain you control}
+  TRUSTED_PROXY_IPS: ${EMUHUB_PROXY_IP:?Choose the proxy address}
+
+services:
+  frontend:
+    image: ${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    environment:
+      <<: *emuhub-env
+      SERVER_MODE: frontend
+      FRONTEND_PORT: "80"
+    volumes: *emuhub-volumes
+    networks: [emuhub]
+    restart: unless-stopped
+
+  management:
+    image: ${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    environment:
+      <<: *emuhub-env
+      SERVER_MODE: management
+      MANAGEMENT_PORT: "3000"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes: *emuhub-volumes
+    networks: [emuhub]
+    restart: unless-stopped
+
+  proxy:
+    image: jc21/nginx-proxy-manager:2.16.0
+    environment:
+      INITIAL_ADMIN_EMAIL: ${NPM_ADMIN_EMAIL:?Set proxy admin email}
+      INITIAL_ADMIN_PASSWORD: ${NPM_ADMIN_PASSWORD:?Set proxy admin password}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "127.0.0.1:81:81"
+    volumes:
+      - ./proxy/data:/data
+      - ./proxy/letsencrypt:/etc/letsencrypt
+    networks:
+      emuhub:
+        ipv4_address: ${EMUHUB_PROXY_IP:?Choose the proxy address}
+    restart: unless-stopped
+
+networks:
+  emuhub:
+    ipam:
+      config:
+        - subnet: ${EMUHUB_PROXY_SUBNET:?Choose an unused private subnet}

@@ -1,0 +1,260 @@
+[
+  {
+    "file": "blueMSX-libretro--license.txt",
+    "url": "https://raw.githubusercontent.com/libretro/blueMSX-libretro/f1715c8bf6443c4de7cad254ea14037704f8058e/license.txt",
+    "sha256": "fd648253ebeb0d84e64106376f2aa8f2a5c52031dd8f4e6e3ca7bd082e7992db"
+  },
+  {
+    "file": "libretro-cap32--cap32-COPYING.txt",
+    "url": "https://raw.githubusercontent.com/libretro/libretro-cap32/4abfb8be233bec630f369379fb6c1d92d31f1c7d/cap32/COPYING.txt",
+    "sha256": "91df39d1816bfb17a4dda2d3d2c83b1f6f2d38d53e53e41e8f97ad5ac46a0cad",
+    "identicalSources": [
+      "https://raw.githubusercontent.com/EmulatorJS/libretro-cap32/c67cdf9ccd145c94ef9ca08d756ad4d1f040806a/cap32/COPYING.txt"
+    ]
+  },
+  {
+    "file": "FBNeo--LICENSE.md.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/FBNeo/d5f072e147cfd01cb7c095470fd9c5c2697753d8/LICENSE.md",
+    "sha256": "70411cebf1c000ba6fe9e27a62e96691c8b6cc84665dffe6d85edb4a5a07a917"
+  },
+  {
+    "file": "FBNeo--src-license.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/FBNeo/d5f072e147cfd01cb7c095470fd9c5c2697753d8/src/license.txt",
+    "sha256": "bb2369f1b75f42242968a78191b47ee90f85682224d3ad1ef63044e244b3e202"
+  },
+  {
+    "file": "libretro-fceumm--Copying.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/libretro-fceumm/e1630de02074801eb96f3bc4ff33f69df9554c69/Copying",
+    "sha256": "a6996dcf0c334281f734560926e079b2dbbd5b78e81c0ca00a413ec01e1cd2fb"
+  },
+  {
+    "file": "libretro-fceumm--src-ntsc-license.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/libretro-fceumm/e1630de02074801eb96f3bc4ff33f69df9554c69/src/ntsc/license.txt",
+    "sha256": "319daefe38ebeead3df178e5937898a52d67c0c795f54f1c0bb10ac3b9cffb63"
+  },
+  {
+    "file": "RetroArch--COPYING.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/RetroArch/d907a125ee76e02a21d89003c140fd0b72886e90/COPYING",
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+    "identicalSources": [
+      "https://raw.githubusercontent.com/libretro/RetroArch/b71be7efd2126ad94759726d8e54724482cffde2/COPYING",
+      "https://raw.githubusercontent.com/EmulatorJS/RetroArch/5a21e08a5de7649cfa6416d6843c0c40de27714e/COPYING",
+      "https://raw.githubusercontent.com/libretro/RetroArch/f030975e742c2f68f6c8cf981cd9c319a6b20a95/COPYING"
+    ]
+  },
+  {
+    "file": "libretro-handy--lynx-license.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/libretro-handy/3559612a695cf54e0ba39f39327b643b0670b322/lynx/license.txt",
+    "sha256": "c75a7fed8afe9d6a5a70a48c0b52bf37207e8dee49dfa664b0b73819248db671"
+  },
+  {
+    "file": "neocd_libretro--LICENSE.md.txt",
+    "url": "https://raw.githubusercontent.com/libretro/neocd_libretro/9e9ad181bed60f84f9cff02c03617b41e8a31cfe/LICENSE.md",
+    "sha256": "e16063f10233eff1a6c2f921341cbf57616d96c035d010182c29ade95c038211"
+  },
+  {
+    "file": "parallel-n64--gles2n64-src-COPYING.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/parallel-n64/917b47be676d1b34e2a8dd6409188a52e2fb7265/gles2n64/src/COPYING",
+    "sha256": "dad2806bb6eb87bff8e7a770fd8ca1d0323a3270c9fcf8c9f070e7c77f8fb2f1"
+  },
+  {
+    "file": "parallel-n64--mupen64plus-rsp-cxd4-COPYING.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/parallel-n64/917b47be676d1b34e2a8dd6409188a52e2fb7265/mupen64plus-rsp-cxd4/COPYING",
+    "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+  },
+  {
+    "file": "parallel-n64--mupen64plus-rsp-paraLLEl-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/parallel-n64/917b47be676d1b34e2a8dd6409188a52e2fb7265/mupen64plus-rsp-paraLLEl/LICENSE",
+    "sha256": "3dcbbf07bd9ebb0b6fd117826d5c3fd35bdbfd4b31bb9ebebb4e74aef6959b32"
+  },
+  {
+    "file": "prosystem-libretro--License.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/prosystem-libretro/f73c953c02e104b384ae842344e4a3f25e5e5067/License.txt",
+    "sha256": "9fae8c2ae211ea4b3515621484bb0a558a0ca62d05c9534265c7e223bdf981b0"
+  },
+  {
+    "file": "prosystem-libretro--bupboop-License.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/prosystem-libretro/f73c953c02e104b384ae842344e4a3f25e5e5067/bupboop/License.txt",
+    "sha256": "38bc0e4b9ce70a398cfb4dde8fed87fcb469eeafd4de5c0699c81c7630ea7aed"
+  },
+  {
+    "file": "stella2014-libretro--stella-license.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/stella2014-libretro/1f578c36382bb5a86a0fe245973fa557f369738b/stella/license.txt",
+    "sha256": "310782e1abd43c4de6217c513e328bddf999d39302d67c6e05b10a59959827af"
+  },
+  {
+    "file": "libretro-vecx--LICENSE.md.txt",
+    "url": "https://raw.githubusercontent.com/libretro/libretro-vecx/8f671cc9d737f2890c3ce19e177e2984dcae121f/LICENSE.md",
+    "sha256": "72d6e1a0ffb74e5e95841061200da2f5e14b66bbe043f41e634ef9bc6070132a"
+  },
+  {
+    "file": "doublecherryGB-libretro--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/TimOelrichs/doublecherryGB-libretro/1587acddb2b575ed2e6c6b1e2c2daaa26bb42134/LICENSE",
+    "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+  },
+  {
+    "file": "doublecherryGB-libretro--extern-libmobile-COPYING.txt",
+    "url": "https://raw.githubusercontent.com/TimOelrichs/doublecherryGB-libretro/1587acddb2b575ed2e6c6b1e2c2daaa26bb42134/extern/libmobile/COPYING",
+    "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "identicalSources": [
+      "https://raw.githubusercontent.com/libretro/scummvm/b6a2bc0977ed045858532e306a191467e35e9b66/COPYING"
+    ]
+  },
+  {
+    "file": "doublecherryGB-libretro--extern-libmobile-COPYING.LESSER.txt",
+    "url": "https://raw.githubusercontent.com/TimOelrichs/doublecherryGB-libretro/1587acddb2b575ed2e6c6b1e2c2daaa26bb42134/extern/libmobile/COPYING.LESSER",
+    "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+  },
+  {
+    "file": "ecwolf--docs-copyright.txt",
+    "url": "https://raw.githubusercontent.com/libretro/ecwolf/cbd3eedd220e25715020e870303848e70999be53/docs/copyright",
+    "sha256": "393fea03bd54c4b67908edab7100ba58cbfd583634a6151f4a914205cc70793d"
+  },
+  {
+    "file": "ecwolf--deps-bzip2-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/ecwolf/cbd3eedd220e25715020e870303848e70999be53/deps/bzip2/LICENSE",
+    "sha256": "e8a6b63336018eec09ac3a7cdfe5a80bda635641bc0397a77b8baa25bed03800"
+  },
+  {
+    "file": "ecwolf--src-sfmt-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/ecwolf/cbd3eedd220e25715020e870303848e70999be53/src/sfmt/LICENSE.txt",
+    "sha256": "34a32f97ac258a2d8f9f7c9155504c2e3fb97f1ae4b577e18e08ea07eee1f4ed"
+  },
+  {
+    "file": "Gearboy--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/drhelius/Gearboy/58d7a8e18299f0b11efd952d245c6549390c2e92/LICENSE",
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+  },
+  {
+    "file": "PokeMini--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/PokeMini/bb009b1379ad15f1514f20ca7cbf710b4af42b3e/LICENSE",
+    "sha256": "ded5742c5726ec53c985db1f333be39c18096dcc89bd71f0617efee2369b4dca"
+  },
+  {
+    "file": "xmil-libretro--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/xmil-libretro/3106aa54ffb244cca4019a6e95dacaa698781bc3/LICENSE",
+    "sha256": "42402264712cf2c39fa28c8bead160b75b30622d8e387615469009d94ca04f4a"
+  },
+  {
+    "file": "virtualjaguar-libretro--docs-README.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/virtualjaguar-libretro/2279c72953b1ebdc6b2473be0abf48fe09a0f2a4/docs/README",
+    "sha256": "0f7fdc4b528223ee77ee7f616862af734ffa5649a3b78737df64a3513be1e0e2"
+  },
+  {
+    "file": "virtualjaguar-libretro--docs-GPLv3.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/virtualjaguar-libretro/2279c72953b1ebdc6b2473be0abf48fe09a0f2a4/docs/GPLv3",
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+  },
+  {
+    "file": "opera-libretro--libopera-opera_3do.c.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/opera-libretro/e96e6292659b266bb6dbca69835aad069e83906e/libopera/opera_3do.c",
+    "sha256": "e52d56855761d72bc282b9bc8aa88bc90f4bc5d88fea69d60c1e713a2a2d83c5",
+    "portion": "Opening FreeDO license and author comment, including trailing LF",
+    "sourceSha256": "a17973f7f0fed3b1505010daceeb5b5ef01ded7fb7415ac4a455fb84e6fdd67b"
+  },
+  {
+    "file": "parallel-n64--mupen64plus-core-LICENSES.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/parallel-n64/917b47be676d1b34e2a8dd6409188a52e2fb7265/mupen64plus-core/LICENSES",
+    "sha256": "0a64350252a0b3e844449a8b9347707976add51726fa951b6035b1bf3f8c45a6"
+  },
+  {
+    "file": "parallel-n64--mupen64plus-core-doc-gpl-license.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/parallel-n64/917b47be676d1b34e2a8dd6409188a52e2fb7265/mupen64plus-core/doc/gpl-license",
+    "sha256": "6774e66e59957ebf1da6c9e22be4e7b97fb169a534ab37e085e92831ff414fdd"
+  },
+  {
+    "file": "parallel-n64--mupen64plus-core-doc-lgpl-license.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/parallel-n64/917b47be676d1b34e2a8dd6409188a52e2fb7265/mupen64plus-core/doc/lgpl-license",
+    "sha256": "a2e55648eba0aeb849acf9429fde795a6a07bff54291110604ec47c62a7f331b"
+  },
+  {
+    "file": "parallel-n64--mupen64plus-rsp-hle-LICENSES.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/parallel-n64/917b47be676d1b34e2a8dd6409188a52e2fb7265/mupen64plus-rsp-hle/LICENSES",
+    "sha256": "9da587aee491940782f56598da5269af6cffeb0bbe58d523b4024dbdf343c91d"
+  },
+  {
+    "file": "flycast--2ff1030--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/flycast/2ff10303554f9ab310bd4a71252d4b2519a6b523/LICENSE",
+    "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+    "evidence": "short revision in binary"
+  },
+  {
+    "file": "flycast--324d9c1--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/flycast/324d9c10bb911aefc993214c990d67f5e49d3dae/LICENSE",
+    "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+    "evidence": "short revision in binary"
+  },
+  {
+    "file": "vitaquake2--b9bebac--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/vitaquake2/b9bebac1f67818667597505e2a3e8f8bd3858633/LICENSE",
+    "sha256": "db296f2f7f35bca3a174efb0eb392b3b17bd94b341851429a3dff411b1c2fc73",
+    "evidence": "July build record plus matching original package and installed WASM hashes"
+  },
+  {
+    "file": "Ishiiruka--f228bde--license.txt.txt",
+    "url": "https://raw.githubusercontent.com/libretro/Ishiiruka/f228bde5fbf4861ba749a229803addcd6238663f/license.txt",
+    "sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+    "evidence": "full revision in binary"
+  },
+  {
+    "file": "quasi88-libretro--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/quasi88-libretro/520e0a37ac0e9cf8b0536fe83fda3aacc9ba73bb/LICENSE",
+    "sha256": "07dbdb8d03af4be6c2614031cd2a8a0c5bb95a0f9833c09b758f00aafdc53de0"
+  },
+  {
+    "file": "bsnes-libretro--4b344745--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/bsnes-libretro/4b344745e3878e7c0675a60c624582935524b8f7/LICENSE.txt",
+    "sha256": "0f054caebeba5dd03fb38f520008d3bd9ebf1a1ac02d3ddffee27a4194c3679a"
+  },
+  {
+    "file": "bsnes-libretro--4b344745--libco-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/bsnes-libretro/4b344745e3878e7c0675a60c624582935524b8f7/libco/LICENSE",
+    "sha256": "3f3207b276cc76204d2dcd6d383af63c193826cb01eb9a6926ee2405a7d155fd"
+  },
+  {
+    "file": "Genesis-Plus-GX-Wide--275b7425--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/Genesis-Plus-GX-Wide/275b7425d27e1a84deccfe74a1e278b96c6efcf6/LICENSE.txt",
+    "sha256": "c38ff8ea57f501f63a8e4a9e22a67be12eb006345ce2059f0419b69d8f7734cd"
+  },
+  {
+    "file": "dosbox-core--7bcf083e--COPYING.txt",
+    "url": "https://raw.githubusercontent.com/realnc/dosbox-core/7bcf083e8309660e2c598d6f7d5982d3851f2178/COPYING",
+    "sha256": "61e0922747762a12e88a47ab66ef4ed026148361900440086b4863145973a374"
+  },
+  {
+    "file": "tyrquake--423a217d--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/tyrquake/423a217d7ef0f913bc711dc9fceff707196c0f2f/LICENSE.txt",
+    "sha256": "70402dc11b4b91b2e2b4821592ff9cb31ff2f4c6f3dedae15efde5395c7ee170"
+  },
+  {
+    "file": "fbalpha2012_cps1--d6f5267a--src-license.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/fbalpha2012_cps1/d6f5267a3abe8b079ed31d2ab3521911e6498372/src/license.txt",
+    "sha256": "d964fc5260c2ed8b3114b4cb451b48bbb2b6df3141e3b8122d2d222fea585eb0",
+    "identicalSources": [
+      "https://raw.githubusercontent.com/libretro/fbalpha2012_neogeo/e092097037d494c50d17c5144a2758d68538061b/src/license.txt",
+      "https://raw.githubusercontent.com/libretro/fbalpha2012/0ce31536bef3162fe7e69ff5f555334ec4913cef/svn-current/trunk/src/license.txt"
+    ]
+  },
+  {
+    "file": "Genesis-Plus-GX--fa4dca56--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/Genesis-Plus-GX/fa4dca561e08d5be9077419f7b255e1da213ed21/LICENSE.txt",
+    "sha256": "642c163624269243d1f6b29d759d4e3a2d161bdc272c90d82ecbeec82ae26755",
+    "identicalSources": ["https://raw.githubusercontent.com/libretro/Genesis-Plus-GX/51348f65738b0c75f4b8b4488fbc67645e3769af/LICENSE.txt"]
+  },
+  {
+    "file": "snes9x--185488cd--LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/libretro/snes9x/185488cd83aaf274752a742c94d45561cbecb7af/LICENSE",
+    "sha256": "70efeee282d82a6e9d26aeed5466d08c632369858371dc6a4644c8dcedc2be78",
+    "identicalSources": ["https://raw.githubusercontent.com/libretro/snes9x/af870e0e46e02c64818d02db221040cc06d4aafc/LICENSE"]
+  },
+  {
+    "file": "picodrive--c38cb8a0--COPYING.txt",
+    "url": "https://raw.githubusercontent.com/EmulatorJS/picodrive/c38cb8a0d9099d9c5a120af17d20f5e762209bfd/COPYING",
+    "sha256": "a36c54a119673c1b40233f55ff23c39042f35c3e798ce78aafba5d6bd9c19de4"
+  },
+  {
+    "file": "mame2000-libretro--f099ba44--readme.txt",
+    "url": "https://raw.githubusercontent.com/libretro/mame2000-libretro/f099ba44c7664906fd7e01cbed89d13a7e32dee1/readme.txt",
+    "sha256": "1a3908f9fe097ad445dd3db9032921c71bd11899de0e5d67c51546cd28bcdc46"
+  }
+]

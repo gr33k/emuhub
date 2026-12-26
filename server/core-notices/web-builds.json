@@ -1,0 +1,262 @@
+{
+  "status": "source evidence, not permission to distribute",
+  "entries": [
+    {
+      "path": "bundled-core-archives/bsnes/bsnes-thread-wasm.data",
+      "sha256": "3927fb026a19a480f923aa97679a207c917824c799b927c2a474dc5fb3cb8d23",
+      "wasmSha256": "e81b3b62325993d1bb663951c383ef3b96cfef6112b709e85edf6a06625ad742",
+      "version": " 4b34474",
+      "core": "4b344745e3878e7c0675a60c624582935524b8f7",
+      "frontend": "d907a125ee76e02a21d89003c140fd0b72886e90",
+      "frontendMarker": "d907a12",
+      "match": "embedded"
+    },
+    {
+      "path": "bundled-core-archives/bsnes/bsnes-wasm.data",
+      "sha256": "38d9c231afe2ec623e18dbc07f30ef8cc1047401ea222ddf11b3d4db87d3cc23",
+      "wasmSha256": "051b0e5a8c46aff847e938a9d10c4e6b02a17773152a1d727a812eab61d62a79",
+      "version": " 4b34474",
+      "core": "4b344745e3878e7c0675a60c624582935524b8f7",
+      "frontend": "d907a125ee76e02a21d89003c140fd0b72886e90",
+      "frontendMarker": "d907a12",
+      "match": "embedded"
+    },
+    {
+      "path": "bundled-core-archives/fceumm/fceumm-thread-wasm.data",
+      "sha256": "792963b5d1b9b6a8c6eba7518de7f2bb0679052aede34caea4364747af6b6cbb",
+      "wasmSha256": "303dc53713a10e808d711efa7ec8ed827cef2a59098fcb90ab1394aa38a22fd7",
+      "version": "(SVN) e1630de",
+      "core": "e1630de02074801eb96f3bc4ff33f69df9554c69",
+      "frontend": "d907a125ee76e02a21d89003c140fd0b72886e90",
+      "frontendMarker": "d907a12",
+      "match": "embedded"
+    },
+    {
+      "path": "bundled-core-archives/fceumm/fceumm-wasm.data",
+      "sha256": "dc5081e922088c01b2232598f3fe9e69e6702930eb2e0095301b37ce25f68c60",
+      "wasmSha256": "7451ddb9b8721b2202c1a2cc536abfea5b57d86400864f74ceb9b06d8c042f42",
+      "version": "(SVN) e1630de",
+      "core": "e1630de02074801eb96f3bc4ff33f69df9554c69",
+      "frontend": "d907a125ee76e02a21d89003c140fd0b72886e90",
+      "frontendMarker": "d907a12",
+      "match": "embedded"
+    },
+    {
+      "path": "extra-cores/cap32/cap32_libretro.wasm",
+      "sha256": "8b60ee09615ccbe6b79b923f0ae7428a91187bb3ec20fa3e2b5299d39e008a25",
+      "wasmSha256": "8b60ee09615ccbe6b79b923f0ae7428a91187bb3ec20fa3e2b5299d39e008a25",
+      "jsSha256": "3f213b750ac8f977b685493dbe03e4a4cfe466c81c0fb59d51f3149c4cead882",
+      "version": "4.5.4 c67cdf9 HI",
+      "core": "c67cdf9ccd145c94ef9ca08d756ad4d1f040806a",
+      "frontend": "5a21e08a5de7649cfa6416d6843c0c40de27714e",
+      "frontendMarker": "5a21e08",
+      "match": "embedded"
+    },
+    {
+      "path": "extra-cores/cap32/cap32_thread_libretro.wasm",
+      "sha256": "0acff1e4e03342a3a50dd9a83d2342c0276180527df2b250634cefae89506cf6",
+      "wasmSha256": "0acff1e4e03342a3a50dd9a83d2342c0276180527df2b250634cefae89506cf6",
+      "jsSha256": "e2cd2cbf27b8614fde13e661061ad45da60f132786e95707e3c4480f545b3da6",
+      "version": "4.5.4 c67cdf9 HI",
+      "core": "c67cdf9ccd145c94ef9ca08d756ad4d1f040806a",
+      "frontend": "5a21e08a5de7649cfa6416d6843c0c40de27714e",
+      "frontendMarker": "5a21e08",
+      "match": "embedded"
+    },
+    {
+      "path": "extra-cores/dosbox_core/dosbox_core_libretro.wasm",
+      "sha256": "b6b3fc865790e3154a7cc9ed8c7f29434a2a13cb06da757448e71a55c8edf9dd",
+      "wasmSha256": "b6b3fc865790e3154a7cc9ed8c7f29434a2a13cb06da757448e71a55c8edf9dd",
+      "jsSha256": "391bcb977c606a1bd8839e87a72c6849627c6399823d1b6854db2903e395d52c",
+      "version": "r4494 7bcf083",
+      "core": "7bcf083e8309660e2c598d6f7d5982d3851f2178",
+      "frontend": "5a21e08a5de7649cfa6416d6843c0c40de27714e",
+      "frontendMarker": "5a21e08",
+      "match": "embedded"
+    },
+    {
+      "path": "extra-cores/dosbox_core/dosbox_core_thread_libretro.wasm",
+      "sha256": "4007c91493e91cbe503ba18aa25e7686009472b90e9c2fbca0d00e4707e42596",
+      "wasmSha256": "4007c91493e91cbe503ba18aa25e7686009472b90e9c2fbca0d00e4707e42596",
+      "jsSha256": "07edf9a175f0cefdf3342f7a5d4d2abcff155389b5ce2cdb0ff9eaef00dfaa6a",
+      "version": "r4494 7bcf083",
+      "core": "7bcf083e8309660e2c598d6f7d5982d3851f2178",
+      "frontend": "5a21e08a5de7649cfa6416d6843c0c40de27714e",
+      "frontendMarker": "5a21e08",
+      "match": "embedded"
+    },
+    {
+      "path": "extra-cores/flycast/flycast_libretro.wasm",
+      "sha256": "90c9d824c0e2471cf8ff1fef7014abd5baf52c3f92b50ec0973f6889132223cf",
+      "wasmSha256": "90c9d824c0e2471cf8ff1fef7014abd5baf52c3f92b50ec0973f6889132223cf",
+      "jsSha256": "8efc1d6fb70866468727339a8b68ec7a1025dc48ee97a04b7185ee45a01347af",
+      "version": "324d9c1",
+      "core": "324d9c10bb911aefc993214c990d67f5e49d3dae",
+      "frontend": "d907a125ee76e02a21d89003c140fd0b72886e90",
+      "frontendMarker": "d907a12",
+      "match": "embedded"
+    },
+    {
+      "path": "extra-cores/flycast/flycast_thread_libretro.wasm",
+      "sha256": "077a4bcc9e6818f061697128e2890827abd951543c891cffc2b84a497294b761",
+      "wasmSha256": "077a4bcc9e6818f061697128e2890827abd951543c891cffc2b84a497294b761",
+      "jsSha256": "70ed5487ab8b4656bb0ed781ddb307db5ebb62d4e239250dc676990055c36dc0",
+      "version": "0.1 2ff1030",
+      "core": "2ff10303554f9ab310bd4a71252d4b2519a6b523",
+      "frontend": "d907a125ee76e02a21d89003c140fd0b72886e90",
+      "frontendMarker": "d907a12",
+      "match": "embedded"
+    },
+    {
+      "path": "extra-cores/genesis_plus_gx_wide/genesis_plus_gx_wide_libretro.wasm",
+      "sha256": "2d85d45800a0c23e32816a9cca86a339051e09c96ad2aa349c359d87c4b5629e",
+      "wasmSha256": "2d85d45800a0c23e32816a9cca86a339051e09c96ad2aa349c359d87c4b5629e",
+      "jsSha256": "0785951ea4dbdab4b7aa87919ada3d7b6b97b7287053714a6e2988a1281f5584",
+      "version": "v1.7.4 275b742",
+      "core": "275b7425d27e1a84deccfe74a1e278b96c6efcf6",
+      "frontend": "d907a125ee76e02a21d89003c140fd0b72886e90",
+      "frontendMarker": "d907a12",
+      "match": "embedded"
+    },
+    {
+      "path": "extra-cores/tyrquake/tyrquake_libretro.wasm",
+      "sha256": "66186a0865b1e048b48ee3e3b23d6056cc13160d98b6b534bdb61c445314e2df",
+      "wasmSha256": "66186a0865b1e048b48ee3e3b23d6056cc13160d98b6b534bdb61c445314e2df",
+      "jsSha256": "d4a1785c07c81ffa157f1004cc89b9c824857ebd97f2e5cecf7e599f504215cf",
+      "version": "v0.62423a217d7ef0",
+      "core": "423a217d7ef0f913bc711dc9fceff707196c0f2f",
+      "frontend": "b71be7efd2126ad94759726d8e54724482cffde2",
+      "frontendMarker": "b71be7efd2",
+      "match": "embedded"
+    },
+    {
+      "path": "scummvm-direct-core/scummvm_libretro.wasm",
+      "sha256": "b8a183e644a3956cfb8448de1fbd48e6f3d86442cb1c03b185d12dcc1e7251a6",
+      "wasmSha256": "b8a183e644a3956cfb8448de1fbd48e6f3d86442cb1c03b185d12dcc1e7251a6",
+      "jsSha256": "2f54b1d6b738859782244810762dee9ae5cd37012c9cf07ad0e6ea853641dda3",
+      "version": "b6a2bc09-2026.2.1git",
+      "core": "b6a2bc0977ed045858532e306a191467e35e9b66",
+      "frontend": "f030975e742c2f68f6c8cf981cd9c319a6b20a95",
+      "frontendMarker": "f030975",
+      "match": "embedded"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "EmulatorJS/bsnes-libretro",
+      "rev": "4b344745e3878e7c0675a60c624582935524b8f7",
+      "sha256": "9f976f0559d7f152da9fde2efa4a03042631c64f15e4a9a3887565d2e2fb07ed",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "EmulatorJS/libretro-fceumm",
+      "rev": "e1630de02074801eb96f3bc4ff33f69df9554c69",
+      "sha256": "1def1b485ac285e48b872efe9fdbee7974c94ddd024e4a02f0d40fbcd0f6684c",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "EmulatorJS/Genesis-Plus-GX-Wide",
+      "rev": "275b7425d27e1a84deccfe74a1e278b96c6efcf6",
+      "sha256": "b2f906f52b992c06d2e13ee0b9ba779e07d0dc031a6f231199861f0335768f6d",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "EmulatorJS/libretro-cap32",
+      "rev": "c67cdf9ccd145c94ef9ca08d756ad4d1f040806a",
+      "sha256": "d1e093c097ddbeeebfa76962279bed2cd236de65e8f159cf5856956313537664",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "realnc/dosbox-core",
+      "rev": "7bcf083e8309660e2c598d6f7d5982d3851f2178",
+      "sha256": "adf88f729b3240d9dc979cc41f0f111559663a86e5e3be200e8b0d36d166eb79",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "libretro/flycast",
+      "rev": "324d9c10bb911aefc993214c990d67f5e49d3dae",
+      "sha256": "36c51befb8a2627bb4f0d842ae8141f0422318592fa479321fde2f427beed1d5",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "libretro/flycast",
+      "rev": "2ff10303554f9ab310bd4a71252d4b2519a6b523",
+      "sha256": "4fb637c27829d5b031b55547d7be550fc083fdd75b364ab39281bed6252eeb98",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "libretro/tyrquake",
+      "rev": "423a217d7ef0f913bc711dc9fceff707196c0f2f",
+      "sha256": "0db39ba41e321b843f436b9b0184bc1b74b853948307f827dcc54a5043c09249",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "libretro/RetroArch",
+      "rev": "b71be7efd2126ad94759726d8e54724482cffde2",
+      "sha256": "78a85ab99f4b80d24b05edfe137af4e3dd92aa7133f200ecd17945491f805be6",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "EmulatorJS/RetroArch",
+      "rev": "5a21e08a5de7649cfa6416d6843c0c40de27714e",
+      "sha256": "98147121cac2c4720d8d3998e0076d0c6e62977240b0a5d50b413a5666803c10",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "libretro/scummvm",
+      "rev": "b6a2bc0977ed045858532e306a191467e35e9b66",
+      "sha256": "a96611aac293424a23d4a7eec1731911de0d8cd21919d1769eb953aaecb47c8a",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "libretro/RetroArch",
+      "rev": "f030975e742c2f68f6c8cf981cd9c319a6b20a95",
+      "sha256": "5943ad80dad8742800a9d154e4a573a193bc1888381f9a76ab18d89094f69a56",
+      "evidence": "embedded revision"
+    },
+    {
+      "id": "EmulatorJS/RetroArch",
+      "rev": "d907a125ee76e02a21d89003c140fd0b72886e90",
+      "files": [
+        "beetle-psx-ra-casual-thread-wasm.data",
+        "beetle-psx-ra-casual-wasm.data",
+        "beetle_vb-ra-casual-wasm.data",
+        "bluemsx-ra-casual-wasm.data",
+        "cap32-ra-casual-wasm.data",
+        "fbneo_neogeo-ra-casual-legacy-wasm.data",
+        "fbneo_neogeo-ra-casual-wasm.data",
+        "fceumm-ra-casual-wasm.data",
+        "freechaf-ra-casual-wasm.data",
+        "freeintv-ra-casual-wasm.data",
+        "gambatte-ra-casual-wasm.data",
+        "gearcoleco-ra-casual-wasm.data",
+        "genesis-plus-gx-ra-casual-wasm.data",
+        "handy-ra-casual-wasm.data",
+        "mednafen_ngp-ra-casual-wasm.data",
+        "mednafen_pce_fast-ra-casual-wasm.data",
+        "mednafen_pcfx-ra-casual-wasm.data",
+        "mednafen_supergrafx-ra-casual-legacy-wasm.data",
+        "mednafen_supergrafx-ra-casual-wasm.data",
+        "mednafen_wswan-ra-casual-wasm.data",
+        "mesen-ra-casual-wasm.data",
+        "mgba-ra-casual-wasm.data",
+        "mupen64plus_next-ra-casual-thread-wasm.data",
+        "mupen64plus_next-ra-casual-wasm.data",
+        "neocd-ra-casual-wasm.data",
+        "o2em-ra-casual-wasm.data",
+        "opera-ra-casual-wasm.data",
+        "parallel_n64-ra-casual-wasm.data",
+        "picodrive-ra-casual-wasm.data",
+        "pokemini-ra-casual-wasm.data",
+        "prosystem-ra-casual-wasm.data",
+        "quasi88-ra-casual-wasm.data",
+        "snes9x-ra-casual-wasm.data",
+        "stella2014-ra-casual-wasm.data",
+        "vecx-ra-casual-wasm.data",
+        "virtualjaguar-ra-casual-wasm.data"
+      ],
+      "sha256": "860f5aa30f520c777fb1229ae76a6efb7d10ebe48ccfa75c3965dc2ff56ce3e5",
+      "modules": false
+    }
+  ]
+}

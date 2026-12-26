@@ -1,0 +1,1 @@
+{"name":"x1","extensions":[],"makeoptions":{"buildpath":"./","makescript":"Makefile.libretro","arguments":["platform=emscripten"]},"options":{"useKeyboard":true},"save":"srm","repo":"https://github.com/libretro/xmil-libretro"}

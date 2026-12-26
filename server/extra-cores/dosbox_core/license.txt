@@ -1,0 +1,4 @@
+DOSBox-core libretro Emscripten core for EmuHub.
+Experimental backup DOS lane only; dosbox_pure remains the default user-facing DOS path.
+Upstream project: https://github.com/realnc/dosbox-core
+Built locally for EmuHub with the RetroArch Emscripten frontend.

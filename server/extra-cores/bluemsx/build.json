@@ -1,0 +1,27 @@
+{
+    "minimumEJSVersion": "4.2.2",
+    "version": "1.22.2+f1715c8-emuhub-cast-safe",
+    "sourceType": "bundled",
+    "upstreamCommit": "f1715c8bf6443c4de7cad254ea14037704f8058e",
+    "retroarchCommit": "d907a125ee76e02a21d89003c140fd0b72886e90",
+    "emscriptenImage": "emscripten/emsdk:4.0.15",
+    "builtAt": "2026-08-24T11:49:55.592Z",
+    "flags": {
+        "HAVE_CHEEVOS": 0,
+        "HAVE_NETWORKING": 0,
+        "HAVE_THREADS": 0,
+        "HAVE_OPENGLES3": 1,
+        "INITIAL_HEAP": 134217728,
+        "EMULATE_FUNCTION_POINTER_CASTS": 1
+    },
+    "artifacts": {
+        "bluemsx_libretro_js": {
+            "bytes": 244744,
+            "sha256": "c67a432332e749ef0d1b1f8b46fd827d2dc4a8322cd5ec1750e9e4b2d1a85a24"
+        },
+        "bluemsx_libretro_wasm": {
+            "bytes": 3338272,
+            "sha256": "98c16b24d7a95e7fbee09bbfd090bb7a95adcaff6591b6586cb85e616fa1a770"
+        }
+    }
+}

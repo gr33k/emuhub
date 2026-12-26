@@ -1,0 +1,791 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/fonts/PressStart2P-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.retro-login-scene,
+.portal-theme.portal-login.retro-login-scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(390px, 0.88fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #05071d url("/retro-paradise-backdrop.webp") center / cover no-repeat;
+}
+
+.retro-login-scene::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 32%, rgba(2, 4, 20, 0.42) 51%, rgba(2, 4, 20, 0.82) 68%, rgba(2, 4, 20, 0.94) 100%);
+}
+
+.retro-login-hero,
+.retro-login-form-zone {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.retro-login-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2rem, 4vw, 5rem) 0 clamp(3rem, 5vw, 5rem) clamp(0.5rem, 2vw, 2.5rem);
+}
+
+.retro-paradise-brand {
+  width: 100%;
+  max-width: 58rem;
+  text-align: center;
+}
+
+.retro-paradise-lockup {
+  width: min(92%, 50rem);
+  aspect-ratio: 2030 / 775;
+  margin-inline: auto;
+}
+
+.retro-paradise-lockup img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.retro-paradise-caption {
+  margin: 0 auto;
+  max-width: 42rem;
+  padding: 0 1rem;
+  color: #fff3e7;
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(0.72rem, 1vw, 0.9rem);
+  line-height: 1.9;
+  text-shadow: 0 2px 4px #020414, 0 0 18px rgba(255, 108, 71, 0.78);
+  overflow-wrap: anywhere;
+}
+
+.retro-login-form-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem clamp(1.5rem, 5vw, 6rem) 3rem clamp(1.5rem, 3vw, 3rem);
+  background: transparent;
+}
+
+.retro-login-form-wrap {
+  width: 100%;
+  max-width: 420px;
+}
+
+.retro-login-form-card,
+.portal-theme .retro-login-form-card.portal-surface {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .retro-login-scene,
+  .portal-theme.portal-login.retro-login-scene {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    background-position: center top;
+  }
+
+  .retro-login-scene::before {
+    background: linear-gradient(to bottom, transparent 12%, rgba(2, 4, 20, 0.12) 22%, rgba(2, 4, 20, 0.75) 42%, rgba(2, 4, 20, 0.9) 100%);
+  }
+
+  .retro-login-hero {
+    padding: 1rem 1rem 0;
+  }
+
+  .retro-paradise-brand {
+    max-width: 42rem;
+  }
+
+  .retro-paradise-caption {
+    margin-top: -0.4rem;
+    font-size: clamp(0.62rem, 2.2vw, 0.76rem);
+    transform: none;
+  }
+
+  .retro-login-form-zone {
+    flex: 1;
+    align-items: flex-start;
+    padding: 2rem 1.5rem 3rem;
+    background: transparent;
+  }
+}
+
+@layer base {
+  :root {
+    --background: 220 20% 6%;
+    --foreground: 220 10% 90%;
+
+    --card: 220 18% 10%;
+    --card-foreground: 220 10% 90%;
+
+    --popover: 220 18% 10%;
+    --popover-foreground: 220 10% 90%;
+
+    --primary: 38 90% 55%;
+    --primary-foreground: 220 20% 6%;
+
+    --secondary: 220 15% 16%;
+    --secondary-foreground: 220 10% 85%;
+
+    --muted: 220 15% 14%;
+    --muted-foreground: 220 10% 55%;
+
+    --accent: 200 70% 50%;
+    --accent-foreground: 220 20% 6%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 220 15% 18%;
+    --input: 220 15% 18%;
+    --ring: 38 90% 55%;
+
+    --radius: 0.5rem;
+
+    --wheel-glow: 38 90% 55%;
+    --wheel-active-scale: 1.15;
+    --wheel-item-gap: 72px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html {
+    overflow-x: hidden;
+    overscroll-behavior: none;
+    min-height: 100%;
+  }
+
+  #root {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    min-height: 100%;
+  }
+}
+
+@layer utilities {
+  .wheel-perspective {
+    perspective: 1200px;
+    perspective-origin: center center;
+  }
+
+  .wheel-item-active {
+    transform: translateY(0) scale(var(--wheel-active-scale)) rotateX(0deg);
+    opacity: 1;
+    filter: blur(0px) brightness(1.1);
+    z-index: 10;
+  }
+
+  .wheel-item-near {
+    opacity: 0.7;
+    filter: blur(0.5px) brightness(0.8);
+  }
+
+  .wheel-item-far {
+    opacity: 0.35;
+    filter: blur(2px) brightness(0.5);
+  }
+
+  .wheel-item-hidden {
+    opacity: 0;
+    filter: blur(4px);
+    pointer-events: none;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 20px hsl(var(--primary) / 0.4), 0 0 40px hsl(var(--primary) / 0.2);
+  }
+
+  .art-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .wheel-screen {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+
+  .web-ps5-header {
+    position: absolute;
+    z-index: 35;
+    top: max(0.75rem, env(safe-area-inset-top));
+    left: max(1.25rem, env(safe-area-inset-left));
+    right: max(1.25rem, env(safe-area-inset-right));
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    pointer-events: none;
+  }
+
+  .web-ps5-header-main,
+  .web-ps5-header-actions {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 1.5rem);
+    min-width: 0;
+    pointer-events: auto;
+  }
+
+  .web-ps5-header-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .web-ps5-header-actions { gap: 0.5rem; flex-shrink: 0; }
+
+  .web-ps5-brand {
+    width: clamp(150px, 15vw, 205px);
+    flex: none;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.8));
+  }
+
+  .web-ps5-brand img { width: 100%; height: auto; display: block; }
+
+  .web-ps5-brand-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .web-ps5-brand-button:focus-visible {
+    outline: 2px solid rgba(125, 211, 252, 0.9);
+    outline-offset: 5px;
+    border-radius: 0.25rem;
+  }
+
+  .web-ps5-back-link {
+    margin-left: 0.35rem;
+    min-height: 1.9rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid rgba(226, 232, 240, 0.32);
+    border-radius: 0.3rem;
+    background: rgba(3, 9, 22, 0.7);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    color: #f8fafc;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .web-ps5-back-link:hover,
+  .web-ps5-back-link:focus-visible {
+    border-color: rgba(125, 211, 252, 0.8);
+    background: rgba(3, 9, 22, 0.9);
+    color: #fff;
+  }
+
+  .web-ps5-back-link:focus-visible {
+    outline: 2px solid rgba(125, 211, 252, 0.9);
+    outline-offset: 2px;
+  }
+
+  .web-ps5-header-action {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 0.375rem;
+    background: rgba(0, 0, 0, 0.4);
+    color: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(12px);
+    transition: background-color 150ms, color 150ms, border-color 150ms;
+  }
+
+  .web-ps5-header-action:hover,
+  .web-ps5-header-action:focus-visible {
+    border-color: rgba(125, 211, 252, 0.5);
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+  }
+
+  .web-ps5-header-actions > button:has(.lucide-log-in),
+  .web-ps5-system-actions > button:has(.lucide-log-in) {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    min-width: 2.75rem;
+    padding: 0 !important;
+    border-color: rgba(255, 255, 255, 0.15);
+    border-radius: 0.375rem;
+    background: rgba(0, 0, 0, 0.4);
+    box-shadow: none;
+    backdrop-filter: blur(12px);
+    font-size: 0;
+  }
+
+  .web-ps5-header-actions > button:has(.lucide-log-in) svg,
+  .web-ps5-system-actions > button:has(.lucide-log-in) svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-right: 0 !important;
+  }
+
+  .web-ps5-system-brand {
+    position: absolute;
+    z-index: 35;
+    top: max(0.75rem, env(safe-area-inset-top));
+    left: max(1.25rem, env(safe-area-inset-left));
+  }
+
+  .web-ps5-system-actions {
+    right: max(1.25rem, env(safe-area-inset-right));
+    top: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  .web-ps5-back {
+    max-width: min(28vw, 20rem);
+    min-height: 2.5rem;
+    overflow: hidden;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.5rem;
+    background: rgba(4, 9, 20, 0.7);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    backdrop-filter: blur(12px);
+  }
+
+  .web-ps5-back:hover,
+  .web-ps5-back:focus-visible {
+    border-color: rgba(255, 176, 88, 0.7);
+    background: rgba(4, 9, 20, 0.9);
+  }
+
+  .web-ps5-wheel-footer {
+    color: rgba(255, 255, 255, 0.3);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 920px) {
+    .web-ps5-brand { width: 135px; }
+  }
+
+  @media (max-width: 600px) {
+    .web-ps5-header { gap: 0.35rem; }
+    .web-ps5-back { max-width: 55vw; min-height: 2rem; padding: 0.25rem 0.55rem; }
+    .web-ps5-system-actions { top: max(5rem, calc(env(safe-area-inset-top) + 4rem)); }
+    .web-ps5-game-header .web-ps5-brand { width: clamp(90px, 28vw, 120px); }
+    .web-ps5-game-header .web-ps5-header-actions {
+      position: absolute;
+      top: 4rem;
+      right: 0;
+      gap: 0.3rem;
+    }
+    .web-ps5-game-header .web-ps5-header-actions > button {
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+    }
+    .web-ps5-game-header .web-ps5-header-actions > button:first-child { font-size: 0; }
+    .web-ps5-game-header .web-ps5-header-actions > button:first-child > span:last-child { display: none; }
+    .web-ps5-game-header .web-ps5-header-actions > button:first-child svg,
+    .web-ps5-game-header .web-ps5-header-actions > button:first-child > span:first-child { margin-right: 0; }
+    .web-ps5-game-header .web-ps5-header-actions > button:has(.lucide-log-in) {
+      width: 2.75rem !important;
+      height: 2.75rem !important;
+      min-width: 2.75rem;
+    }
+    .web-ps5-wheel-footer {
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+      max-width: calc(100vw - 2.5rem);
+      padding: 0.4rem 0.65rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 0.35rem;
+      background: rgba(2, 6, 18, 0.76);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.045em;
+      line-height: 1.3;
+      text-align: center;
+      white-space: normal;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .web-ps5-game-header { left: 0.5rem; right: 0.5rem; }
+  }
+
+  @media (max-height: 540px) and (min-width: 921px) {
+    .web-ps5-brand { width: 120px; }
+  }
+}
+
+@layer components {
+  .portal-theme {
+    --portal-bg: #030711;
+    --portal-panel: #07101f;
+    --portal-panel-raised: #0a1323;
+    --portal-header: rgba(5, 11, 23, 0.96);
+    --portal-accent: #0891b2;
+    --portal-accent-hover: #06b6d4;
+    --portal-accent-soft: rgba(34, 211, 238, 0.12);
+    --portal-secondary: #f59e0b;
+    --portal-secondary-soft: rgba(245, 158, 11, 0.11);
+    --portal-border: rgba(103, 232, 249, 0.16);
+    --portal-grid: rgba(34, 211, 238, 0.08);
+    --portal-art-bg: radial-gradient(circle at 50% 40%, rgba(8, 145, 178, 0.2), transparent 38%), linear-gradient(145deg, #071522, #030711);
+    --portal-form-bg: #050912;
+    font-family: "Avenir Next", "Helvetica Neue", sans-serif;
+  }
+
+  .portal-theme[data-portal-theme="modern"] {
+    --portal-bg: #050914;
+    --portal-panel: #0a101c;
+    --portal-panel-raised: #0d1624;
+    --portal-header: rgba(5, 11, 23, 0.96);
+    --portal-accent: #2563eb;
+    --portal-accent-hover: #3b82f6;
+    --portal-accent-soft: rgba(59, 130, 246, 0.12);
+    --portal-secondary: #22d3ee;
+    --portal-secondary-soft: rgba(34, 211, 238, 0.1);
+    --portal-border: rgba(96, 165, 250, 0.17);
+    --portal-grid: rgba(96, 165, 250, 0.09);
+    --portal-art-bg: radial-gradient(circle at 50% 42%, rgba(37, 99, 235, 0.2), transparent 38%), linear-gradient(145deg, #071225, #050914);
+    --portal-form-bg: #070b14;
+  }
+
+  .portal-theme[data-portal-theme="arcade"] {
+    --portal-bg: #090505;
+    --portal-panel: #160b0b;
+    --portal-panel-raised: #1c1010;
+    --portal-header: rgba(18, 8, 8, 0.96);
+    --portal-accent: #dc2626;
+    --portal-accent-hover: #ef4444;
+    --portal-accent-soft: rgba(239, 68, 68, 0.12);
+    --portal-secondary: #f59e0b;
+    --portal-secondary-soft: rgba(245, 158, 11, 0.11);
+    --portal-border: rgba(251, 146, 60, 0.18);
+    --portal-grid: rgba(245, 158, 11, 0.07);
+    --portal-art-bg: radial-gradient(circle at 48% 40%, rgba(220, 38, 38, 0.2), transparent 37%), linear-gradient(145deg, #1a0b0b, #080505);
+    --portal-form-bg: #0c0707;
+  }
+
+  .portal-theme[data-portal-theme="sixteen-bit"] {
+    --portal-bg: #07091a;
+    --portal-panel: #0d1024;
+    --portal-panel-raised: #12162e;
+    --portal-header: rgba(8, 10, 28, 0.96);
+    --portal-accent: #0f9f92;
+    --portal-accent-hover: #14b8a6;
+    --portal-accent-soft: rgba(45, 212, 191, 0.12);
+    --portal-secondary: #ec4899;
+    --portal-secondary-soft: rgba(236, 72, 153, 0.11);
+    --portal-border: rgba(94, 234, 212, 0.17);
+    --portal-grid: rgba(236, 72, 153, 0.065);
+    --portal-art-bg: radial-gradient(circle at 50% 40%, rgba(45, 212, 191, 0.17), transparent 36%), linear-gradient(145deg, #111532, #07091a);
+    --portal-form-bg: #090b1b;
+  }
+
+  .portal-theme[data-portal-theme="ultraviolet"] {
+    --portal-bg: #090613;
+    --portal-panel: #120b25;
+    --portal-panel-raised: #1b1233;
+    --portal-header: rgba(12, 7, 25, 0.96);
+    --portal-accent: #6d28d9;
+    --portal-accent-hover: #a78bfa;
+    --portal-accent-soft: rgba(167, 139, 250, 0.16);
+    --portal-secondary: #fb7185;
+    --portal-secondary-soft: rgba(251, 113, 133, 0.12);
+    --portal-border: rgba(196, 181, 253, 0.22);
+    --portal-grid: rgba(167, 139, 250, 0.075);
+    --portal-art-bg: radial-gradient(circle at 52% 41%, rgba(124, 58, 237, 0.24), transparent 40%), linear-gradient(145deg, #1a1033, #090613);
+    --portal-form-bg: #0d081b;
+  }
+
+  .portal-theme[data-portal-theme="emerald"] {
+    --portal-bg: #04100c;
+    --portal-panel: #082018;
+    --portal-panel-raised: #0c2b21;
+    --portal-header: rgba(4, 17, 13, 0.96);
+    --portal-accent: #047857;
+    --portal-accent-hover: #34d399;
+    --portal-accent-soft: rgba(52, 211, 153, 0.14);
+    --portal-secondary: #a7f3d0;
+    --portal-secondary-soft: rgba(167, 243, 208, 0.1);
+    --portal-border: rgba(110, 231, 183, 0.2);
+    --portal-grid: rgba(52, 211, 153, 0.07);
+    --portal-art-bg: radial-gradient(circle at 49% 40%, rgba(16, 185, 129, 0.21), transparent 39%), linear-gradient(145deg, #0d2c22, #04100c);
+    --portal-form-bg: #071710;
+  }
+
+  .portal-theme[data-portal-theme="gold"] {
+    --portal-bg: #100c05;
+    --portal-panel: #201708;
+    --portal-panel-raised: #2c1f0c;
+    --portal-header: rgba(19, 13, 5, 0.96);
+    --portal-accent: #9a6700;
+    --portal-accent-hover: #fbbf24;
+    --portal-accent-soft: rgba(251, 191, 36, 0.15);
+    --portal-secondary: #fb923c;
+    --portal-secondary-soft: rgba(251, 146, 60, 0.12);
+    --portal-border: rgba(252, 211, 77, 0.21);
+    --portal-grid: rgba(251, 191, 36, 0.07);
+    --portal-art-bg: radial-gradient(circle at 50% 40%, rgba(217, 119, 6, 0.22), transparent 39%), linear-gradient(145deg, #30200b, #100c05);
+    --portal-form-bg: #160f06;
+  }
+
+  .portal-theme[data-portal-theme="matrix"] {
+    --portal-bg: #020502;
+    --portal-panel: #081108;
+    --portal-panel-raised: #0c190d;
+    --portal-header: rgba(2, 8, 3, 0.97);
+    --portal-accent: #157a34;
+    --portal-accent-hover: #209e46;
+    --portal-accent-soft: rgba(91, 255, 129, 0.12);
+    --portal-secondary: #a4ffaf;
+    --portal-secondary-soft: rgba(164, 255, 175, 0.1);
+    --portal-border: rgba(99, 243, 121, 0.28);
+    --portal-grid: rgba(91, 255, 129, 0.065);
+    --portal-art-bg: radial-gradient(circle at 50% 34%, rgba(33, 117, 49, 0.18), transparent 42%), linear-gradient(145deg, #071307, #020502);
+    --portal-form-bg: #030803;
+    color: #bfffc4;
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+
+  .portal-theme[data-portal-theme="matrix"] :is(.text-white, .text-slate-100, .text-slate-200) {
+    color: #d1ffd4 !important;
+  }
+
+  .portal-theme[data-portal-theme="matrix"] :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600) {
+    color: #86b98c !important;
+  }
+
+  .portal-theme[data-portal-theme="matrix"] :is([class*="text-cyan"], [class*="text-blue"]) {
+    color: #73eb8c !important;
+  }
+
+  .portal-theme[data-portal-theme="matrix"] :is(.portal-primary, .portal-tabs [data-state="active"], .portal-segmented [aria-pressed="true"]) {
+    color: #f1fff2 !important;
+  }
+
+  .portal-theme[data-portal-theme="matrix"] :is(input, button, select):focus-visible {
+    border-color: #6dfc8b !important;
+    --tw-ring-color: rgba(109, 252, 139, 0.38) !important;
+  }
+
+  .portal-shell {
+    background-color: var(--portal-bg);
+    background-image: linear-gradient(var(--portal-grid) 1px, transparent 1px), linear-gradient(90deg, var(--portal-grid) 1px, transparent 1px), radial-gradient(circle at 84% 16%, var(--portal-accent-soft), transparent 28rem);
+    background-size: 40px 40px, 40px 40px, auto;
+  }
+
+  .portal-header {
+    background: var(--portal-header);
+    border-color: var(--portal-border) !important;
+  }
+
+  .portal-surface {
+    background-color: var(--portal-panel) !important;
+    border-color: var(--portal-border) !important;
+  }
+
+  .portal-tabs [data-state="active"],
+  .portal-segmented [aria-pressed="true"] {
+    background-color: var(--portal-accent) !important;
+    color: white !important;
+  }
+
+  .portal-primary {
+    background-color: var(--portal-accent) !important;
+    box-shadow: 0 10px 28px var(--portal-accent-soft) !important;
+  }
+
+  .portal-primary:hover {
+    background-color: var(--portal-accent-hover) !important;
+  }
+
+  .portal-accent-tile {
+    border-color: var(--portal-border);
+    background: var(--portal-accent-soft);
+    color: var(--portal-secondary);
+  }
+
+  .portal-theme-gallery {
+    border-color: var(--portal-border);
+    background: linear-gradient(90deg, var(--portal-panel) 25%, rgba(3, 7, 17, .86)), url('/retro-paradise-backdrop.webp') center / cover no-repeat;
+  }
+
+  .portal-retro-heading {
+    font: 400 10px/1.7 'Press Start 2P', monospace;
+  }
+
+  .portal-theme-choice:hover {
+    border-color: var(--portal-border);
+    background: var(--portal-accent-soft);
+  }
+
+  .portal-theme-choice[data-selected="true"] {
+    border-color: var(--portal-accent);
+    background: var(--portal-accent-soft);
+    box-shadow: inset 3px 0 0 var(--portal-secondary);
+  }
+
+  .portal-theme-choice {
+    min-height: 105px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  }
+
+  .portal-theme-choice > span:first-child {
+    align-items: flex-start;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .portal-theme-choice > span:first-child > span:last-child {
+    width: 100%;
+    height: 45px;
+    border-radius: 4px;
+  }
+
+  .portal-theme-choice > span:first-child > span:last-child > span {
+    flex: 1;
+    height: 100%;
+  }
+
+  .portal-login {
+    background: var(--portal-bg);
+  }
+
+  .portal-login-art {
+    background: var(--portal-art-bg);
+    border-color: var(--portal-border) !important;
+  }
+
+  .portal-login-form {
+    background: var(--portal-form-bg);
+  }
+
+  .portal-login-grid {
+    background-image: linear-gradient(var(--portal-grid) 1px, transparent 1px), linear-gradient(90deg, var(--portal-grid) 1px, transparent 1px) !important;
+  }
+
+  .portal-login-glow-one {
+    background: var(--portal-accent-soft);
+  }
+
+  .portal-login-glow-two {
+    background: var(--portal-secondary-soft);
+  }
+}
+
+/* Dark scrollbars globally */
+.emuhub-management main h1 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.emuhub-management .admin-cheat-summary {
+  max-width: 42rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1024px) {
+  .emuhub-management .admin-cheat-summary {
+    grid-template-columns: 8rem 7rem minmax(0, 16rem) 11rem;
+  }
+
+  .emuhub-management .admin-cheat-loading {
+    grid-column: span 3;
+  }
+
+  .emuhub-management .admin-cheat-sources,
+  .emuhub-management .admin-cheat-update {
+    grid-column: auto;
+    border-top: 0;
+    border-left: 1px solid hsl(var(--border));
+  }
+}
+
+@media (min-width: 1536px) {
+  .emuhub-management .admin-cheat-header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+* {
+  scrollbar-color: hsl(var(--border)) transparent;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}

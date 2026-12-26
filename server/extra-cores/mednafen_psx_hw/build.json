@@ -1,0 +1,27 @@
+{
+    "minimumEJSVersion": "4.2.3",
+    "version": "2.0.3+779b894-emuhub-640m",
+    "sourceType": "bundled",
+    "upstreamCommit": "779b8942761ae6a1d5857e480325ddaf80ed06d7",
+    "retroarchCommit": "170ffa717026f4cc1c17a6096d09a245e4f9b448",
+    "emscriptenImage": "emscripten/emsdk:4.0.15",
+    "initialMemory": 671088640,
+    "patch": "beetle-psx-hw-chd-state.patch",
+    "builtAt": "2026-08-24T01:56:39.469Z",
+    "sourceJsSha256": "b704f85a13da6f95e60d442e4805fb1cb8bea6216ce49335383d2eee78a9b9ea",
+    "sourceWasmSha256": "3ac41168fc3536f40eb89b5b5089ef50567ce4ba3b16f9e45848cf03a26f981b",
+    "sourceThreadJsSha256": "52e08f9fe59176b054659b58060e66cd21ab04e1279cf217dc695c839fe45f33",
+    "sourceThreadWasmSha256": "50e0b7458b858d78178ae5a95c7e7a0c8ecedfa944ace35f544e9f8b8baef592",
+    "variants": {
+        "standard": {
+            "filePrefix": "mednafen_psx_hw",
+            "openGLES": 3,
+            "webGL": 2
+        },
+        "threaded": {
+            "filePrefix": "mednafen_psx_hw_thread",
+            "openGLES": 3,
+            "webGL": 2
+        }
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "snes9x-ra-casual",
+  "displayName": "Snes9x RetroAchievements Casual Canary",
+  "systems": [
+    "snes"
+  ],
+  "extensions": [
+    "smc",
+    "sfc",
+    "fig",
+    "swc",
+    "bs",
+    "st",
+    "zip",
+    "7z"
+  ],
+  "threaded": false,
+  "achievements": {
+    "provider": "retroachievements",
+    "runtime": "rcheevos-rc-client",
+    "mode": "softcore",
+    "hardcore": false,
+    "unofficial": false
+  },
+  "repo": "https://github.com/libretro/snes9x"
+}

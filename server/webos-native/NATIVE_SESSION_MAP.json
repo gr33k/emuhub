@@ -1,0 +1,1764 @@
+{
+  "schemaVersion": 1,
+  "sourceManifest": "NATIVE_CORE_MANIFEST.json",
+  "sourceSnapshotDate": "2026-10-18",
+  "policy": {
+    "configuredOrder": "Primary first, then configured variants",
+    "dualArchitectureDefault": "AArch64 when the same core is published for both",
+    "unavailableVariant": "Keep the existing browser lane until a native build is locked",
+    "qualification": "Every mapping remains unqualified until physical game-content proof"
+  },
+  "systems": {
+    "nes": {
+      "name": "NES",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "nestopia",
+        "core": "nestopia",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "nestopia": {
+          "requestedCore": "nestopia",
+          "core": "nestopia",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "fceumm": {
+          "requestedCore": "fceumm",
+          "core": "fceumm",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "quicknes": {
+          "requestedCore": "quicknes",
+          "core": "quicknes",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "fds": {
+      "name": "Famicom Disk System",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "mesen",
+        "core": "mesen",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "mesen": {
+          "requestedCore": "mesen",
+          "core": "mesen",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [
+        "mesen-ra-casual"
+      ],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "snes": {
+      "name": "SNES",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "snes9x",
+        "core": "snes9x",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "snes9x": {
+          "requestedCore": "snes9x",
+          "core": "snes9x",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "bsnes": {
+          "requestedCore": "bsnes",
+          "core": "bsnes",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "snes9x2002": {
+          "requestedCore": "snes9x2002",
+          "core": "snes9x2002",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "snes9x2005": {
+          "requestedCore": "snes9x2005",
+          "core": "snes9x2005",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "snes9x2010": {
+          "requestedCore": "snes9x2010",
+          "core": "snes9x2010",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "gb": {
+      "name": "Game Boy",
+      "profile": "gameboy-dmg",
+      "default": {
+        "requestedCore": "gambatte",
+        "core": "gambatte",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "gambatte": {
+          "requestedCore": "gambatte",
+          "core": "gambatte",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "DoubleCherryGB": {
+          "requestedCore": "DoubleCherryGB",
+          "core": "DoubleCherryGB",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "tgbdual": {
+          "requestedCore": "tgbdual",
+          "core": "tgbdual",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "gearboy": {
+          "requestedCore": "gearboy",
+          "core": "gearboy",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "gbc": {
+      "name": "Game Boy Color",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "gambatte",
+        "core": "gambatte",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "gambatte": {
+          "requestedCore": "gambatte",
+          "core": "gambatte",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "DoubleCherryGB": {
+          "requestedCore": "DoubleCherryGB",
+          "core": "DoubleCherryGB",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "tgbdual": {
+          "requestedCore": "tgbdual",
+          "core": "tgbdual",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "gearboy": {
+          "requestedCore": "gearboy",
+          "core": "gearboy",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "gba": {
+      "name": "Game Boy Advance",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "mgba",
+        "core": "mgba",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "mgba": {
+          "requestedCore": "mgba",
+          "core": "mgba",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "vba_next": {
+          "requestedCore": "vba_next",
+          "core": "vba_next",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "n64": {
+      "name": "Nintendo 64",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "mupen64plus_next",
+        "core": "mupen64plus_next",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "mupen64plus_next": {
+          "requestedCore": "mupen64plus_next",
+          "core": "mupen64plus_next",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "parallel_n64": {
+          "requestedCore": "parallel_n64",
+          "core": "parallel_n64",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "High: physical gameplay proof required"
+    },
+    "nds": {
+      "name": "Nintendo DS",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "melonds",
+        "core": "melonds",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "melonds": {
+          "requestedCore": "melonds",
+          "core": "melonds",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "desmume2015": {
+          "requestedCore": "desmume2015",
+          "core": "desmume2015",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "desmume": {
+          "requestedCore": "desmume",
+          "core": "desmume",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "High: physical gameplay proof required"
+    },
+    "vb": {
+      "name": "Virtual Boy",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "beetle_vb",
+        "core": "mednafen_vb",
+        "architecture": "aarch64",
+        "exact": false
+      },
+      "variants": {},
+      "unavailableConfiguredVariants": [
+        "beetle_vb"
+      ],
+      "nativeAliases": [
+        {
+          "requestedCore": "beetle_vb",
+          "core": "mednafen_vb",
+          "architecture": "aarch64",
+          "exact": false
+        }
+      ],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "pokemini": {
+      "name": "Pokémon Mini",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "pokemini",
+        "core": "pokemini",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "pokemini": {
+          "requestedCore": "pokemini",
+          "core": "pokemini",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "gamecube": {
+      "name": "Nintendo GameCube",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "dolphin",
+        "core": "dolphin",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "dolphin": {
+          "requestedCore": "dolphin",
+          "core": "dolphin",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [
+        "ishiiruka"
+      ],
+      "nativeAliases": [],
+      "performanceGate": "High: physical gameplay proof required"
+    },
+    "wii": {
+      "name": "Nintendo Wii",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "dolphin",
+        "core": "dolphin",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "dolphin": {
+          "requestedCore": "dolphin",
+          "core": "dolphin",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [
+        "ishiiruka"
+      ],
+      "nativeAliases": [],
+      "performanceGate": "High: physical gameplay proof required"
+    },
+    "segaMD": {
+      "name": "Sega Genesis / Mega Drive",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "genesis_plus_gx",
+        "core": "genesis_plus_gx",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "genesis_plus_gx": {
+          "requestedCore": "genesis_plus_gx",
+          "core": "genesis_plus_gx",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "genesis_plus_gx_wide": {
+          "requestedCore": "genesis_plus_gx_wide",
+          "core": "genesis_plus_gx_wide",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "picodrive": {
+          "requestedCore": "picodrive",
+          "core": "picodrive",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "clownmdemu": {
+          "requestedCore": "clownmdemu",
+          "core": "clownmdemu",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "segaMS": {
+      "name": "Sega Master System",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "smsplus",
+        "core": "smsplus",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "smsplus": {
+          "requestedCore": "smsplus",
+          "core": "smsplus",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "genesis_plus_gx": {
+          "requestedCore": "genesis_plus_gx",
+          "core": "genesis_plus_gx",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "genesis_plus_gx_wide": {
+          "requestedCore": "genesis_plus_gx_wide",
+          "core": "genesis_plus_gx_wide",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "gearsystem": {
+          "requestedCore": "gearsystem",
+          "core": "gearsystem",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "segaGG": {
+      "name": "Game Gear",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "genesis_plus_gx",
+        "core": "genesis_plus_gx",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "genesis_plus_gx": {
+          "requestedCore": "genesis_plus_gx",
+          "core": "genesis_plus_gx",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "genesis_plus_gx_wide": {
+          "requestedCore": "genesis_plus_gx_wide",
+          "core": "genesis_plus_gx_wide",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "gearsystem": {
+          "requestedCore": "gearsystem",
+          "core": "gearsystem",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "segaCD": {
+      "name": "Sega CD",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "picodrive",
+        "core": "picodrive",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "picodrive": {
+          "requestedCore": "picodrive",
+          "core": "picodrive",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "genesis_plus_gx": {
+          "requestedCore": "genesis_plus_gx",
+          "core": "genesis_plus_gx",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "genesis_plus_gx_wide": {
+          "requestedCore": "genesis_plus_gx_wide",
+          "core": "genesis_plus_gx_wide",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "clownmdemu": {
+          "requestedCore": "clownmdemu",
+          "core": "clownmdemu",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "sega32x": {
+      "name": "Sega 32X",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "picodrive",
+        "core": "picodrive",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "picodrive": {
+          "requestedCore": "picodrive",
+          "core": "picodrive",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "segaSaturn": {
+      "name": "Sega Saturn",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "yabause",
+        "core": "yabause",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "yabause": {
+          "requestedCore": "yabause",
+          "core": "yabause",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "High: physical gameplay proof required"
+    },
+    "dreamcast": {
+      "name": "Sega Dreamcast",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "flycast",
+        "core": "flycast",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "flycast": {
+          "requestedCore": "flycast",
+          "core": "flycast",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "High: physical gameplay proof required"
+    },
+    "segaSG": {
+      "name": "SG-1000",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "genesis_plus_gx",
+        "core": "genesis_plus_gx",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "genesis_plus_gx": {
+          "requestedCore": "genesis_plus_gx",
+          "core": "genesis_plus_gx",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "gearsystem": {
+          "requestedCore": "gearsystem",
+          "core": "gearsystem",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "psx": {
+      "name": "PlayStation",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "pcsx_rearmed",
+        "core": "pcsx_rearmed",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "pcsx_rearmed": {
+          "requestedCore": "pcsx_rearmed",
+          "core": "pcsx_rearmed",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "mednafen_psx_hw": {
+          "requestedCore": "mednafen_psx_hw",
+          "core": "mednafen_psx_hw",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "psp": {
+      "name": "PSP",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "ppsspp",
+        "core": "ppsspp",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "ppsspp": {
+          "requestedCore": "ppsspp",
+          "core": "ppsspp",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "High: physical gameplay proof required"
+    },
+    "ps2": {
+      "name": "PlayStation 2 · Beta",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "play",
+        "core": "pcsx2",
+        "architecture": "aarch64",
+        "exact": false
+      },
+      "variants": {},
+      "unavailableConfiguredVariants": [
+        "play"
+      ],
+      "nativeAliases": [
+        {
+          "requestedCore": "play",
+          "core": "pcsx2",
+          "architecture": "aarch64",
+          "exact": false
+        }
+      ],
+      "performanceGate": "High: Beta physical gameplay proof required"
+    },
+    "atari2600": {
+      "name": "Atari 2600",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "stella2014",
+        "core": "stella2014",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "stella2014": {
+          "requestedCore": "stella2014",
+          "core": "stella2014",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "atari5200": {
+      "name": "Atari 5200",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "a5200",
+        "core": "a5200",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "a5200": {
+          "requestedCore": "a5200",
+          "core": "a5200",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "atari7800": {
+      "name": "Atari 7800",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "prosystem",
+        "core": "prosystem",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "prosystem": {
+          "requestedCore": "prosystem",
+          "core": "prosystem",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "jaguar": {
+      "name": "Atari Jaguar",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "virtualjaguar",
+        "core": "virtualjaguar",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "virtualjaguar": {
+          "requestedCore": "virtualjaguar",
+          "core": "virtualjaguar",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "lynx": {
+      "name": "Atari Lynx",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "handy",
+        "core": "handy",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "handy": {
+          "requestedCore": "handy",
+          "core": "handy",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "mednafen_lynx": {
+          "requestedCore": "mednafen_lynx",
+          "core": "mednafen_lynx",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "pce": {
+      "name": "TurboGrafx-16 / PC Engine",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "mednafen_pce",
+        "core": "mednafen_pce",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "mednafen_pce": {
+          "requestedCore": "mednafen_pce",
+          "core": "mednafen_pce",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "geargrafx": {
+          "requestedCore": "geargrafx",
+          "core": "geargrafx",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "mednafen_pce_fast": {
+          "requestedCore": "mednafen_pce_fast",
+          "core": "mednafen_pce_fast",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "pcecd": {
+      "name": "TurboGrafx-CD / PC Engine CD",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "mednafen_pce",
+        "core": "mednafen_pce",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "mednafen_pce": {
+          "requestedCore": "mednafen_pce",
+          "core": "mednafen_pce",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "mednafen_pce_fast": {
+          "requestedCore": "mednafen_pce_fast",
+          "core": "mednafen_pce_fast",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "geargrafx": {
+          "requestedCore": "geargrafx",
+          "core": "geargrafx",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "pcfx": {
+      "name": "PC-FX",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "mednafen_pcfx",
+        "core": "mednafen_pcfx",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "mednafen_pcfx": {
+          "requestedCore": "mednafen_pcfx",
+          "core": "mednafen_pcfx",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "ngp": {
+      "name": "Neo Geo Pocket / Color",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "mednafen_ngp",
+        "core": "mednafen_ngp",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "mednafen_ngp": {
+          "requestedCore": "mednafen_ngp",
+          "core": "mednafen_ngp",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "arcade": {
+      "name": "Arcade (MAME)",
+      "profile": "arcade",
+      "default": {
+        "requestedCore": "mame2003_plus",
+        "core": "mame2003_plus",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "mame2003_plus": {
+          "requestedCore": "mame2003_plus",
+          "core": "mame2003_plus",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "mame2003": {
+          "requestedCore": "mame2003",
+          "core": "mame2003",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "fbneo": {
+          "requestedCore": "fbneo",
+          "core": "fbneo",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "fbalpha2012": {
+          "requestedCore": "fbalpha2012",
+          "core": "fbalpha2012",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "fbalpha2012_neogeo": {
+          "requestedCore": "fbalpha2012_neogeo",
+          "core": "fbalpha2012_neogeo",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "fbalpha2012_cps1": {
+          "requestedCore": "fbalpha2012_cps1",
+          "core": "fbalpha2012_cps1",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "fbalpha2012_cps2": {
+          "requestedCore": "fbalpha2012_cps2",
+          "core": "fbalpha2012_cps2",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "mame2000": {
+          "requestedCore": "mame2000",
+          "core": "mame2000",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "3do": {
+      "name": "3DO",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "opera",
+        "core": "opera",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "opera": {
+          "requestedCore": "opera",
+          "core": "opera",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "colecovision": {
+      "name": "ColecoVision",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "gearcoleco",
+        "core": "gearcoleco",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "gearcoleco": {
+          "requestedCore": "gearcoleco",
+          "core": "gearcoleco",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "odyssey2": {
+      "name": "Odyssey 2 / Videopac",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "o2em",
+        "core": "o2em",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "o2em": {
+          "requestedCore": "o2em",
+          "core": "o2em",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "vectrex": {
+      "name": "Vectrex",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "vecx",
+        "core": "vecx",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "vecx": {
+          "requestedCore": "vecx",
+          "core": "vecx",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "intv": {
+      "name": "Intellivision",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "freeintv",
+        "core": "freeintv",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "freeintv": {
+          "requestedCore": "freeintv",
+          "core": "freeintv",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "ws": {
+      "name": "WonderSwan / Color",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "mednafen_wswan",
+        "core": "mednafen_wswan",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "mednafen_wswan": {
+          "requestedCore": "mednafen_wswan",
+          "core": "mednafen_wswan",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "doom": {
+      "name": "DOOM",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "prboom",
+        "core": "prboom",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "prboom": {
+          "requestedCore": "prboom",
+          "core": "prboom",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "dos": {
+      "name": "DOS",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "dosbox_pure",
+        "core": "dosbox_pure",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "dosbox_pure": {
+          "requestedCore": "dosbox_pure",
+          "core": "dosbox_pure",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "dosbox_core": {
+          "requestedCore": "dosbox_core",
+          "core": "dosbox_core",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "msx": {
+      "name": "MSX",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "bluemsx",
+        "core": "bluemsx",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "bluemsx": {
+          "requestedCore": "bluemsx",
+          "core": "bluemsx",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "fmsx": {
+          "requestedCore": "fmsx",
+          "core": "fmsx",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "msx2": {
+      "name": "MSX2",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "bluemsx",
+        "core": "bluemsx",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "bluemsx": {
+          "requestedCore": "bluemsx",
+          "core": "bluemsx",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "fmsx": {
+          "requestedCore": "fmsx",
+          "core": "fmsx",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "amiga": {
+      "name": "Amiga",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "puae",
+        "core": "puae",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "puae": {
+          "requestedCore": "puae",
+          "core": "puae",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "c64": {
+      "name": "Commodore 64",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "vice_x64sc",
+        "core": "vice_x64sc",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "vice_x64sc": {
+          "requestedCore": "vice_x64sc",
+          "core": "vice_x64sc",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "vice_x64": {
+          "requestedCore": "vice_x64",
+          "core": "vice_x64",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "vice_xscpu64": {
+          "requestedCore": "vice_xscpu64",
+          "core": "vice_xscpu64",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "c128": {
+      "name": "Commodore 128",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "vice_x128",
+        "core": "vice_x128",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "vice_x128": {
+          "requestedCore": "vice_x128",
+          "core": "vice_x128",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "vic20": {
+      "name": "VIC-20",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "vice_xvic",
+        "core": "vice_xvic",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "vice_xvic": {
+          "requestedCore": "vice_xvic",
+          "core": "vice_xvic",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "pet": {
+      "name": "Commodore PET",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "vice_xpet",
+        "core": "vice_xpet",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "vice_xpet": {
+          "requestedCore": "vice_xpet",
+          "core": "vice_xpet",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "plus4": {
+      "name": "Commodore Plus/4",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "vice_xplus4",
+        "core": "vice_xplus4",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "vice_xplus4": {
+          "requestedCore": "vice_xplus4",
+          "core": "vice_xplus4",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "scummvm": {
+      "name": "ScummVM",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "scummvm",
+        "core": "scummvm",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "scummvm": {
+          "requestedCore": "scummvm",
+          "core": "scummvm",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "quake": {
+      "name": "Quake",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "tyrquake",
+        "core": "tyrquake",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "tyrquake": {
+          "requestedCore": "tyrquake",
+          "core": "tyrquake",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "quake2": {
+      "name": "Quake II",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "vitaquake2",
+        "core": "vitaquake2",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "vitaquake2": {
+          "requestedCore": "vitaquake2",
+          "core": "vitaquake2",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "vitaquake2-rogue": {
+          "requestedCore": "vitaquake2-rogue",
+          "core": "vitaquake2-rogue",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "vitaquake2-xatrix": {
+          "requestedCore": "vitaquake2-xatrix",
+          "core": "vitaquake2-xatrix",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "vitaquake2-zaero": {
+          "requestedCore": "vitaquake2-zaero",
+          "core": "vitaquake2-zaero",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "zx81": {
+      "name": "ZX81",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "81",
+        "core": "81",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "81": {
+          "requestedCore": "81",
+          "core": "81",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "neocd": {
+      "name": "Neo Geo CD",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "neocd",
+        "core": "neocd",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "neocd": {
+          "requestedCore": "neocd",
+          "core": "neocd",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Medium: qualify representative games"
+    },
+    "channelf": {
+      "name": "Fairchild Channel F",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "freechaf",
+        "core": "freechaf",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "freechaf": {
+          "requestedCore": "freechaf",
+          "core": "freechaf",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "pc88": {
+      "name": "NEC PC-8801",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "quasi88",
+        "core": "quasi88",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "quasi88": {
+          "requestedCore": "quasi88",
+          "core": "quasi88",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "x1": {
+      "name": "Sharp X1",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "x1",
+        "core": "x1",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "x1": {
+          "requestedCore": "x1",
+          "core": "x1",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "p2000": {
+      "name": "Philips P2000T",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "m2000",
+        "core": "m2000",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "m2000": {
+          "requestedCore": "m2000",
+          "core": "m2000",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "wolf3d": {
+      "name": "Wolfenstein 3D",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "ecwolf",
+        "core": "ecwolf",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "ecwolf": {
+          "requestedCore": "ecwolf",
+          "core": "ecwolf",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "arduboy": {
+      "name": "Arduboy",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "ardens",
+        "core": "ardens",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "ardens": {
+          "requestedCore": "ardens",
+          "core": "ardens",
+          "architecture": "aarch64",
+          "exact": true
+        },
+        "arduous": {
+          "requestedCore": "arduous",
+          "core": "arduous",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "gw": {
+      "name": "Game & Watch",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "gw",
+        "core": "gw",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "gw": {
+          "requestedCore": "gw",
+          "core": "gw",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "lowresnx": {
+      "name": "LowRes NX",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "lowresnx",
+        "core": "lowresnx",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "lowresnx": {
+          "requestedCore": "lowresnx",
+          "core": "lowresnx",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "retro8": {
+      "name": "PICO-8",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "retro8",
+        "core": "retro8",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "retro8": {
+          "requestedCore": "retro8",
+          "core": "retro8",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "tamagotchi": {
+      "name": "Tamagotchi P1",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "tamalibretro",
+        "core": "tamalibretro",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "tamalibretro": {
+          "requestedCore": "tamalibretro",
+          "core": "tamalibretro",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "tic80": {
+      "name": "TIC-80",
+      "profile": "pixel-2d",
+      "default": {
+        "requestedCore": "tic80",
+        "core": "tic80",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "tic80": {
+          "requestedCore": "tic80",
+          "core": "tic80",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "cdi": {
+      "name": "Philips CD-i",
+      "profile": "modern-3d",
+      "default": {
+        "requestedCore": "same_cdi",
+        "core": "same_cdi",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "same_cdi": {
+          "requestedCore": "same_cdi",
+          "core": "same_cdi",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [
+        {
+          "requestedCore": "same_cdi",
+          "core": "mame",
+          "architecture": "armv7a",
+          "exact": false
+        }
+      ],
+      "performanceGate": "High: physical gameplay proof required"
+    },
+    "amstradcpc": {
+      "name": "Amstrad CPC",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "cap32",
+        "core": "cap32",
+        "architecture": "armv7a",
+        "exact": true
+      },
+      "variants": {
+        "cap32": {
+          "requestedCore": "cap32",
+          "core": "cap32",
+          "architecture": "armv7a",
+          "exact": true
+        },
+        "crocods": {
+          "requestedCore": "crocods",
+          "core": "crocods",
+          "architecture": "armv7a",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    },
+    "zxspectrum": {
+      "name": "ZX Spectrum",
+      "profile": "computer",
+      "default": {
+        "requestedCore": "fuse",
+        "core": "fuse",
+        "architecture": "aarch64",
+        "exact": true
+      },
+      "variants": {
+        "fuse": {
+          "requestedCore": "fuse",
+          "core": "fuse",
+          "architecture": "aarch64",
+          "exact": true
+        }
+      },
+      "unavailableConfiguredVariants": [],
+      "nativeAliases": [],
+      "performanceGate": "Low expected; still requires physical proof"
+    }
+  }
+}

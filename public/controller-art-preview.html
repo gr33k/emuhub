@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EmuHub Controller Preview</title>
+  <link rel="stylesheet" href="/emuhub-touch-controls.css?v=2">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #0d1016; color: #d9dee5; font: 14px sans-serif; }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #2c323c; }
+    h1 { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; }
+    select, header button { border: 1px solid #495361; border-radius: 4px; background: #191e27; color: inherit; padding: 6px 10px; }
+    header { flex: none; }
+    header label { display: flex; align-items: center; gap: 6px; }
+    main { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; }
+    #preview { position: relative; background: #090c12; border: 1px solid #303846; overflow: hidden; border-radius: 8px; }
+    .ejs_canvas_parent { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; padding: 14px; text-align: center; }
+    .ejs_canvas_parent img { width: min(55%, 220px); height: auto; opacity: .85; }
+    .ejs_canvas_parent p { color: #93a0ae; font-size: 12px; }
+    #input { font: 12px monospace; color: #67d5df; min-height: 16px; }
+    .ejs_virtualGamepad_parent { position: absolute; inset: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>System Artwork</h1>
+    <label>System <select id="system"><option value="nes">NES</option><option value="snes">Super Nintendo</option><option value="gb">Game Boy</option><option value="gba">Game Boy Advance</option><option value="n64">Nintendo 64</option><option value="segamd">Mega Drive / Genesis</option><option value="segasaturn">Sega Saturn</option><option value="psx">PlayStation</option><option value="arcade">Arcade</option></select></label>
+    <button id="orientation" type="button">Landscape</button>
+    <label><input type="checkbox" id="targets">Touch targets</label>
+  </header>
+  <main><div id="preview">
+    <div class="ejs_canvas_parent"><img src="/emuhub-logo.png" alt="EmuHub"><p>Controller preview. Tap or drag the controls.</p><output id="input">No buttons held</output></div>
+    <div class="ejs_virtualGamepad_parent"></div>
+  </div></main>
+  <script type="module">
+    import { artworkInputLabels, mountArtwork } from '/emuhub-touch-controls.js?v=2';
+    const preview = document.querySelector('#preview');
+    const input = document.querySelector('#input');
+    const select = document.querySelector('#system');
+    const active = new Map();
+    let labels = new Map();
+    let dispose;
+    let generation = 0;
+    const emulator = {
+      elements: { parent: preview },
+      game: preview.querySelector('.ejs_canvas_parent'),
+      virtualGamepad: preview.querySelector('.ejs_virtualGamepad_parent'),
+      gameManager: { simulateInput(port, index, value) {
+        if (value) active.set(index, value); else active.delete(index);
+        input.textContent = active.size ? [...active].map(([id]) => `${labels.get(id) || `Input ${id}`} held`).join(' / ') : `${labels.get(index) || `Input ${index}`} released`;
+      } },
+      menu: { toggle() { input.textContent = 'Player menu'; } },
+    };
+    async function load() {
+      const current = ++generation;
+      dispose?.();
+      const layouts = await fetch(`/controller-art/${select.value}.json`).then(r => { if (!r.ok) throw Error('unavailable'); return r.json(); });
+      if (current !== generation) return;
+      labels = artworkInputLabels(layouts, select.value);
+      input.textContent = 'No buttons held';
+      dispose = await mountArtwork(emulator, select.value, layouts);
+      if (!dispose) input.textContent = 'Artwork unavailable. The player will use classic controls.';
+    }
+    select.addEventListener('change', () => load().catch(() => { input.textContent = 'Artwork unavailable'; }));
+    document.querySelector('#orientation').addEventListener('click', event => {
+      preview.classList.toggle('landscape');
+      event.currentTarget.textContent = preview.classList.contains('landscape') ? 'Portrait' : 'Landscape';
+      fitPreview();
+    });
+    document.querySelector('#targets').addEventListener('change', event => preview.classList.toggle('emuhub-show-targets', event.target.checked));
+    function fitPreview() {
+      const main = preview.parentElement;
+      const w = Math.max(1, main.clientWidth - 16), h = Math.max(1, main.clientHeight - 16);
+      const landscape = preview.classList.contains('landscape');
+      preview.style.width = `${landscape ? w : Math.min(w, h * 0.78)}px`;
+      preview.style.height = `${landscape ? Math.min(h, w * 0.7) : h}px`;
+    }
+    if (matchMedia('(orientation: landscape)').matches) {
+      preview.classList.add('landscape');
+      document.querySelector('#orientation').textContent = 'Portrait';
+    }
+    new ResizeObserver(fitPreview).observe(preview.parentElement);
+    fitPreview();
+    load().catch(() => { input.textContent = 'Artwork unavailable'; });
+  </script>
+</body>
+</html>

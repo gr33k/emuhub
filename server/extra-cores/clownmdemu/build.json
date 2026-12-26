@@ -1,0 +1,18 @@
+{
+    "minimumEJSVersion": "4.2.3",
+    "version": "1.6.11+935d6fc-emuhub-current",
+    "sourceType": "bundled",
+    "upstreamCommit": "935d6fc060eb82172dac29e880fe9b877fbdb640",
+    "retroarchCommit": "d907a125ee76e02a21d89003c140fd0b72886e90",
+    "emscriptenImage": "emscripten/emsdk:4.0.15",
+    "builtAt": "2026-08-24T00:29:17.392Z",
+    "sourceJsSha256": "bac650b6f5f20e1565e4e392ce665485941fd0135dea60c21787a44d0f2f0bed",
+    "sourceWasmSha256": "db9ac7641fd893fa4b71f0ac6ef1ce88dc77dfb6cc1cd183495f96bbf62a8a78",
+    "variants": {
+        "standard": {
+            "filePrefix": "clownmdemu",
+            "openGLES": 3,
+            "webGL": 2
+        }
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "coreId": "parallel_n64-ra-casual",
+  "version": "1.22.2-emuhub-parallel_n64-ra-casual-canary.5",
+  "systems": ["n64"],
+  "toolchain": "emscripten/emsdk:4.0.15",
+  "flags": {
+    "HAVE_CHEEVOS": 1,
+    "HAVE_NETWORKING": 1,
+    "HAVE_THREADS": 0,
+    "HAVE_OPENGLES3": 1,
+    "ASYNCIFY": 1,
+    "INITIAL_HEAP": 536870912
+  },
+  "sources": {
+    "core": {
+      "repository": "https://github.com/EmulatorJS/parallel-n64.git",
+      "commit": "917b47be676d1b34e2a8dd6409188a52e2fb7265"
+    },
+    "retroarch": {"commit": "d907a125ee76e02a21d89003c140fd0b72886e90"},
+    "rcheevos": {"commit": "e9ca3694c862b61235595176dac4b22677848c93"}
+  },
+  "artifacts": {
+    "parallel_n64-ra-casual-wasm.data": "8f4cce7683200a8cc1cecbe00acabe655608c1321f9f5c8b436f20a3637ff565"
+  }
+}

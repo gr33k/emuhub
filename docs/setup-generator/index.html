@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EmuHub Setup Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; --bg:#080c12; --panel:#121923; --line:#344351; --text:#eaf2f5; --muted:#a1b2bf; --cyan:#59d5e5; --amber:#f2ac33; --danger:#ff8e83; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--text); font-family:"IBM Plex Mono",monospace; background:radial-gradient(circle at 14% 0%,#153047 0,transparent 34%),linear-gradient(135deg,#080c12,#11151c 63%,#191a1b); min-height:100vh; }
+    body::before { content:""; pointer-events:none; position:fixed; inset:0; opacity:.12; background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff0b 4px); }
+    .shell { position:relative; width:min(1480px,calc(100% - 40px)); margin:0 auto; padding:30px 0 70px; }
+    header { border-bottom:1px solid var(--line); padding:0 0 22px; display:flex; align-items:end; justify-content:space-between; gap:20px; }
+    .eyebrow { color:var(--cyan); letter-spacing:.22em; text-transform:uppercase; font-size:.72rem; font-weight:600; }
+    h1,h2,h3 { font-family:"Barlow Condensed",Impact,sans-serif; text-transform:uppercase; letter-spacing:.045em; margin:0; line-height:.94; }
+    h1 { font-size:clamp(3.2rem,7vw,6.5rem); margin-top:8px; }
+    h2 { font-size:2.3rem; }
+    h3 { font-size:1.55rem; }
+    p { line-height:1.58; color:var(--muted); }
+    .stamp { border:1px solid var(--amber); color:var(--amber); padding:8px 12px; text-transform:uppercase; letter-spacing:.12em; font-size:.72rem; white-space:nowrap; }
+    .intro { max-width:880px; margin:20px 0 32px; }
+    .grid { display:grid; grid-template-columns:minmax(320px,510px) minmax(0,1fr); gap:24px; align-items:start; }
+    .panel { background:linear-gradient(150deg,#17212be9,#10151de9); border:1px solid var(--line); box-shadow:0 20px 55px #0005; }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:17px 20px; border-bottom:1px solid var(--line); }
+    .panel-body { padding:20px; }
+    .index { color:var(--amber); font-weight:600; margin-right:10px; }
+    label { display:block; font-size:.79rem; color:var(--muted); margin:18px 0 7px; }
+    input,select,button { font:inherit; }
+    input[type=text],input[type=email],input[type=number],select { width:100%; background:#0b1118; border:1px solid #3b4b58; color:var(--text); padding:11px 12px; border-radius:3px; outline:none; }
+    input:focus-visible,select:focus-visible,button:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+    .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:12px 0 18px; }
+    .mode { position:relative; border:1px solid var(--line); background:#0d141c; padding:12px 9px; min-height:90px; cursor:pointer; }
+    .mode input { position:absolute; opacity:0; }
+    .mode:has(input:checked) { border-color:var(--cyan); background:#17303a; box-shadow:inset 0 -3px var(--cyan); }
+    .mode strong { display:block; color:var(--text); font-family:"Barlow Condensed",Impact,sans-serif; font-size:1.3rem; text-transform:uppercase; }
+    .mode span { font-size:.68rem; line-height:1.3; color:var(--muted); }
+    .pair { display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+    .hint { margin:7px 0 0; font-size:.72rem; }
+    .hidden { display:none !important; }
+    .system-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:25px; border-top:1px solid var(--line); padding-top:18px; }
+    .system-actions { display:flex; gap:5px; }
+    button { cursor:pointer; border:1px solid #526574; background:#192630; color:var(--text); padding:8px 12px; border-radius:3px; }
+    button:hover { border-color:var(--cyan); }
+    button.primary { background:var(--amber); color:#15130d; border-color:var(--amber); font-weight:600; padding:13px 16px; width:100%; margin-top:20px; text-transform:uppercase; letter-spacing:.05em; }
+    button.primary:hover { background:#ffd07a; }
+    .system-list { max-height:260px; overflow:auto; border:1px solid var(--line); background:#0b1118; margin-top:8px; }
+    .system-list label { display:flex; align-items:center; gap:9px; margin:0; padding:9px 12px; border-bottom:1px solid #27313b; cursor:pointer; color:var(--text); }
+    .system-list label:hover { background:#17232c; }
+    .system-list input { accent-color:var(--cyan); }
+    .badge { margin-left:auto; color:var(--amber); font-size:.65rem; text-transform:uppercase; }
+    .output { display:grid; gap:14px; }
+    .status { border-left:3px solid var(--cyan); padding:10px 13px; background:#11252a; color:var(--text); line-height:1.5; font-size:.78rem; }
+    .status.error { border-color:var(--danger); background:#2b1d20; }
+    .code-head { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+    pre { white-space:pre; overflow:auto; background:#070c12; border:1px solid #2a3a48; padding:14px; color:#cadfe3; font-size:.75rem; line-height:1.55; max-height:420px; }
+    .notes { padding-left:19px; color:var(--muted); font-size:.78rem; line-height:1.55; }
+    .notes li { margin:8px 0; }
+    .footer { margin-top:35px; border-top:1px solid var(--line); padding-top:17px; font-size:.75rem; color:var(--muted); }
+    a { color:var(--cyan); }
+    @media(max-width:950px) { .grid { grid-template-columns:1fr; } .shell { width:min(100% - 24px,700px); } }
+    @media(max-width:520px) { .modes { grid-template-columns:1fr; } .mode { min-height:0; } .pair { grid-template-columns:1fr; gap:0; } header { align-items:start; flex-direction:column; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div><div class="eyebrow">EmuHub / field setup</div><h1>Build your stack</h1></div>
+      <div class="stamp">Self-hosted / draft release</div>
+    </header>
+    <p class="intro">Choose where EmuHub runs and which system folders to mount. This builder makes a Compose file and a private <code>.env</code> file. It does not upload your paths or password, install cores, or change your server.</p>
+    <div class="grid">
+      <section class="panel" aria-labelledby="settings-title">
+        <div class="panel-head"><h2 id="settings-title"><span class="index">01</span>Your setup</h2></div>
+        <div class="panel-body">
+          <label for="image">Reviewed EmuHub image tag or digest</label>
+          <input id="image" type="text" autocomplete="off" placeholder="gr33k420/emuhub:VERSION">
+          <p class="hint">Use a published Docker Hub version or digest. VERSION is a placeholder, not a release.</p>
+
+          <label>How will people connect?</label>
+          <div class="modes" role="radiogroup" aria-label="Network mode">
+            <label class="mode"><input type="radio" name="mode" value="lan-http" checked><strong>LAN / HTTP</strong><span>Fastest local start. Some browser features need HTTPS.</span></label>
+            <label class="mode"><input type="radio" name="mode" value="lan-https"><strong>LAN / HTTPS</strong><span>Built-in certificate. One-time trust per device.</span></label>
+            <label class="mode"><input type="radio" name="mode" value="public-npm"><strong>Public / Proxy</strong><span>Domain + Nginx Proxy Manager. Admin stays private.</span></label>
+          </div>
+
+          <label for="lan-host">Docker host LAN address</label>
+          <input id="lan-host" type="text" placeholder="Your server address" spellcheck="false">
+          <div class="pair">
+            <div><label for="frontend-port">Frontend port</label><input id="frontend-port" type="number" min="1" max="65535" value="8080"></div>
+            <div><label for="management-port">Management port</label><input id="management-port" type="number" min="1" max="65535" value="3000"></div>
+          </div>
+          <div id="public-fields" class="hidden">
+            <label for="domain">Public domain (no https://)</label><input id="domain" type="text" placeholder="games.example.com" spellcheck="false">
+            <label for="npm-email">Proxy administrator email</label><input id="npm-email" type="email" placeholder="you@example.com">
+            <div class="pair">
+              <div><label for="proxy-subnet">Unused Docker subnet</label><input id="proxy-subnet" type="text" value="172.30.17.0/24" spellcheck="false"></div>
+              <div><label for="proxy-ip">Proxy address in subnet</label><input id="proxy-ip" type="text" value="172.30.17.11" spellcheck="false"></div>
+            </div>
+            <p class="hint">A strong proxy password is generated locally for the private <code>.env</code> output. Port 81 stays on the Docker host.</p>
+          </div>
+
+          <div class="system-bar"><h3>System folders <span id="selected-count" class="index"></span></h3><div class="system-actions"><button id="select-all" type="button">All</button><button id="select-none" type="button">None</button></div></div>
+          <label for="search">Filter systems</label><input id="search" type="text" placeholder="Search by name" autocomplete="off">
+          <div id="systems" class="system-list" role="group" aria-label="ROM systems"></div>
+          <p class="hint">Selection creates ROM mounts. Core downloads and enablement remain in EmuHub Settings.</p>
+          <button id="generate" class="primary" type="button">Generate setup files</button>
+        </div>
+      </section>
+
+      <section class="output" aria-live="polite">
+        <div id="status" class="status">Load the system list, enter your image, then generate your setup.</div>
+        <div class="panel"><div class="panel-head"><h2><span class="index">02</span>Compose</h2><button class="copy" data-copy="compose" type="button">Copy</button></div><div class="panel-body"><pre id="compose">Waiting for setup choices.</pre></div></div>
+        <div class="panel"><div class="panel-head"><h2><span class="index">03</span>Private .env</h2><button class="copy" data-copy="env" type="button">Copy</button></div><div class="panel-body"><pre id="env">Waiting for setup choices.</pre><p class="hint">Keep this file out of Git. In proxy mode it contains your initial proxy administrator password.</p></div></div>
+        <div class="panel"><div class="panel-head"><h2><span class="index">04</span>First boot</h2></div><div class="panel-body"><ol id="steps" class="notes"><li>Generate a plan to see steps for your host.</li></ol><ul id="warnings" class="notes"></ul></div></div>
+      </section>
+    </div>
+    <p class="footer">Start with the <a href="../public-wiki/Installation.md">installation guide</a>. Check the <a href="../public-wiki/Client-Core-Matrix.md">client/core matrix</a> before expecting a system to play on a particular device.</p>
+  </main>
+  <script type="module" src="./page.mjs"></script>
+</body>
+</html>

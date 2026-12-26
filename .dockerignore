@@ -1,0 +1,98 @@
+.git
+.gitignore
+.githooks
+.DS_Store
+
+# Runtime source is copied as a directory. Keep fixtures and patch debris out.
+server/**/*.test.js
+server/**/*.test.mjs
+server/**/*.test.cjs
+server/**/*.orig
+server/**/*.rej
+server/**/*.candidate-*
+server/ps5-ps3-manifest*.Dockerfile
+server/extra-cores/*/UPLOAD.txt
+server/extra-cores/snes9x-ra-casual/README.md
+/secrets
+**/*.pem
+**/*.key
+
+# Never include local credentials in a Docker build context, even when a
+# Dockerfile does not currently copy them into the image.
+**/.env
+**/.env.*
+**/.gitconfig
+**/.git-credentials
+
+# Local dependency/build output. Docker installs from lockfiles and builds fresh.
+node_modules
+server/node_modules
+dist
+server/dist
+coverage
+.vite
+.vitest
+
+# Local/editor/cache noise
+.idea
+.vscode
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.cache
+.codex-snapshots
+.parcel-cache
+
+# Local deployment/runtime data should never be sent to docker build.
+data
+roms
+config
+logs
+tmp
+temp
+**/bios/
+**/firmware/
+*.[Pp][Uu][Pp]
+/__codex_backups
+/__codex_backups__
+/__codex_builds
+/__codex_stage__
+/__codex_stage_*
+/__codex_staging_*
+/.codex-tmp
+/.build-lock
+/backups
+/dist.pre-*
+/backgrounds
+/default-theme
+/videos
+
+# Root-level audit/debug artifacts should never enter docker build context.
+/.tmp-*
+/CORE_AUDIT_*.local.json
+/core-audit-*.json
+/core-audit-*.xlsx
+/*.png
+/*.xlsx
+
+# Repo docs and local helper trees are not needed to build runtime images.
+docs
+tools
+
+# Local generated core build outputs can get huge; upload them separately.
+# Keep server/*-core directories in the image; those are bundled runtime assets.
+/*-core
+/*-core.7z
+/emuhub-*-core
+/emuhub-*-core.7z
+
+# Documentation/assets not needed to build the container image.
+screenshots
+*.psd
+*.local.md
+.codex
+OPS_NOTES.local.md
+CORE_TEST_STATUS.local.md
+SECURITY_AUDIT.local.md

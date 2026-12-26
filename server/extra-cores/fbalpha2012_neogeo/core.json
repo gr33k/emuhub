@@ -1,0 +1,17 @@
+{
+  "name": "fbalpha2012_neogeo",
+  "extensions": [
+    "zip"
+  ],
+  "makeoptions": {
+    "buildpath": "./",
+    "makescript": "makefile.libretro",
+    "arguments": [
+      "platform=emscripten"
+    ]
+  },
+  "options": {},
+  "save": "srm",
+  "license": "LICENSE",
+  "repo": "https://github.com/libretro/fbalpha2012_neogeo"
+}

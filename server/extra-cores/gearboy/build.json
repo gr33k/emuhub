@@ -1,0 +1,21 @@
+{
+    "minimumEJSVersion": "4.2.2",
+    "version": "3.4.0+58d7a8e-emuhub-current",
+    "sourceType": "bundled",
+    "upstreamCommit": "58d7a8e18299f0b11efd952d245c6549390c2e92",
+    "retroarchCommit": "d907a125ee76e02a21d89003c140fd0b72886e90",
+    "emscriptenImage": "emscripten/emsdk:4.0.15",
+    "builtAt": "2026-08-23T20:26:55.513Z",
+    "variants": {
+        "standard": {
+            "filePrefix": "gearboy",
+            "openGLES": 3,
+            "webGL": 2
+        },
+        "threaded": {
+            "filePrefix": "gearboy_thread",
+            "openGLES": 3,
+            "webGL": 2
+        }
+    }
+}

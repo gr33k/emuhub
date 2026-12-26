@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "nes-legend-of-zelda",
+      "systemId": "nes",
+      "title": "The Legend of Zelda",
+      "slug": "legend-of-zelda",
+      "variants": [
+        "Legend of Zelda, The",
+        "Legend of Zelda, The (USA)",
+        "The Legend of Zelda (USA)"
+      ],
+      "source": "gamehacking",
+      "sourceLabel": "GameHacking",
+      "sourceURL": "https://gamehacking.org/game/30102",
+      "administratorDeletable": true,
+      "cheats": [
+        {
+          "title": "Invincibility",
+          "detail": "Don't take damage from anything",
+          "code": "AVVLAUSZ"
+        },
+        {
+          "title": "Start With 8 Hearts",
+          "detail": "Create character with 8 life hearts",
+          "code": "YYKPOYZZ"
+        },
+        {
+          "title": "Start With 16 Hearts",
+          "detail": "Create character with 16 life hearts",
+          "code": "NYKPOYZX"
+        },
+        {
+          "title": "Do Not Lose Rupees When Buying",
+          "detail": "Shops do not subtract rupees when you buy",
+          "code": "SZVXASVK"
+        },
+        {
+          "title": "Infinite Bombs",
+          "detail": "Bomb count never runs out",
+          "code": "SZNZVOVK"
+        },
+        {
+          "title": "Always Wear Blue Ring",
+          "detail": "Start with the Blue Ring damage reduction active",
+          "code": "ESKUILTA"
+        },
+        {
+          "title": "Always Wear Red Ring",
+          "detail": "Start with the Red Ring damage reduction active",
+          "code": "OSKUILTA"
+        },
+        {
+          "title": "All Items Are Free (1 of 2)",
+          "detail": "Use together with part 2",
+          "code": "SZVXASVK"
+        },
+        {
+          "title": "All Items Are Free (2 of 2)",
+          "detail": "Use together with part 1",
+          "code": "AEVEVALG"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,552 @@
+{
+  "schema": 1,
+  "generatedFrom": "src/config/systems.ts",
+  "systems": [
+    {
+      "id": "3do",
+      "name": "3DO",
+      "romPath": "/roms/3do",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "amiga",
+      "name": "Amiga",
+      "romPath": "/roms/amiga",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "amstradcpc",
+      "name": "Amstrad CPC",
+      "romPath": "/roms/amstradcpc",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "arcade",
+      "name": "Arcade (MAME)",
+      "romPath": "/roms/arcade",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "arduboy",
+      "name": "Arduboy",
+      "romPath": "/roms/arduboy",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "atari2600",
+      "name": "Atari 2600",
+      "romPath": "/roms/atari2600",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "atari5200",
+      "name": "Atari 5200",
+      "romPath": "/roms/atari5200",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "atari7800",
+      "name": "Atari 7800",
+      "romPath": "/roms/atari7800",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "jaguar",
+      "name": "Atari Jaguar",
+      "romPath": "/roms/jaguar",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "lynx",
+      "name": "Atari Lynx",
+      "romPath": "/roms/lynx",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "colecovision",
+      "name": "ColecoVision",
+      "romPath": "/roms/colecovision",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "c128",
+      "name": "Commodore 128",
+      "romPath": "/roms/c128",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "c64",
+      "name": "Commodore 64",
+      "romPath": "/roms/c64",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "pet",
+      "name": "Commodore PET",
+      "romPath": "/roms/pet",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "plus4",
+      "name": "Commodore Plus/4",
+      "romPath": "/roms/plus4",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "doom",
+      "name": "DOOM",
+      "romPath": "/roms/doom",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "dos",
+      "name": "DOS",
+      "romPath": "/roms/dos",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "channelf",
+      "name": "Fairchild Channel F",
+      "romPath": "/roms/channelf",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "fds",
+      "name": "Famicom Disk System",
+      "romPath": "/roms/fds",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "gw",
+      "name": "Game & Watch",
+      "romPath": "/roms/gw",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "gb",
+      "name": "Game Boy",
+      "romPath": "/roms/gb",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "gba",
+      "name": "Game Boy Advance",
+      "romPath": "/roms/gba",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "gbc",
+      "name": "Game Boy Color",
+      "romPath": "/roms/gbc",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "segaGG",
+      "name": "Game Gear",
+      "romPath": "/roms/segaGG",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "intv",
+      "name": "Intellivision",
+      "romPath": "/roms/intv",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "lowresnx",
+      "name": "LowRes NX",
+      "romPath": "/roms/lowresnx",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "msx",
+      "name": "MSX",
+      "romPath": "/roms/msx",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "msx2",
+      "name": "MSX2",
+      "romPath": "/roms/msx2",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "pc88",
+      "name": "NEC PC-8801",
+      "romPath": "/roms/pc88",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "supergrafx",
+      "name": "NEC SuperGrafx",
+      "romPath": "/roms/supergrafx",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "neogeoaes",
+      "name": "Neo Geo",
+      "romPath": "/roms/neogeoaes",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "neocd",
+      "name": "Neo Geo CD",
+      "romPath": "/roms/neocd",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "ngp",
+      "name": "Neo Geo Pocket / Color",
+      "romPath": "/roms/ngp",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "nes",
+      "name": "NES",
+      "romPath": "/roms/nes",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "3ds",
+      "name": "Nintendo 3DS",
+      "romPath": "/roms/3ds",
+      "beta": true,
+      "nativeOnly": false
+    },
+    {
+      "id": "n64",
+      "name": "Nintendo 64",
+      "romPath": "/roms/n64",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "nds",
+      "name": "Nintendo DS",
+      "romPath": "/roms/nds",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "gamecube",
+      "name": "Nintendo GameCube",
+      "romPath": "/roms/gamecube",
+      "beta": true,
+      "nativeOnly": false
+    },
+    {
+      "id": "switch",
+      "name": "Nintendo Switch",
+      "romPath": "/roms/switch",
+      "beta": true,
+      "nativeOnly": true
+    },
+    {
+      "id": "switch2",
+      "name": "Nintendo Switch 2",
+      "romPath": "/roms/switch2",
+      "beta": true,
+      "nativeOnly": true
+    },
+    {
+      "id": "wii",
+      "name": "Nintendo Wii",
+      "romPath": "/roms/wii",
+      "beta": true,
+      "nativeOnly": false
+    },
+    {
+      "id": "wiiu",
+      "name": "Nintendo Wii U",
+      "romPath": "/roms/wiiu",
+      "beta": true,
+      "nativeOnly": true
+    },
+    {
+      "id": "odyssey2",
+      "name": "Odyssey 2 / Videopac",
+      "romPath": "/roms/odyssey2",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "pcfx",
+      "name": "PC-FX",
+      "romPath": "/roms/pcfx",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "cdi",
+      "name": "Philips CD-i",
+      "romPath": "/roms/cdi",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "p2000",
+      "name": "Philips P2000T",
+      "romPath": "/roms/p2000",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "retro8",
+      "name": "PICO-8",
+      "romPath": "/roms/retro8",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "psx",
+      "name": "PlayStation",
+      "romPath": "/roms/psx",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "ps2",
+      "name": "PlayStation 2",
+      "romPath": "/roms/ps2",
+      "beta": true,
+      "nativeOnly": false
+    },
+    {
+      "id": "ps3",
+      "name": "PlayStation 3",
+      "romPath": "/roms/ps3",
+      "beta": true,
+      "nativeOnly": false
+    },
+    {
+      "id": "vita",
+      "name": "PlayStation Vita",
+      "romPath": "/roms/vita",
+      "beta": true,
+      "nativeOnly": true
+    },
+    {
+      "id": "pokemini",
+      "name": "Pokémon Mini",
+      "romPath": "/roms/pokemini",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "psp",
+      "name": "PSP",
+      "romPath": "/roms/psp",
+      "beta": true,
+      "nativeOnly": false
+    },
+    {
+      "id": "quake",
+      "name": "Quake",
+      "romPath": "/roms/quake",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "quake2",
+      "name": "Quake II",
+      "romPath": "/roms/quake2",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "scummvm",
+      "name": "ScummVM",
+      "romPath": "/roms/scummvm",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "sega32x",
+      "name": "Sega 32X",
+      "romPath": "/roms/sega32x",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "segaCD",
+      "name": "Sega CD",
+      "romPath": "/roms/segaCD",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "dreamcast",
+      "name": "Sega Dreamcast",
+      "romPath": "/roms/dreamcast",
+      "beta": true,
+      "nativeOnly": false
+    },
+    {
+      "id": "segaMD",
+      "name": "Sega Genesis / Mega Drive",
+      "romPath": "/roms/segaMD",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "segaMS",
+      "name": "Sega Master System",
+      "romPath": "/roms/segaMS",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "segaSaturn",
+      "name": "Sega Saturn",
+      "romPath": "/roms/segaSaturn",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "segaSG",
+      "name": "SG-1000",
+      "romPath": "/roms/segaSG",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "x1",
+      "name": "Sharp X1",
+      "romPath": "/roms/x1",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "snes",
+      "name": "SNES",
+      "romPath": "/roms/snes",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "tamagotchi",
+      "name": "Tamagotchi P1",
+      "romPath": "/roms/tamagotchi",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "tic80",
+      "name": "TIC-80",
+      "romPath": "/roms/tic80",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "pce",
+      "name": "TurboGrafx-16 / PC Engine",
+      "romPath": "/roms/pce",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "pcecd",
+      "name": "TurboGrafx-CD / PC Engine CD",
+      "romPath": "/roms/pcecd",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "vectrex",
+      "name": "Vectrex",
+      "romPath": "/roms/vectrex",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "vic20",
+      "name": "VIC-20",
+      "romPath": "/roms/vic20",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "vb",
+      "name": "Virtual Boy",
+      "romPath": "/roms/vb",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "wolf3d",
+      "name": "Wolfenstein 3D",
+      "romPath": "/roms/wolf3d",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "ws",
+      "name": "WonderSwan / Color",
+      "romPath": "/roms/ws",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "xbox",
+      "name": "Xbox",
+      "romPath": "/roms/xbox",
+      "beta": true,
+      "nativeOnly": true
+    },
+    {
+      "id": "xbox360",
+      "name": "Xbox 360",
+      "romPath": "/roms/xbox360",
+      "beta": true,
+      "nativeOnly": true
+    },
+    {
+      "id": "zxspectrum",
+      "name": "ZX Spectrum",
+      "romPath": "/roms/zxspectrum",
+      "beta": false,
+      "nativeOnly": false
+    },
+    {
+      "id": "zx81",
+      "name": "ZX81",
+      "romPath": "/roms/zx81",
+      "beta": false,
+      "nativeOnly": false
+    }
+  ]
+}
