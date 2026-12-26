@@ -97,7 +97,7 @@ test('config summary metadata cache cannot replace the configured-system invento
   assert.match(invalidation, /fs\.rmSync\(CONFIG_SUMMARY_CACHE_PATH, \{ force: true \}\)/);
   assert.match(entryList, /fs\.readdirSync\(root\)[\s\S]*definedSystemIds\.has\(id\)[\s\S]*isSystemMounted\(id\)/);
   assert.doesNotMatch(entryList, /_configSummaryCache|persistedEntries/);
-  assert.match(summary, /if \(cached\?\.summary\)[\s\S]*return cached\.summary[\s\S]*const stat = fs\.statSync/);
+  assert.match(summary, /if \(cached\?\.summary &&[\s\S]*\.\.\.cached\.summary[\s\S]*const stat = current \|\| fs\.statSync/);
   assert.doesNotMatch(summary, /persistConfigSummaryDiskCache\(\)/);
 });
 
@@ -160,14 +160,14 @@ test('admin settings moves RetroAchievements archive validation off the request 
   assert.doesNotMatch(sanitizer, /isAnyRetroAchievementsCanaryRuntimeReady\(\)|getRetroAchievementsRuntimeLanes\(\)|getRetroAchievementsSupportMatrix\(\)/);
   assert.match(retroAchievementsStatusCacheSource, /new Worker\(__filename/);
   assert.match(retroAchievementsStatusCacheSource, /activeRefresh/);
-  assert.match(serverSource, /retroachievements-runtime-status\.json/);
+  assert.match(serverSource, /retroachievements-runtime-status-v3\.json/);
   assert.match(serverSource, /invalidateCoreStatusCache\(\)[\s\S]*invalidateRetroAchievementsRuntimeStatusCache\(\)/);
 });
 
 test('visitor analytics persistence never performs NAS writes on the request path', () => {
   const persistence = sourceBetween(
     serverSource,
-    'function loadVisitorAnalytics()',
+    'function loadVisitorAnalytics(',
     'function loadBlockedVisitorIps',
   );
   assert.match(persistence, /visitorAnalyticsCache/);

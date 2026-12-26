@@ -28,13 +28,20 @@ test('resumed and completed scans retain download totals beyond the visible resu
 
 test('Web Switch 2 hints exclude hidden and duplicate entries, filenames and paths', () => {
   const section = source.slice(source.indexOf('function switch2WebItems('), source.indexOf('function getWebSourceOnlySystemPreview('));
-  const list = Function('path', 'loadHiddenGames', 'listSwitch2NupMediaCandidates', 'isValidAssetFile', 'DATA_DIR', 'ROMS_DIR', section + '\nreturn switch2WebItems;');
+  const list = Function('path', 'loadHiddenGames', 'listSwitch2NupMediaCandidates', 'isValidAssetFile', 'DATA_DIR', 'ROMS_DIR', 'fs', section + '\nreturn switch2WebItems;');
   const row = { titleId: '0123456789ABCDEF', query: 'Example', sourceFile: 'Private.nup', preparation: 'nup-only' };
-  const items = list(path, () => new Set(['Hidden']), () => [
+  const items = list(path, () => new Set(['Hidden', 'nup:3456789ABCDEF012']), () => [
+    { ...row, titleId: '3456789ABCDEF012' },
     row, { ...row, titleId: '123456789ABCDEF0', query: 'Hidden' },
     { ...row, titleId: '23456789ABCDEF01', preparation: 'duplicate-title-id' },
-  ], () => false, '/data', '/roms')();
+    { ...row, titleId: '456789ABCDEF0123', sourceFile: 'partial.nup' },
+    { ...row, titleId: '56789ABCDEF01234', sourceFile: '../outside.nup' },
+  ], () => false, '/data', '/roms', {
+    lstatSync: file => ({ isFile: () => true, nlink: 1, size: file.endsWith('partial.nup') ? 1 : 1024 }),
+  })();
   assert.deepEqual(Object.keys(items), [row.titleId]);
   assert.equal(items[row.titleId].title, 'Example');
+  assert.equal(items[row.titleId].playReady, false);
+  assert.equal(items[row.titleId].type, 'game');
   assert.doesNotMatch(JSON.stringify(items), /Private|\.nup|\/roms|sourceFile/);
 });
