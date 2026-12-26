@@ -18,7 +18,9 @@ for (const name of fs.readdirSync(source)) {
   const markdown = fs.readFileSync(file, 'utf8')
     .replace(/\]\(([A-Za-z0-9_-]+)\.md(#[^)]*)?\)/g, ']($1$2)')
     .replace(/\]\(examples\//g, '](https://github.com/gr33k/emuhub/blob/main/docs/public-wiki/examples/')
-    .replace(/\]\(assets\//g, '](https://github.com/gr33k/emuhub/raw/refs/heads/main/docs/public-wiki/assets/');
+    // Public mirrors are named with the first eight digits of the asset SHA-256.
+    .replaceAll('](assets/help-controls.jpg)', '](https://emuhub.tv/assets/help-controls-9a0bb2ef.jpg)')
+    .replaceAll('](assets/help-system-controls.jpg)', '](https://emuhub.tv/assets/help-system-controls-f4d0b265.jpg)');
   if (markdown.includes('](../')) throw new Error('Wiki link escapes export: ' + name);
   fs.writeFileSync(path.join(destination, name), markdown);
   pages++;
