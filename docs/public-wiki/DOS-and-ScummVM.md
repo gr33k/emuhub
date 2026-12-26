@@ -20,12 +20,8 @@ Open **Player tools** for the native Save / Load menu, virtual keyboard, game me
 
 Verify that a save loads inside the game. For cloud sync, verify the supported native-save bundle path and both ends of a round trip. Use EmuHub's Exit control if a game's own Quit command lands in an emulator menu, and report the exact title/client. See the [ScummVM system page](System-scummvm.md).
 
-**October 7 check:** a requested Monkey Island floppy-DOS route displayed an Amiga variant instead. The scene is not proof of correct routing or working pointer controls. Mouse movement, click/drag, gamepad and save/exit remain unqualified. Verify the displayed game and variant before reusing a test URL. [Current browser results](Web-Qualification.md)
+## If the wrong edition opens or clicks miss their target
 
-## Current launch and pointer limits
+Check the exact game and platform shown in the running game. A DOS and an Amiga version can share a title. Check the original folder or archive before changing a system-wide setting.
 
-The live Windows-version check of **Beavis and Butt-head Do U** reached an actual cafeteria gameplay frame after ScummVM's built-in unsupported-game warning. This qualifies only the observed game-owned frame, not sustained play or working controls. A click in the game area displaced the in-game cursor to the top instead of selecting the intended location.
-
-The frontend staging overlay is live: it handles at most four archive files concurrently and shows completed-file progress from 82% to 94%. The observed 4,598-entry staging interval was 8m54s—about nine minutes. The live overlay must not be described as a speed improvement. A separate backend performance candidate passed 2/2 isolated archive-stream tests on both Mac and NAS, preserving DOS header behavior and byte-identical ZIP output in the tested modes. It still awaits approval and deployment; its benefit is not established live.
-
-Changing **Mouse capture On → Off** restarted the player in the live check. The source fix passed the NAS build but awaits a coordinated UI release. Avoid switching capture mid-session until the no-restart behavior is verified. Pointer movement, click/drag and physical gamepad controls remain unqualified. [Browser evidence](Web-Qualification.md)
+Earlier [browser tests](Web-Qualification.md) found pointer alignment and capture issues in ScummVM. Before a long session, try selecting an object and dragging it. If the cursor lands elsewhere, note the browser, zoom, game edition and whether you used mouse capture. Save before changing modes.

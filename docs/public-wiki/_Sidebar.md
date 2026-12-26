@@ -1,31 +1,42 @@
-# EmuHub
+**[EmuHub · Beta 1](Home.md)**
 
-- [Home](Home.md)
-- [Installation](Installation.md)
-- [Setup builder](Setup-Builder.md)
-- [Client and Core Matrix](Client-Core-Matrix.md)
-- [Release Status](Release-Status.md)
-- [Reverse Proxy](Reverse-Proxy.md)
-- [Configuration and Paths](Configuration-and-Paths.md)
-- [Library and Media](Library-and-Media.md)
-- [BIOS and Firmware](BIOS-and-Firmware.md)
-- [Frontend](Frontend.md)
-- [Controls](Controls.md)
-- [Player Menu](Player-Menu.md)
-- [Administration](Administration.md)
-- [Systems](Systems.md)
-- [Cores](Cores.md)
-- [Feature Support](Feature-Support.md)
-- [Saves and Accounts](Saves-and-Accounts.md)
-- [Achievements and Cheats](Achievements-and-Cheats.md)
-- [Clients](Clients.md)
-- [Windows Desktop](Windows-Desktop.md)
+- [First game](First-Game.md)
+- [Release notes](Release-Status.md)
 - [Troubleshooting](Troubleshooting.md)
-- [Backup and Upgrades](Backup-and-Upgrades.md)
-- [Ownership and Legal](Ownership-and-Legal.md)
-- [Developer Guide](Developer-Guide.md)
-- [Catalog Maintenance](Catalog-Maintenance.md)
-- [Planned Candidates](Planned-Candidates.md)
+
+**Run a server**
+
+- [Docker installation](Installation.md)
+- [Compose builder](Setup-Builder.md)
+- [Paths and storage](Configuration-and-Paths.md)
+- [HTTPS and reverse proxy](Reverse-Proxy.md)
+- [Backups and upgrades](Backup-and-Upgrades.md)
+
+**Manage a library**
+
+- [Admin](Administration.md)
+- [Scanner and media](Library-and-Media.md)
+- [BIOS and firmware](BIOS-and-Firmware.md)
 - [DOS and ScummVM](DOS-and-ScummVM.md)
-- [Nintendo 3DS beta](Nintendo-3DS.md)
+- [Nintendo 3DS](Nintendo-3DS.md)
+
+**Play**
+
+- [Web Player](Frontend.md)
+- [Controls](Controls.md) · [Game menu](Player-Menu.md)
+- [Accounts and saves](Saves-and-Accounts.md)
+- [Achievements](Achievements-and-Cheats.md) · [44 systems](Web-Achievements.md)
+- [Native clients](Clients.md)
+
+**Compatibility**
+
+- [Systems](Systems.md) · [Cores](Cores.md)
+- [Client matrix](Client-Core-Matrix.md)
 - [Browser tests](Web-Qualification.md)
+- [Support labels](Feature-Support.md)
+
+**Project**
+
+- [Developers](Developer-Guide.md) · [Catalog](Catalog-Maintenance.md)
+- [Proposals](Planned-Candidates.md) · [Licenses](Ownership-and-Legal.md)
+- [EmuHub.tv](https://emuhub.tv/) · [GitHub](https://github.com/gr33k/emuhub)

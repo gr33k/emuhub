@@ -1,17 +1,16 @@
 # DOS
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `dos` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`dosbox_pure`](Core-dosbox_pure.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
+| Default core | [`dosbox_pure`](Core-dosbox_pure.md) |
+| Playback | Not in the four-game public installation check. |
+| RetroAchievements | No Web achievement support listed |
 | Cloud saves | No server target listed for this system/core |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | NOT RETESTED in this documentation pass. A registered core is not a gameplay qualification. |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
 ## Files and setup
 
@@ -29,11 +28,9 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`dosbox_pure`](Core-dosbox_pure.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | No server target listed for this system/core |
-| [`dosbox_core`](Core-dosbox_core.md) | Registered alternate | No earning lane listed in the reviewed EmuHub matrix | No server target listed for this system/core |
+| [`dosbox_pure`](Core-dosbox_pure.md) | Default | No achievement mapping for this core | No server target |
+| [`dosbox_core`](Core-dosbox_core.md) | Alternative | No achievement mapping for this core | No server target |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)

@@ -1,13 +1,14 @@
 # Reading feature support
 
-The catalog separates **configuration** from **tested behavior**. It was generated from the current source registry on 2026-10-07; runtime testing is a different event.
+The catalog separates **configuration** from **tested behavior**. The system and core pages were checked against [Beta 1](Release-Status.md). Only the named games in that report were part of the public clean-install test.
 
 | Label | Meaning |
 | --- | --- |
+| Web | A browser route exists. Availability still depends on installed files, settings and the selected title. |
 | Registered | The source knows this system/core. Availability still depends on client, artifacts and settings. |
 | Beta | The source marks the system/core as under qualification. |
-| Native only | The registry does not offer a browser core for this system. |
-| Recorded RA qualification | The project's achievement matrix records a qualified lane. The matrix review date is shown. |
+| Native only | The Web Player can show the library but does not launch it. A core can still be listed for another client. |
+| Recorded RA qualification | The project's achievement matrix records a qualified lane. See the [44 Web systems](Web-Achievements.md) for the scope. |
 | Save target mapped | The server accepts the named save format/core. A working client restore/upload bridge still needs evidence. |
 | Not qualified | No reviewed test result is supplied for this capability and lane. This does not mean the hardware or upstream emulator cannot do it. |
 

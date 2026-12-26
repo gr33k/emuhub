@@ -1,6 +1,8 @@
 # Cores
 
-139 distinct core identifiers from system defaults, registered alternatives and achievement lanes. Availability depends on artifacts and client routing. Native standalone providers must be qualified separately. [Systems](Systems.md) · [Feature definitions](Feature-Support.md)
+**139 identifiers** across 78 library profiles, including alternatives, native providers and achievement variants. These are not 139 separate downloads. The [Beta 1 image](Release-Status.md) includes 74 core files. Select an ID to see its role and save mappings.
+
+[Search by name](https://emuhub.tv/credits/#cores) · [Find a system](Systems.md) · [Achievement cores](Web-Achievements.md)
 
 | Core | Systems |
 | --- | --- |

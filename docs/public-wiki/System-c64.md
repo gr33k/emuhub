@@ -1,19 +1,18 @@
 # Commodore 64
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `c64` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`vice_x64sc`](Core-vice_x64sc.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
-| Cloud saves | Server mapping: `state` / `.state`; client round trip not established by this mapping |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | TITLE ONLY / UNQUALIFIED — Mac Chrome on the public frontend; exact core build not recorded; 1942 reached its game-owned title/trainer screen. Gameplay movement/fire and physical gamepad were not proven; this is not a full game/control pass. Separately, 1943 on VICE x64sc auto-booted to 1943 ONE YEAR AFTER / USE JOYSTICK. Brief Z/X at joystick port 2 and X at port 1 did not establish start; port 2 was restored and verified. This adds auto-boot/title evidence only, not movement/fire or gameplay. The 1942 core/build was not recorded (2026-10-07). |
+| Default core | [`vice_x64sc`](Core-vice_x64sc.md) |
+| Playback | Not in the four-game public installation check. |
+| RetroAchievements | No Web achievement support listed |
+| Cloud saves | Server mapping: `state` / `.state` |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
-[Detailed result and limits](Web-Qualification.md)
+Earlier result: title only / unqualified. [Historical tests](Web-Qualification.md) are separate from the public Beta 1 install.
 
 ## Files and setup
 
@@ -29,12 +28,10 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`vice_x64sc`](Core-vice_x64sc.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `state` / `.state`; client round trip not established by this mapping |
-| [`vice_x64`](Core-vice_x64.md) | Registered alternate | No earning lane listed in the reviewed EmuHub matrix | No server target listed for this system/core |
-| [`vice_xscpu64`](Core-vice_xscpu64.md) | Registered alternate | No earning lane listed in the reviewed EmuHub matrix | No server target listed for this system/core |
+| [`vice_x64sc`](Core-vice_x64sc.md) | Default | No achievement mapping for this core | Server mapping: `state` / `.state` |
+| [`vice_x64`](Core-vice_x64.md) | Alternative | No achievement mapping for this core | No server target |
+| [`vice_xscpu64`](Core-vice_xscpu64.md) | Alternative | No achievement mapping for this core | No server target |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)

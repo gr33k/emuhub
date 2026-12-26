@@ -18,8 +18,15 @@ Every system gets a stable `System-<id>` page; every core gets `Core-<id>`. Shar
 
 Keep candidates in [Planned candidates](Planned-Candidates.md) until implementation exists. Unknown means unknown; do not turn an upstream feature list into an EmuHub support claim.
 
-The generator is `scripts/docs/build-public-catalog.mjs`. It reads the source registry and capability maps, generates the two indexes and their detail pages, and fails if IDs would collide. Page-level runtime evidence should be added through the reviewed evidence JSON, not typed into generated pages that will be overwritten. Keep private host paths, raw logs and credentials outside that JSON.
+## Update and check the guides
 
-Before publication, run the docs validator, check the changes, verify links and inspect screenshots for private data. The release audit remains separate from documentation validation.
+Edit `docs/public-wiki/` in a clean checkout. Compare system IDs, extensions, mount paths and BIOS entries with `src/config/systems.ts`. Apply `src/lib/webNativeOnly.ts` **as well as** registry flags. Check `server/retroachievements-support-matrix.js` and `server/save-sync.js` for achievement and save mappings. Update both sides of each system/core link and the indexes.
 
-Repository pages use `.md` links so navigation works before the Wiki is available. To prepare the separate Wiki payload, run `node scripts/docs/export-public-wiki.mjs <empty-output-directory>`. It converts page links to Wiki form and copies only the reviewed screenshot. It never changes visibility or pushes.
+Use the public documentation tools from the project root:
+
+```sh
+node scripts/docs/validate-public-docs.mjs
+node scripts/docs/export-public-wiki.mjs ../emuhub-wiki-export
+```
+
+Choose an empty output directory outside the source. The exporter copies the guide, two screenshots and six example files. It does not publish. Check the links, screenshots and version against the release before updating the separate Wiki repository.

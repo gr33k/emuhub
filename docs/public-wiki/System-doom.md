@@ -1,19 +1,18 @@
 # DOOM
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `doom` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`prboom`](Core-prboom.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
+| Default core | [`prboom`](Core-prboom.md) |
+| Playback | Not in the four-game public installation check. |
+| RetroAchievements | No Web achievement support listed |
 | Cloud saves | No server target listed for this system/core |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | RAW INPUT PENDING / HISTORICAL PARTIAL — Public Mac Chrome; PrBoom; latest DOOM v1.9 raw versus retropad replay; exact build not recorded; Earlier active-gameplay and Enter/Up scene-response evidence is retained. In the latest /play/doom/doom-v1-9 replay, title/demo rendered but focused raw-mode Enter/Escape did not open the menu; after restart, retropad-mode Enter opened New Game. Raw mode was restored before close. The Doom-only device-selection candidate passed 2/2 NAS source-contract tests but is not deployed or browser-qualified. Raw menu/movement/fire and retropad regression checks remain pending, along with physical gamepad, pointer, saves, normal exit and sustained play (2026-10-07). |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
-[Detailed result and limits](Web-Qualification.md)
+Earlier result: raw input pending / historical partial. [Historical tests](Web-Qualification.md) are separate from the public Beta 1 install.
 
 ## Files and setup
 
@@ -29,10 +28,8 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`prboom`](Core-prboom.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | No server target listed for this system/core |
+| [`prboom`](Core-prboom.md) | Default | No achievement mapping for this core | No server target |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)

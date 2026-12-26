@@ -1,17 +1,16 @@
 # PlayStation Vita
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Native only |
 | --- | --- |
 | System ID | `vita` |
-| Availability | Native only; beta |
-| Default / preferred starting core | [`vita3k`](Core-vita3k.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
-| Cloud saves | Server mapping: `native-bundle` / `.vitasave`; client round trip not established by this mapping |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | NOT RETESTED in this documentation pass. A registered core is not a gameplay qualification. |
+| Default core | [`vita3k`](Core-vita3k.md) |
+| Playback | Browse only in the Web Player. [Native client required](Clients.md). |
+| RetroAchievements | No Web achievement support listed |
+| Cloud saves | Server mapping: `native-bundle` / `.vitasave` |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
 ## Files and setup
 
@@ -27,10 +26,8 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`vita3k`](Core-vita3k.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `native-bundle` / `.vitasave`; client round trip not established by this mapping |
+| [`vita3k`](Core-vita3k.md) | Default | No achievement mapping for this core | Server mapping: `native-bundle` / `.vitasave` |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Native client availability](Clients.md)

@@ -18,7 +18,7 @@ for (const name of fs.readdirSync(source)) {
   const markdown = fs.readFileSync(file, 'utf8')
     .replace(/\]\(([A-Za-z0-9_-]+)\.md(#[^)]*)?\)/g, ']($1$2)')
     .replace(/\]\(examples\//g, '](https://github.com/gr33k/emuhub/blob/main/docs/public-wiki/examples/')
-    .replace(/\]\(assets\//g, '](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/assets/');
+    .replace(/\]\(assets\//g, '](https://github.com/gr33k/emuhub/raw/refs/heads/main/docs/public-wiki/assets/');
   if (markdown.includes('](../')) throw new Error('Wiki link escapes export: ' + name);
   fs.writeFileSync(path.join(destination, name), markdown);
   pages++;

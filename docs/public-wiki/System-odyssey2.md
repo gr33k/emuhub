@@ -1,17 +1,16 @@
 # Odyssey 2 / Videopac
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `odyssey2` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`o2em`](Core-o2em.md); saved settings and native clients can override it |
-| RetroAchievements | `o2em-ra-casual`: qualified in the recorded matrix (2026-10-25) |
-| Cloud saves | Server mapping: `battery` / `.srm`; client round trip not established by this mapping |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | NOT RETESTED in this documentation pass. A registered core is not a gameplay qualification. |
+| Default core | [`o2em`](Core-o2em.md) |
+| Playback | Not in the four-game public installation check. |
+| RetroAchievements | [`o2em-ra-casual`](Core-o2em-ra-casual.md) · [Web support](Web-Achievements.md) |
+| Cloud saves | Server mapping: `battery` / `.srm` |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
 ## Files and setup
 
@@ -27,11 +26,9 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`o2em`](Core-o2em.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `battery` / `.srm`; client round trip not established by this mapping |
-| [`o2em-ra-casual`](Core-o2em-ra-casual.md) | Achievement lane | `o2em-ra-casual`: qualified in the recorded matrix (2026-10-25) | Server mapping: `battery` / `.srm`; client round trip not established by this mapping |
+| [`o2em`](Core-o2em.md) | Default | No achievement mapping for this core | Server mapping: `battery` / `.srm` |
+| [`o2em-ra-casual`](Core-o2em-ra-casual.md) | Achievement variant | Qualified Web core | Server mapping: `battery` / `.srm` |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)

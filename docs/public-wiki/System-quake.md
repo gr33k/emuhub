@@ -1,19 +1,18 @@
 # Quake
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `quake` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`tyrquake`](Core-tyrquake.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
+| Default core | [`tyrquake`](Core-tyrquake.md) |
+| Playback | Not in the four-game public installation check. |
+| RetroAchievements | No Web achievement support listed |
 | Cloud saves | No server target listed for this system/core |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | KEYBOARD START / MOVE / FIRE PASS — Public Mac Chrome; dedicated Quake/TyrQuake player; keyboardMode=raw; exact build not recorded; Earlier menu/navigation/new-game evidence is retained. In the latest /play/quake/quake replay, focused Escape opened the native main menu, Enter selected Single Player/New Game, repeated W moved the viewpoint toward the center doorway and Control fired the shotgun with visible muzzle flash. This is a title-specific raw-keyboard start/move/fire pass. Physical mouse capture/release, gamepad, shaders, saves, netplay, alternate builds, normal exit and sustained play remain pending; no source or service change was made (2026-10-07). |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
-[Detailed result and limits](Web-Qualification.md)
+Earlier result: keyboard start / move / fire pass. [Historical tests](Web-Qualification.md) are separate from the public Beta 1 install.
 
 ## Files and setup
 
@@ -29,10 +28,8 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`tyrquake`](Core-tyrquake.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | No server target listed for this system/core |
+| [`tyrquake`](Core-tyrquake.md) | Default | No achievement mapping for this core | No server target |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)
