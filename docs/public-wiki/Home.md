@@ -1,8 +1,8 @@
 <a href="https://emuhub.tv/assets/retro-paradise-lockup.webp"><img src="https://emuhub.tv/assets/retro-paradise-lockup.webp" width="300" alt="EmuHub Retro Paradise"></a>
 
-# EmuHub • Beta 1
+# EmuHub • Beta 2
 
-**[Start here: first game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.1) · [What's been tested](Release-Status.md)**
+**[Start here: first game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [What's been tested](Release-Status.md)**
 
 EmuHub turns a folder of games on your server into a library you can play in a browser. You bring the games and any required BIOS files. One Linux AMD64 image runs two services:
 
@@ -15,7 +15,7 @@ EmuHub turns a folder of games on your server into a library you can play in a b
 
 | I want to… | Start here |
 | --- | --- |
-| Try one game on my LAN | [First game, step by step](First-Game.md) · [Download the NES/SNES starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.yml) |
+| Try one game on my LAN | [First game, step by step](First-Game.md) · [Download the NES/SNES starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.yml) |
 | Connect my existing collection | [Full installation](Installation.md) · [Folder examples](Configuration-and-Paths.md) · [Custom Compose builder](Setup-Builder.md) |
 | Reach my player over HTTPS | [Nginx Proxy Manager](Reverse-Proxy.md) |
 | Back up or update your server | [Linux helper and Docker Desktop steps for Windows and Mac](Backup-and-Upgrades.md) |
@@ -28,7 +28,7 @@ If a game says **Native**, you can browse it here but need a compatible app to p
 
 ## Upcoming native clients
 
-The [PS5 client](PS5-Client.md) is in private testing ahead of its first beta. See [all native clients](Clients.md) for Windows, phones, tablets and TVs. Beta 1 includes the Web Player and Admin. Native apps will be released separately.
+The [PS5 client](PS5-Client.md) is in private testing ahead of its first beta. See [all native clients](Clients.md) for Windows, phones, tablets and TVs. Beta 2 includes the Web Player and Admin. Native apps will be released separately.
 
 | Library | Playing | Help |
 | --- | --- | --- |

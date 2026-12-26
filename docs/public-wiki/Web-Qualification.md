@@ -1,12 +1,16 @@
 # Browser tests
 
+## Beta 2: public Docker Hub install
+
+With fresh settings, four games started and the library survived a restart. See [what we checked](Release-Status.md) for the exact screens reached.
+
 ## December 26, 2026: public Beta 1
 
 The [public Docker Hub install](Release-Status.md) started with empty settings. Super Mario Bros. reached World 1-1, Tetris showed its copyright screen, and Super Mario World and Sonic the Hedgehog reached title screens. All four entries survived a restart. This check did not exercise every game, save transfer or achievement.
 
 ## Earlier builds, for reference only
 
-The following records describe older builds. They are **not** the current [playback policy](Systems.md). In particular, 3DS, Wii and PS2 require a native client in Beta 1. Treat deployment references below as historical.
+The following records describe older builds. They are **not** the current [playback policy](Systems.md). In particular, 3DS, Wii and PS2 require a native client in Beta 2. Treat deployment references below as historical.
 
 ### December 21, 2026: private Docker Hub installation
 

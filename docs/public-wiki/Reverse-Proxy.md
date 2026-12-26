@@ -1,15 +1,15 @@
 # Reverse proxy and HTTPS
 
-You do **not** need a reverse proxy for an initial LAN-only EmuHub installation. Use the [LAN example](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.yml) first. For public access, give the frontend a trusted HTTPS address. In the supplied proxy stack, Management and proxy administration bind to the Docker host’s loopback interface, not its LAN address. Forward only the player through the proxy.
+You do **not** need a reverse proxy for an initial LAN-only EmuHub installation. Use the [LAN example](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.yml) first. For public access, give the frontend a trusted HTTPS address. In the supplied proxy stack, Management and proxy administration bind to the Docker host’s loopback interface, not its LAN address. Forward only the player through the proxy.
 
 ## Nginx Proxy Manager in the same stack
 
-Choose the [all-system stack](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.all.yml), [two-system starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.yml) or [setup builder](Setup-Builder.md). If you already run a reverse proxy on ports 80 and 443, do not start a second one.
+Choose the [all-system stack](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.proxy-manager.all.yml), [two-system starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.proxy-manager.yml) or [setup builder](Setup-Builder.md). If you already run a reverse proxy on ports 80 and 443, do not start a second one.
 
 1. Save the downloaded template as `compose.yml`. Next to it create a private `.env` as below. Set your domain and email, and generate a unique long password. See the [release notes](Release-Status.md) to pin the image by digest. Use an unused private Docker subnet and a fixed address inside it, distinct from your LAN, VPN and other Docker networks. The setup builder supplies a matching pair. Never commit this file. Docker administrators can see the initial proxy password.
 
    ```dotenv
-   EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.1
+   EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.2
    EMUHUB_DOMAIN=games.example.com
    NPM_ADMIN_EMAIL=owner@example.com
    NPM_ADMIN_PASSWORD=

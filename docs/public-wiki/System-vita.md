@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Native only |
+| Beta 2 | Native only |
 | --- | --- |
 | System ID | `vita` |
 | Default core | [`vita3k`](Core-vita3k.md) |
@@ -15,6 +15,8 @@
 ## Files and setup
 
 Default container path: `/roms/vita`. Registered scan extensions: `.vpk`. These extensions are scanner metadata, not a promise that every archive or disc layout boots.
+
+The scanner also recognizes prepared Vita3K-Ready ZIPs. After scanning, reopen the wheel to see the refreshed count. The Web Player does not convert archives or run Vita games.
 
 | System file | Requirement | Purpose |
 | --- | --- | --- |

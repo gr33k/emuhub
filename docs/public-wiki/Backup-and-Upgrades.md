@@ -26,7 +26,7 @@ If the download fails **before you run the last command**, restore the old `.env
 
 ## Linux: one command
 
-Download [emuhub.sh](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/emuhub.sh) once. Put it next to `compose.yml` and `.env`. Open a terminal in that folder.
+Download [emuhub.sh](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/emuhub.sh) once. Put it next to `compose.yml` and `.env`. Open a terminal in that folder.
 
 Finish your games, transfers and scans. Run:
 

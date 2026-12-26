@@ -1,4 +1,4 @@
-**[EmuHub · Beta 1](Home.md)**
+**[EmuHub · Beta 2](Home.md)**
 
 - [First game](First-Game.md)
 - [Release notes](Release-Status.md)

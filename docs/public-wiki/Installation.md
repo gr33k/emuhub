@@ -1,6 +1,6 @@
 # Install with Docker
 
-**Beta 1 · Linux AMD64.** Use [the public Docker image](https://hub.docker.com/r/gr33k420/emuhub) and one Compose template. No Docker Hub sign-in required. [Release notes and checksums](Release-Status.md).
+**Beta 2 · Linux AMD64.** Use [the public Docker image](https://hub.docker.com/r/gr33k420/emuhub) and one Compose template. No Docker Hub sign-in required. [Release notes and checksums](Release-Status.md).
 
 **New to Docker?** Follow [First game](First-Game.md) for a short LAN walkthrough. This page covers all four templates, Docker Desktop and optional HTTPS.
 
@@ -39,8 +39,8 @@ Docker installation is not bundled with EmuHub. Use the [official Docker Engine 
 
 | Where you play | All 78 systems | Small starter (NES and SNES) |
 | --- | --- | --- |
-| Trusted home network, no proxy | [LAN template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.all.yml) | [LAN starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.yml) |
-| Public player with HTTPS, private admin | [Nginx Proxy Manager template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.all.yml) | [Proxy starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.yml) |
+| Trusted home network, no proxy | [LAN template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.all.yml) | [LAN starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.yml) |
+| Public player with HTTPS, private admin | [Nginx Proxy Manager template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.proxy-manager.all.yml) | [Proxy starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.proxy-manager.yml) |
 
 Save the downloaded YAML as `compose.yml` in an empty directory. Use only one template. Both services share one image, writable `./config` and `./data`, and read-only game folders. No source checkout or build is needed for a published release. Set `EMUHUB_IMAGE` once. Both services use that image, so you do not need a separate Admin download. Use a template here rather than the development stack at the repository root.
 
@@ -51,7 +51,7 @@ For each system, the path before the first colon is **your folder**. For example
 Create a plain text file named `.env` next to `compose.yml`. Put this one line in it:
 
 ```dotenv
-EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.1
+EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.2
 ```
 
 For the proxy stack, use the [proxy settings and startup steps](Reverse-Proxy.md) instead of the LAN steps below. For LAN, put a game in its folder, for example `roms/nes`. Missing relative mount directories are created at startup, so check your paths first.
@@ -82,7 +82,7 @@ If you need LAN HTTPS, choose that mode in the setup builder. EmuHub can generat
 
 ## Public access: optional proxy stack
 
-Use the [full Nginx Proxy Manager template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.all.yml) or the [small starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.yml). Follow [reverse proxy setup](Reverse-Proxy.md) for your domain, proxy login and certificate. Never expose either administration port to the internet.
+Use the [full Nginx Proxy Manager template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.proxy-manager.all.yml) or the [small starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.proxy-manager.yml). Follow [reverse proxy setup](Reverse-Proxy.md) for your domain, proxy login and certificate. Never expose either administration port to the internet.
 
 If you already have a trusted HTTPS proxy, use the [Nginx example](examples/compose.nginx.yml) as a reference instead of starting another proxy. Direct public HTTPS without a reverse proxy is **not a qualified quick-start path**: the current built-in listener's certificate handling is designed for self-signed LAN use, not automatic public certificate issuance.
 

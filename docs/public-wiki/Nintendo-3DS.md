@@ -1,6 +1,6 @@
 # Nintendo 3DS: native only
 
-**Beta 1 can index Nintendo 3DS games, but it doesn’t launch them in the Web Player.** The [system profile](System-3ds.md) lists Azahar as the default. You need a separate compatible native client to play. There’s no public native installer in this release.
+**Beta 2 can index Nintendo 3DS games, but it doesn’t launch them in the Web Player.** The [system profile](System-3ds.md) lists Azahar as the default. You need a separate compatible native client to play. There’s no public native installer in this release.
 
 ## Why does a title appear but not play?
 

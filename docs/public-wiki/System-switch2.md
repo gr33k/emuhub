@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Native only |
+| Beta 2 | Native only |
 | --- | --- |
 | System ID | `switch2` |
 | Default core | [`eglantineps5`](Core-eglantineps5.md) |
@@ -16,7 +16,7 @@
 
 Default container path: `/roms/switch2`. Registered scan extensions: `.nsp`, `.xci`. These extensions are scanner metadata, not a promise that every archive or disc layout boots.
 
-The Switch 2 inventory also checks .nup files directly under /roms/switch2. Detection is separate from native playback. This is a game library, not a client installed on a Switch 2.
+Place `.nup` packages directly in `/roms/switch2`. The Web Player lists visible packages once and refreshes the count after catalog changes. Detection does not verify native playback. This is a game library, not a client installed on a Switch 2.
 
 | System file | Requirement | Purpose |
 | --- | --- | --- |
