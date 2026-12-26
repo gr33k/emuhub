@@ -34,9 +34,15 @@ We pulled the image from Docker Hub without signing in and tested it on Linux AM
 
 In a separate test library, five Switch 2 games appeared without hidden or duplicate entries. Adding a second Vita game changed the count from one to two without restarting. All 74 bundled core files matched the Beta 1 checksums.
 
+## Upgrading from Beta 1
+
+We started a separate Linux Compose installation with the original Beta 1 download and four games. The original `sh emuhub.sh update` helper found the wheel fixes, verified the backup and switched both services to the new image. We extracted three files from the backup and compared them with the originals. All three matched.
+
+All four games were still listed. Super Mario Bros. reached the World 1-1 intro after sign-in. A second check reported the current version without restarting either service. [How to update](Backup-and-Upgrades.md)
+
 ## What this does not cover
 
-These were launch tests, not complete gameplay checks. This first-run check used local HTTP, not RetroAchievements over HTTPS. It did not test a second host, a full save migration or an upgrade and rollback.
+These were launch tests, not complete gameplay checks. We used local HTTP, not RetroAchievements over HTTPS. We did not test Docker Desktop, a full save migration or a full rollback.
 
 The project license covers [original EmuHub code](Ownership-and-Legal.md), not every component in the image. The tested image includes all 74 bundled core files. No separate pack is needed for those files. Other runtime assets can download during setup.
 
