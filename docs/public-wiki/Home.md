@@ -1,6 +1,6 @@
 <a href="https://emuhub.tv/assets/retro-paradise-lockup.webp"><img src="https://emuhub.tv/assets/retro-paradise-lockup.webp" width="300" alt="EmuHub Retro Paradise"></a>
 
-# EmuHub • Beta
+# EmuHub v1 Beta
 
 **[Start here: first game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [What's been tested](Release-Status.md)**
 
@@ -26,9 +26,11 @@ EmuHub turns a folder of games on your server into a library you can play in a b
 
 If a game says **Native**, you can browse it here but need a compatible app to play it.
 
+**Windows Server support is coming soon.** For now, the tested setup is Docker on Linux AMD64.
+
 ## Upcoming native clients
 
-The [PS5 client](PS5-Client.md) is in private testing ahead of its first beta. See [all native clients](Clients.md) for Windows, phones, tablets and TVs. Beta includes the Web Player and Admin. Native apps will be released separately.
+Coming soon: the [PS5 client](PS5-Client.md) for jailbroken consoles. We’re testing it privately on firmware **4.03**. See [all native clients](Clients.md) for Windows, phones, tablets and TVs. The beta includes the Web Player and Admin. Native apps will be released separately.
 
 | Library | Playing | Help |
 | --- | --- | --- |

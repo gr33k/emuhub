@@ -1,6 +1,6 @@
 # EmuHub on PlayStation 5
 
-**In private testing, working toward the first PS5 beta.** There's no public installer or release date yet. You can use the [Web Player](Frontend.md) today without a PS5.
+**Coming soon for jailbroken PS5 consoles.** We’re testing on firmware **4.03**. Other firmware versions haven’t been verified. There's no public installer or release date yet. You can use the [Web Player](Frontend.md) today without a PS5.
 
 ## What works on hardware?
 

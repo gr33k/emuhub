@@ -1,6 +1,6 @@
 # Install with Docker
 
-**Beta · Linux AMD64.** Use [the public Docker image](https://hub.docker.com/r/gr33k420/emuhub) and one Compose template. No Docker Hub sign-in required. [Release notes and checksums](Release-Status.md).
+**EmuHub v1 Beta · Linux AMD64.** Use [the public Docker image](https://hub.docker.com/r/gr33k420/emuhub) and one Compose template. No Docker Hub sign-in required. [Release notes and checksums](Release-Status.md).
 
 **New to Docker?** Follow [First game](First-Game.md) for a short LAN walkthrough. This page covers all four templates, Docker Desktop and optional HTTPS.
 
@@ -26,6 +26,8 @@ emuhub/
 On Windows, enable file extensions in Explorer so the files do not become `.env.txt` or `compose.yml.txt`. Run the commands below from the folder containing `compose.yml`. The Docker image runs on Linux AMD64; these instructions do not install a native Windows service.
 
 ## Pick your host
+
+A native Windows Server edition is coming soon. The Windows instructions below are for Docker Desktop.
 
 | Host | First step | Folder advice |
 | --- | --- | --- |

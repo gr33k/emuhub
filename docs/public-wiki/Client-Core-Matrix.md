@@ -1,6 +1,6 @@
 # Client and core matrix
 
-**Web** means the player has a browser route. It does not guarantee compatibility with every game. **Native only** means you can browse the library, but you need a separate client to play. Beta does not include native installers.
+**Web** means the player has a browser route. It does not guarantee compatibility with every game. **Native only** means you can browse the library, but you need a separate client to play. The beta does not include native installers.
 
 [Systems](Systems.md) · [Core directory](Cores.md) · [Native client status](Clients.md) · [Browser tests](Web-Qualification.md)
 

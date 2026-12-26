@@ -1,6 +1,6 @@
-# EmuHub Beta · Web Player and Admin
+# EmuHub v1 Beta · Web Player and Admin
 
-[Install with Docker](Installation.md) · [Download on Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Source and core references](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)
+[Install with Docker](Installation.md) · [Download on Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Release files](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)
 
 Use `gr33k420/emuhub:beta` for Linux AMD64. The name stays the same across beta updates. To pin this particular build instead, use the following line in `.env`:
 
@@ -10,9 +10,9 @@ EMUHUB_IMAGE=gr33k420/emuhub@sha256:0fcef7f18f2df8e49d0667756e997d09306b7a8dbe4d
 
 ## Desktop installer links
 
-The current build keeps server releases out of **Admin → Clients**. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Windows installer list uses the Windows client project. The Compose templates and update helper haven’t changed.
+The current build keeps server releases out of **Admin → Clients**. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Windows installer list uses the Windows client project. The Compose templates still work. If you installed an earlier build, [download the current Linux helper](Backup-and-Upgrades.md) before switching to the `:beta` tag.
 
-We pulled `gr33k420/emuhub:beta` without signing in, checked the image digest, verified all 74 core files and tested the client catalog. The Linux helper recognized the current build without restarting either service. The game and upgrade tests below used the preceding wheel update.
+We pulled `gr33k420/emuhub:beta` without signing in, checked the image digest, verified all 74 core files and tested the client catalog. The Linux helper recognized the current build without restarting either service. We repeated the four game launches and restart test on this build. The full upgrade test used the preceding wheel update.
 
 ## Wheel fixes
 
@@ -24,9 +24,13 @@ Already using EmuHub? Finish any games or scans, then run `sh emuhub.sh update` 
 
 ## Coming next
 
-The [PS5 client](PS5-Client.md) is in private testing ahead of its own beta. [Other native apps](Clients.md) are in development too. This Docker image includes the Web Player and Admin, not the native apps.
+**Windows Server support is coming soon.** For now, the tested setup is Docker on Linux AMD64.
+
+Coming soon: the [PS5 client](PS5-Client.md) for jailbroken consoles. We’re testing it privately on firmware **4.03**. [Other native apps](Clients.md) are in development too. This Docker image includes the Web Player and Admin, not the native apps.
 
 ## What we tested
+
+The first start takes longer while the runtime gets ready. In our fresh install the first request for the player loader took 31 seconds. Once ready, that same file loaded in under 4 ms. This measures the loader file, not how fast a game starts.
 
 We pulled the image from Docker Hub without signing in and tested it on Linux AMD64 with fresh settings, data folders and a separate Compose project. Both ports were bound to localhost. We added read-only Game Boy and Genesis folders alongside NES and SNES.
 

@@ -109,7 +109,7 @@ ${sharedEnvironment}
 
 services:
   frontend:
-    image: \${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    image: \${EMUHUB_IMAGE:?Set EMUHUB_IMAGE in .env}
     environment:
       <<: *emuhub-environment
       SERVER_MODE: frontend
@@ -118,7 +118,7 @@ ${frontendPorts}    volumes: *emuhub-volumes
 ${network}    restart: unless-stopped
 
   management:
-    image: \${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    image: \${EMUHUB_IMAGE:?Set EMUHUB_IMAGE in .env}
     environment:
       <<: *emuhub-environment
       SERVER_MODE: management
@@ -154,7 +154,6 @@ networks:
     ...(publicProxy ? [`EMUHUB_DOMAIN=${domain}`, `NPM_ADMIN_EMAIL=${email}`, `NPM_ADMIN_PASSWORD=${password}`, `EMUHUB_PROXY_SUBNET=${proxy.subnet}`, `EMUHUB_PROXY_IP=${proxy.ip}`] : []),
   ].join('\n') + '\n';
   const warnings = [
-    'There is not yet a verified public EmuHub server image. This plan needs an image you already own or a future reviewed release.',
     ...(mode === 'lan-http' ? ['HTTP on another LAN device is not a browser secure context; some threaded/browser features require trusted HTTPS. Never forward these ports to the internet.'] : []),
     ...(https ? ['The built-in certificate is self-signed. Each browser/device must trust it once; no software can remove a browser trust warning without a trusted certificate.'] : []),
     ...(publicProxy ? ['The proxy is installed but its host and certificate still require first-run setup. Keep its admin port and EmuHub management private; only forward ports 80/443. Check that your chosen Docker subnet does not overlap your LAN or VPN.'] : []),
