@@ -1,6 +1,6 @@
 # Install with Docker
 
-**Before you start:** [gr33k420/emuhub](https://hub.docker.com/r/gr33k420/emuhub) is the stable image location. No public version is available yet. Use the exact image reference from a published release when available. The private test repository is not a public download. See [release status](Release-Status.md).
+**Beta 1 · Linux AMD64.** Use [the public Docker image](https://hub.docker.com/r/gr33k420/emuhub) and one Compose template. No Docker Hub sign-in required. [Release notes and checksums](Release-Status.md).
 
 ## Start with one game
 
@@ -19,7 +19,7 @@ emuhub/
     snes/
 ```
 
-On Windows, enable file extensions in Explorer so the files do not become `.env.txt` or `compose.yml.txt`. Run the commands below from the folder containing `compose.yml`. The tested private build is Linux AMD64; these instructions do not install a native Windows service.
+On Windows, enable file extensions in Explorer so the files do not become `.env.txt` or `compose.yml.txt`. Run the commands below from the folder containing `compose.yml`. The Docker image runs on Linux AMD64; these instructions do not install a native Windows service.
 
 ## Pick your host
 
@@ -44,10 +44,10 @@ For each system, the path before the first colon is **your folder**. For example
 
 ## LAN first: no reverse proxy
 
-Create a private `.env` next to `compose.yml`. Replace VERSION with the published tag or paste the full release digest reference instead. Do not use VERSION literally or assume a `latest` tag exists.
+Create a plain text file named `.env` next to `compose.yml`. Put this one line in it:
 
 ```dotenv
-EMUHUB_IMAGE=gr33k420/emuhub:VERSION
+EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.1
 ```
 
 For the proxy stack, use the [proxy settings and startup steps](Reverse-Proxy.md) instead of the LAN steps below. For LAN, put a game in its folder, for example `roms/nes`. Missing relative mount directories are created at startup, so check your paths first.
@@ -107,7 +107,7 @@ Once you have exited the game and no scans are running, run `docker compose rest
 
 | Symptom | First thing to check |
 | --- | --- |
-| Image not found or access denied | Confirm a release exists, check `docker compose config --images` against the release notes and replace any literal VERSION placeholder. |
+| Image not found or access denied | Run `docker compose config --images` and check the tag against the release notes. Make sure your file is named `.env`, not `.env.txt`. |
 | No games found | For the starter, check that `docker compose exec -T management ls /roms/nes` lists your game. If not, correct the folder on the left of the mount and run `docker compose up -d` again. |
 | The library opens but the game does not | Confirm Web support, check [BIOS requirements](BIOS-and-Firmware.md), and allow the initial runtime download to finish. |
 | Settings disappeared | Check that you started Compose in the original folder. Keep the old config and data folders until you have [verified your backup](Backup-and-Upgrades.md). |
