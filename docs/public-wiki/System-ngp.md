@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Web |
+| Beta | Web |
 | --- | --- |
 | System ID | `ngp` |
 | Default core | [`mednafen_ngp`](Core-mednafen_ngp.md) |

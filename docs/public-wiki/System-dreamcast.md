@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Web beta |
+| Beta | Web beta |
 | --- | --- |
 | System ID | `dreamcast` |
 | Default core | [`flycast`](Core-flycast.md) |

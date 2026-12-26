@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Web |
+| Beta | Web |
 | --- | --- |
 | System ID | `dos` |
 | Default core | [`dosbox_pure`](Core-dosbox_pure.md) |

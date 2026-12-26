@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Web |
+| Beta | Web |
 | --- | --- |
 | System ID | `tic80` |
 | Default core | [`tic80`](Core-tic80.md) |

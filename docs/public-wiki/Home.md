@@ -1,6 +1,6 @@
 <a href="https://emuhub.tv/assets/retro-paradise-lockup.webp"><img src="https://emuhub.tv/assets/retro-paradise-lockup.webp" width="300" alt="EmuHub Retro Paradise"></a>
 
-# EmuHub • Beta 2
+# EmuHub • Beta
 
 **[Start here: first game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [What's been tested](Release-Status.md)**
 
@@ -28,7 +28,7 @@ If a game says **Native**, you can browse it here but need a compatible app to p
 
 ## Upcoming native clients
 
-The [PS5 client](PS5-Client.md) is in private testing ahead of its first beta. See [all native clients](Clients.md) for Windows, phones, tablets and TVs. Beta 2 includes the Web Player and Admin. Native apps will be released separately.
+The [PS5 client](PS5-Client.md) is in private testing ahead of its first beta. See [all native clients](Clients.md) for Windows, phones, tablets and TVs. Beta includes the Web Player and Admin. Native apps will be released separately.
 
 | Library | Playing | Help |
 | --- | --- | --- |

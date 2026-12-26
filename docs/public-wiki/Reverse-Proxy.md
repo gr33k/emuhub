@@ -9,7 +9,7 @@ Choose the [all-system stack](https://github.com/gr33k/emuhub/releases/download/
 1. Save the downloaded template as `compose.yml`. Next to it create a private `.env` as below. Set your domain and email, and generate a unique long password. See the [release notes](Release-Status.md) to pin the image by digest. Use an unused private Docker subnet and a fixed address inside it, distinct from your LAN, VPN and other Docker networks. The setup builder supplies a matching pair. Never commit this file. Docker administrators can see the initial proxy password.
 
    ```dotenv
-   EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.3
+   EMUHUB_IMAGE=gr33k420/emuhub:beta
    EMUHUB_DOMAIN=games.example.com
    NPM_ADMIN_EMAIL=owner@example.com
    NPM_ADMIN_PASSWORD=

@@ -52,7 +52,7 @@ ref=$(awk '/^[[:space:]]*(export[[:space:]]+)?EMUHUB_IMAGE[[:space:]]*=/ {
   n++; sub(/\r$/, ""); if (sub(/^EMUHUB_IMAGE=/,"")) print
 } END { if(n!=1) exit 1 }' .env) || die 'Expected one EMUHUB_IMAGE line in .env.'
 case "$ref" in
-  "$repo":v*|"$repo"@sha256:*) ;;
+  "$repo":beta|"$repo":v*|"$repo"@sha256:*) ;;
   *) die 'Expected a released EmuHub tag or digest in .env.' ;;
 esac
 inspect() { docker inspect --format "$2" "$1"; }
@@ -118,7 +118,8 @@ if [ "$action" != backup ]; then
   pair=$(awk -v old="$old" -v ref="$ref" -v repo="$repo" '
     NF!=2 || $1 !~ /^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$/ ||
     $2 !~ /^sha256:[0-9a-f]+$/ || length($2)!=71 || tags[$1]++ || digests[$2]++ {bad=1; exit}
-    {if (repo "@" $2 == old && (ref==old || repo ":" $1 == ref)) found=1}
+    # A moving beta tag is trusted only when the running digest is in this list.
+    {if (repo "@" $2 == old && (ref==old || ref==repo ":beta" || repo ":" $1 == ref)) found=1}
     END {if (bad || !found) exit 1; print $1, $2}
   ' "$lock/releases") || die 'Unknown release or invalid release list. Nothing stopped.'
   target=$repo@${pair#* }

@@ -1,6 +1,6 @@
 # Cores
 
-**139 identifiers** across 78 library profiles, including alternatives, native providers and achievement variants. These are not 139 separate downloads. The [Beta 2 image](Release-Status.md) includes 74 core files. Select an ID to see its role and save mappings.
+**139 identifiers** across 78 library profiles, including alternatives, native providers and achievement variants. These are not 139 separate downloads. The [Beta image](Release-Status.md) includes 74 core files. Select an ID to see its role and save mappings.
 
 [Search by name](https://emuhub.tv/credits/#cores) · [Find a system](Systems.md) · [Achievement cores](Web-Achievements.md)
 

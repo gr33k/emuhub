@@ -1,6 +1,6 @@
 # Sign in on another device
 
-For **Beta 2**, use the Web Player. You don’t need a pairing code.
+For **Beta**, use the Web Player. You don’t need a pairing code.
 
 1. On the server, use **Admin → Settings → Accounts** to check that the player has an account.
 2. On the second device, open the server’s player address in a browser. For the LAN starter that’s `http://YOUR-SERVER-LAN-IP:8080`, not `localhost` and not the Admin port.

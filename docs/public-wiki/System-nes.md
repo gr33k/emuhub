@@ -2,11 +2,11 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 2 | Web |
+| Beta | Web |
 | --- | --- |
 | System ID | `nes` |
 | Default core | [`nestopia`](Core-nestopia.md) |
-| Playback | Super Mario Bros. reached the World 1-1 intro. [Public Beta 2 test](Release-Status.md). |
+| Playback | Super Mario Bros. reached the World 1-1 intro. [Public Beta test](Release-Status.md). |
 | RetroAchievements | [`fceumm-ra-casual`](Core-fceumm-ra-casual.md) · [Web support](Web-Achievements.md) |
 | Cloud saves | Server mapping: `battery` / `.srm` |
 | Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |

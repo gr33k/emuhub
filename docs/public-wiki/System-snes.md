@@ -2,11 +2,11 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 2 | Web |
+| Beta | Web |
 | --- | --- |
 | System ID | `snes` |
 | Default core | [`snes9x`](Core-snes9x.md) |
-| Playback | Super Mario World reached the title screen. [Public Beta 2 test](Release-Status.md). |
+| Playback | Super Mario World reached the title screen. [Public Beta test](Release-Status.md). |
 | RetroAchievements | [`snes9x-ra-casual`](Core-snes9x-ra-casual.md) · [Web support](Web-Achievements.md) |
 | Cloud saves | Server mapping: `battery` / `.srm` |
 | Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |

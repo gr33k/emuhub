@@ -1,6 +1,6 @@
 # Reading feature support
 
-The catalog separates **configuration** from **tested behavior**. The system and core pages were checked against [Beta 1](Release-Status.md). Only the named games in that report were part of the public clean-install test.
+The catalog separates **configuration** from **tested behavior**. The system and core pages were checked against [the first public build](Web-Qualification.md). Only the named games in that report were part of the public clean-install test.
 
 | Label | Meaning |
 | --- | --- |

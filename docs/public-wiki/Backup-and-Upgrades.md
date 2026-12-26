@@ -1,6 +1,6 @@
 # Back up or update EmuHub
 
-Choose the computer that runs EmuHub, not the one you play on. Neither method needs Python. Already on the version in the [release notes](Release-Status.md)? You’re done.
+Choose the computer that runs EmuHub. Neither method needs Python. The `:beta` tag points to the current build. An existing installation only changes when you pull and apply an update.
 
 <details>
 <summary><strong>Windows or Mac:</strong> Update with Docker Desktop</summary>
@@ -10,7 +10,7 @@ Use Docker Desktop’s Compose commands for now. The one-command backup helper h
 1. Start Docker Desktop. Open **PowerShell** on Windows or **Terminal** on Mac in the folder containing `compose.yml` and `.env`. On Windows, use [Linux containers](https://docs.docker.com/desktop/features/wsl/).
 2. Run `docker compose ps`. Check that you see your existing `frontend` and `management` services. If you don’t, stop and check the folder.
 3. Finish games, transfers and scans. Run `docker compose stop frontend management`. For the standard starter, copy `config`, `data`, `compose.yml` and `.env` into a private, dated backup folder outside the installation. On Mac, press **Command + Shift + Period** in Finder to show hidden files. Check your copy before continuing.
-4. Change only `EMUHUB_IMAGE` in `.env` to the new image reference from the [release notes](Release-Status.md). Run `docker compose config --images` and confirm it shows the intended image.
+4. If your `.env` already says `EMUHUB_IMAGE=gr33k420/emuhub:beta`, leave it alone. Otherwise, set that line to the [current image](Release-Status.md). Run `docker compose config --images` to check both services.
 5. Run these two commands in order. If the first fails, don’t run the second.
 
 ```sh
@@ -26,7 +26,7 @@ If the download fails **before you run the last command**, restore the old `.env
 
 ## Linux: one command
 
-Download [emuhub.sh](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/emuhub.sh) once. Put it next to `compose.yml` and `.env`. Open a terminal in that folder.
+[Download the current helper](https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/release/emuhub.sh) and save it as `emuhub.sh` next to `compose.yml` and `.env`. If you have the original helper, replace it before using `:beta`. Open a terminal in that folder.
 
 Finish your games, transfers and scans. Run:
 
@@ -37,6 +37,8 @@ sh emuhub.sh update
 If you’re current, nothing restarts. Otherwise you’ll see the available version and a confirmation prompt. Press **Enter** to cancel or type **y** to continue.
 
 The helper downloads the official image first. Then it pauses just Web Player and Admin, makes a backup, checks the saved files and starts both services on the new version. It checks that both respond. Open a familiar game and check your saves.
+
+The helper pins the verified image by digest when it updates. Leave that value in `.env`. The next update still works, and `previous-image.txt` identifies your exact rollback image.
 
 ### Back up without updating
 
