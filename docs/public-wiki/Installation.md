@@ -4,6 +4,8 @@
 
 **New to Docker?** Follow [First game](First-Game.md) for a short LAN walkthrough. This page covers all four templates, Docker Desktop and optional HTTPS.
 
+**Already running EmuHub?** [Back up and update your existing library](Backup-and-Upgrades.md) instead of starting over.
+
 ## Start with one game
 
 For your first test, use the LAN starter on a trusted network. It runs two services from one image: **Web Player** on port 8080 and **Management** on port 3000. You do not need a domain, proxy, Docker Hub publishing token or separate Admin image.

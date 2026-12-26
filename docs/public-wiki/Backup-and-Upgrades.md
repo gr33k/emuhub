@@ -1,8 +1,15 @@
 # Back up or update EmuHub
 
-Using the standard Docker Compose setup on Linux? Download [emuhub.sh](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/emuhub.sh) once. Put it next to `compose.yml` and `.env`. Open a terminal in that folder. **No Python installation needed.**
+| Your setup | How to update |
+| --- | --- |
+| Standard Linux Docker Engine | [One command with automatic backup](#linux-one-command) |
+| Docker Desktop on Windows or Mac | [Use Docker Compose](#windows-and-mac) |
 
-## Update
+Neither method needs Python. Already on the version in the [release notes](Release-Status.md)? You’re done.
+
+## Linux: one command
+
+Download [emuhub.sh](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/emuhub.sh) once. Put it next to `compose.yml` and `.env`. Open a terminal in that folder.
 
 Finish your games, transfers and scans. Run:
 
@@ -14,7 +21,7 @@ If you’re current, nothing restarts. Otherwise you’ll see the available vers
 
 The helper downloads the official image first. Then it pauses just Web Player and Admin, makes a backup, checks the saved files and starts both services on the new version. It checks that both respond. Open a familiar game and check your saves.
 
-## Back up without updating
+### Back up without updating
 
 ```sh
 sh emuhub.sh backup
@@ -31,9 +38,30 @@ The helper uses a local Linux Docker engine, current Docker Compose v2 or newer,
 
 The backup folder holds `backup.tar` (config and data), `compose.yml`, `.env`, `previous-image.txt` and a verification marker. Keep your own copies of games, external firmware and proxy data. The helper does not update your reverse proxy. Don’t run other tools that write to your library during maintenance.
 
-For Docker Desktop, remote engines, custom mounts, extra Compose files or a setup the helper doesn’t recognize, follow the manual steps below.
+For remote engines, custom mounts, extra Compose files or a setup the helper doesn’t recognize, follow the manual steps below.
 
 </details>
+
+## Windows and Mac
+
+Use Docker Desktop’s Compose commands for now. The one-command backup helper has been tested on Linux Docker Engine, not yet on Docker Desktop.
+
+1. Start Docker Desktop. Open **PowerShell** on Windows or **Terminal** on Mac in the folder containing `compose.yml` and `.env`. On Windows, use [Linux containers](https://docs.docker.com/desktop/features/wsl/).
+2. Run `docker compose ps`. Check that you see your existing `frontend` and `management` services. If you don’t, stop and check the folder.
+3. Finish games, transfers and scans. Run `docker compose stop frontend management`. For the standard starter, copy `config`, `data`, `compose.yml` and `.env` into a private, dated backup folder outside the installation. On Mac, press **Command + Shift + Period** in Finder to show hidden files. Check your copy before continuing.
+4. Change only `EMUHUB_IMAGE` in `.env` to the new image reference from the [release notes](Release-Status.md). Run `docker compose config --images` and confirm it shows the intended image.
+5. Run these two commands in order. If the first fails, don’t run the second.
+
+```sh
+docker compose pull frontend management
+docker compose up -d --no-deps --no-build --pull never frontend management
+```
+
+Open Admin and Web Player and check a game and its saves. Your proxy and game folders don’t need an update.
+
+If the download fails **before you run the last command**, restore the old `.env` and run `docker compose start frontend management`. If the new version already started, use the full rollback instructions under **Manual backups and updates** instead.
+
+## Recovery and custom setups
 
 <details>
 <summary>What if an update fails?</summary>
