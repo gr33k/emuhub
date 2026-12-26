@@ -57,6 +57,25 @@ test('returns verified stable release metadata, keeps unknown platforms unavaila
   assert.equal(requests, 10);
 });
 
+test('server builds cannot appear as desktop client previews or release links', async () => {
+  const requested = [];
+  const catalog = createClientReleaseCatalog({
+    fetchImpl: async (url) => {
+      requested.push(new URL(url).pathname);
+      return { ok: false };
+    },
+  });
+  const { clients } = await catalog.load();
+  assert(!requested.some((path) => path.startsWith('/repos/gr33k/emuhub/')));
+  const mac = clients.find((client) => client.id === 'macos');
+  assert.equal(mac.sourceUrl, null);
+  assert.equal(mac.status, 'unconfigured');
+  assert.equal(mac.latestVersion, undefined);
+  assert.equal(mac.asset, undefined);
+  assert.equal(clients.find((client) => client.id === 'windows').sourceUrl,
+    'https://github.com/gr33k/emuhub-windows/releases');
+});
+
 test('does not promote private, missing, or prerelease responses to downloads', async () => {
   const catalog = createClientReleaseCatalog({
     fetchImpl: async (url) => ({

@@ -2,8 +2,9 @@ const RELEASE_CACHE_MS = 10 * 60 * 1000;
 const RETRY_CACHE_MS = 60 * 1000;
 
 const CLIENTS = Object.freeze([
-  { id: 'windows', name: 'Windows Desktop', repository: 'gr33k/emuhub', asset: /^emuhub[-_. ](?:desktop|windows).*\.(?:exe|msi)$/i, install: 'installer' },
-  { id: 'macos', name: 'Mac Desktop', repository: 'gr33k/emuhub', asset: /^emuhub[-_. ](?:desktop|macos|mac).*\.(?:dmg|pkg)$/i, install: 'installer' },
+  { id: 'windows', name: 'Windows Desktop', repository: 'gr33k/emuhub-windows', asset: /^emuhub[-_. ](?:desktop|windows).*\.(?:exe|msi)$/i, install: 'installer' },
+  // The server releases contain Compose files, not a Mac installer.
+  { id: 'macos', name: 'Mac Desktop', repository: null, asset: /^emuhub[-_. ](?:desktop|macos|mac).*\.(?:dmg|pkg)$/i, install: 'installer' },
   { id: 'ios', name: 'iPhone and iPad', repository: 'gr33k/emuhub-ios', asset: /^emuhub[-_. ](?:ios|iphone|ipad).*\.ipa$/i, install: 'sideload' },
   { id: 'android', name: 'Android', repository: null, asset: /^emuhub[-_. ]android.*\.apk$/i, install: 'package' },
   { id: 'firetv', name: 'Fire TV', repository: 'gr33k/emuhub-firetv', asset: /^emuhub[-_. ](?:firetv|fire-tv).*\.apk$/i, install: 'package' },
