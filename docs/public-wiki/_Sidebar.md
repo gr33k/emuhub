@@ -26,7 +26,8 @@
 - [Controls](Controls.md) · [Game menu](Player-Menu.md)
 - [Accounts and saves](Saves-and-Accounts.md)
 - [Achievements](Achievements-and-Cheats.md) · [44 systems](Web-Achievements.md)
-- [Native clients](Clients.md)
+- [Upcoming native clients](Clients.md)
+- [PS5 beta progress](PS5-Client.md)
 
 **Compatibility**
 

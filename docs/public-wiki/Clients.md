@@ -4,7 +4,9 @@
 
 **Native** means a compatible app runs the game on the device. It doesn't mean an app is available for every device, or that your browser is missing a plug-in.
 
-## Native clients
+## Upcoming native clients
+
+We're working toward a first beta of the [PS5 client](PS5-Client.md). The wheel and game launches are running on real hardware in private tests. There's no public download or release date yet.
 
 The native apps have separate release schedules. There are no public client installers in this Web and Admin release.
 
