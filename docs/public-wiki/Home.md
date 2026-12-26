@@ -18,7 +18,7 @@ EmuHub turns a folder of games on your server into a library you can play in a b
 | Try one game on my LAN | [First game, step by step](First-Game.md) · [Download the NES/SNES starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.yml) |
 | Connect my existing collection | [Full installation](Installation.md) · [Folder examples](Configuration-and-Paths.md) · [Custom Compose builder](Setup-Builder.md) |
 | Reach my player over HTTPS | [Nginx Proxy Manager](Reverse-Proxy.md) |
-| Update an existing server | [Backup, upgrade and rollback](Backup-and-Upgrades.md) |
+| Back up or update your server | [One-command Linux helper and manual steps](Backup-and-Upgrades.md) |
 
 ## Will my games work?
 
