@@ -1,19 +1,18 @@
 # Philips P2000T
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `p2000` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`m2000`](Core-m2000.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
-| Cloud saves | Server mapping: `state` / `.state`; client round trip not established by this mapping |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | CURRENT PROMPT / INPUT PENDING — Public Mac Chrome; M2000; Doolhof.zip at /play/p2000/doolhof; exact build not recorded; Current Doolhof reached its original maze/title and Toelichting J/N prompt. Short focused-canvas N/Shift+N did not establish continuation; animated maze redraw is not control evidence. Historical /play/p2000/3d-doolhof-2-19xx-nl now reports Game not found because that ROM is absent from the current mount. Keep the older 3D Doolhof 2 test separate from this different ROM; input/gameplay and sustained play remain pending (2026-10-07). |
+| Default core | [`m2000`](Core-m2000.md) |
+| Playback | Not in the four-game public installation check. |
+| RetroAchievements | No Web achievement support listed |
+| Cloud saves | Server mapping: `state` / `.state` |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
-[Detailed result and limits](Web-Qualification.md)
+Earlier result: current prompt / input pending. [Historical tests](Web-Qualification.md) are separate from the public Beta 1 install.
 
 ## Files and setup
 
@@ -29,10 +28,8 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`m2000`](Core-m2000.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `state` / `.state`; client round trip not established by this mapping |
+| [`m2000`](Core-m2000.md) | Default | No achievement mapping for this core | Server mapping: `state` / `.state` |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)

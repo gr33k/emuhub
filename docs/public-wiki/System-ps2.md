@@ -1,17 +1,16 @@
 # PlayStation 2
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Native only |
 | --- | --- |
 | System ID | `ps2` |
-| Availability | Beta; check client routing |
-| Default / preferred starting core | [`play`](Core-play.md); saved settings and native clients can override it |
-| RetroAchievements | `ps2-standalone`: standalone_gap in the recorded matrix (2026-10-25) |
-| Cloud saves | Server mapping: `memory-card` / `.ps2`; client round trip not established by this mapping |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | PARTIAL — Windows PCSX2 cloud saves; Memory-card integration has focused test evidence, but a physical two-client save round trip remains open. The browser registry default is a different core (2026-10-07). |
+| Default core | [`play`](Core-play.md) |
+| Playback | Browse only in the Web Player. [Native client required](Clients.md). |
+| RetroAchievements | No Web achievement support listed |
+| Cloud saves | Server mapping: `memory-card` / `.ps2` |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
 ## Files and setup
 
@@ -27,11 +26,9 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`play`](Core-play.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `memory-card` / `.ps2`; client round trip not established by this mapping |
-| [`ps2-standalone`](Core-ps2-standalone.md) | Achievement lane | `ps2-standalone`: standalone_gap in the recorded matrix (2026-10-25) | No server target listed for this system/core |
+| [`play`](Core-play.md) | Default | No achievement mapping for this core | Server mapping: `memory-card` / `.ps2` |
+| [`ps2-standalone`](Core-ps2-standalone.md) | Achievement variant | Native integration not included | No server target |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Native client availability](Clients.md)

@@ -1,5 +1,7 @@
 # RetroAchievements and cheats
 
+**[Check the 44 Web systems and their cores](Web-Achievements.md)** before troubleshooting an individual game.
+
 ## Connect your account
 
 1. Open EmuHub over HTTPS and sign in to your player profile.
@@ -8,7 +10,7 @@
 
 ## Setting up the server
 
-Install the standard Web cores first. If you use **Arduboy** or **Dreamcast**, open **Admin > Settings**, turn on **Enable Extra Cores**, then search for and download **Ardens** or **Flycast** respectively. Wait for **Downloaded** before checking achievement readiness. You can leave systems you don't use disabled.
+In **Admin → Settings → Achievements**, check service setup and enable achievement play. Beta 1 includes the reviewed Web core files. Check the runtime and installed components under **Settings → Emulators**. If you use **Arduboy** or **Dreamcast**, open **Admin > Settings**, turn on **Enable Extra Cores**, then search for and download **Ardens** or **Flycast** respectively. Wait for **Downloaded** before checking achievement readiness. You can leave systems you don't use disabled.
 
 ## What the messages mean
 

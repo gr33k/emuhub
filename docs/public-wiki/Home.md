@@ -1,30 +1,42 @@
-# EmuHub guide
+<img src="https://github.com/gr33k/emuhub/raw/refs/heads/main/public/retro-paradise-boot.webp" width="320" alt="EmuHub Retro Paradise">
 
-**[Install with Docker](Installation.md) · [Web Player](Frontend.md) · [Admin](Administration.md) · [Native clients](Clients.md) · [Release notes](Release-Status.md)**
+# EmuHub • Beta 1
 
-## From an empty server to your first game
+**[Start here: first game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.1) · [What's been tested](Release-Status.md)**
 
-1. [Choose a Docker Compose template](Installation.md) or [build one with your own paths](Setup-Builder.md).
-2. Open **Admin** on port `3000`. Create your administrator account, then [scan one game folder](Library-and-Media.md).
-3. Open **Web Player** on port `8080`. Choose a game and press Enter. The rest of the evening is between you and the final boss.
+EmuHub turns a folder of games on your server into a library you can play in a browser. You bring the games and any required BIOS files. One Linux AMD64 image runs two services:
 
-## What are you here to do?
+| Open | What to do there |
+| --- | --- |
+| **[Admin](Administration.md)** · port `3000` | Set up your account, scan games, add artwork and choose emulators. Keep this on your home network. |
+| **[Web Player](Frontend.md)** · port `8080` | Browse the wheel, find a game, check the controls and play. No desktop app needed. |
+
+## Choose your setup
 
 | I want to… | Start here |
 | --- | --- |
-| Set up my server | [Folders and settings](Configuration-and-Paths.md) · [HTTPS and Nginx Proxy Manager](Reverse-Proxy.md) · [Backups and updates](Backup-and-Upgrades.md) |
-| Organize my games | [Library and artwork](Library-and-Media.md) · [BIOS and firmware](BIOS-and-Firmware.md) · [DOS and ScummVM](DOS-and-ScummVM.md) · [3DS](Nintendo-3DS.md) |
-| Play in a browser | [Browse the wheel](Frontend.md) · [Keyboard and gamepad](Controls.md) · [In-game menu](Player-Menu.md) |
-| Keep my progress | [Accounts and cloud saves](Saves-and-Accounts.md) · [RetroAchievements and cheats](Achievements-and-Cheats.md) |
-| Check a game before importing | [Systems](Systems.md) · [Cores](Cores.md) · [Client compatibility](Client-Core-Matrix.md) · [Feature labels](Feature-Support.md) |
-| Play on another device | [Native client availability](Clients.md) · [Pairing](Pair-a-Device.md) · [Windows](Windows-Desktop.md) · [PS5](PS5-Client.md) · [Switch 2](Switch-2-Client.md) |
-| Fix something | [Troubleshooting](Troubleshooting.md) · [Browser test results](Web-Qualification.md) |
-| Contribute | [Developer guide](Developer-Guide.md) · [Catalog maintenance](Catalog-Maintenance.md) · [Proposed systems](Planned-Candidates.md) |
+| Try one game on my LAN | [First game, step by step](First-Game.md) · [Download the NES/SNES starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.yml) |
+| Connect my existing collection | [Full installation](Installation.md) · [Folder examples](Configuration-and-Paths.md) · [Custom Compose builder](Setup-Builder.md) |
+| Reach my player over HTTPS | [Nginx Proxy Manager](Reverse-Proxy.md) |
+| Update an existing server | [Backup, upgrade and rollback](Backup-and-Upgrades.md) |
+
+## Will my games work?
+
+[Browse 78 systems](Systems.md) for file extensions, BIOS names and default cores. [Look up a core](Cores.md) to see which systems use it. The 139 IDs include alternatives, native providers and achievement variants. They aren't 139 separate downloads.
+
+Some systems can appear on the wheel but require a [native client](Clients.md). Beta 1 ships the Web Player and Admin, not native installers.
+
+| Library | Playing | Help |
+| --- | --- | --- |
+| [Scan games and add artwork](Library-and-Media.md) | [Keyboard and controller maps](Controls.md) | [Fix a launch problem](Troubleshooting.md) |
+| [BIOS and firmware](BIOS-and-Firmware.md) | [In-game menu](Player-Menu.md) | [Browser test results](Web-Qualification.md) |
+| [DOS and ScummVM](DOS-and-ScummVM.md) | [Accounts and saves](Saves-and-Accounts.md) | [Client and core matrix](Client-Core-Matrix.md) |
+| [Nintendo 3DS](Nintendo-3DS.md) | [RetroAchievements and cheats](Achievements-and-Cheats.md) | [Report a bug](https://github.com/gr33k/emuhub/issues) |
 
 ## Which button was jump?
 
-![EmuHub Help showing the selected system and its gamepad mapping](assets/help-system-controls.jpg)
+In the Web Player, open **Help → System controls**. Pick your system, core and controller. The diagram changes with your selection.
 
-Open **Help → Core controls**. The diagram changes with the system and core, so you can check the mapping without guessing.
+![Where to find your button map in EmuHub Help](assets/help-system-controls.jpg)
 
-Use your own games and required system files. [Ownership and third-party material](Ownership-and-Legal.md).
+[Website](https://emuhub.tv/) · [Source](https://github.com/gr33k/emuhub) · [Developer guide](Developer-Guide.md) · [Licenses](Ownership-and-Legal.md)

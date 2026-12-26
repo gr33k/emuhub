@@ -1,8 +1,16 @@
 # Browser tests
 
-## December 21, 2026: private Docker Hub installation
+## December 26, 2026: public Beta 1
 
-The [release status](Release-Status.md) summarizes the four-game test. Times below are the player's reported time to game start, not time to finish the initial installation. The first runtime download took about 36 seconds on the test server.
+The [public Docker Hub install](Release-Status.md) started with empty settings. Super Mario Bros. reached World 1-1, Tetris showed its copyright screen, and Super Mario World and Sonic the Hedgehog reached title screens. All four entries survived a restart. This check did not exercise every game, save transfer or achievement.
+
+## Earlier builds, for reference only
+
+The following records describe older builds. They are **not** the current [playback policy](Systems.md). In particular, 3DS, Wii and PS2 require a native client in Beta 1. Treat deployment references below as historical.
+
+### December 21, 2026: private Docker Hub installation
+
+Times below are the player's reported time to game start, not time to finish the initial installation. The first runtime download took about 36 seconds on the test server.
 
 | Game | System | Start | Screen observed |
 | --- | --- | ---: | --- |
@@ -13,7 +21,7 @@ The [release status](Release-Status.md) summarizes the four-game test. Times bel
 
 We used a signed-in browser and checked that each game had exactly one recorded start after a restart. These timings are examples, not a guarantee for your server or network.
 
-## October 7, 2026: earlier browser checks
+### October 7, 2026: earlier browser checks
 
 These October 7, 2026 results are carried forward from the live qualification work. The documentation update did not rerun the games. Results apply to the named game, route and actions; they do not qualify every title, client or feature.
 
@@ -44,52 +52,8 @@ These October 7, 2026 results are carried forward from the live qualification wo
 | ScummVM / Monkey Island | A scene displayed in Mac Chrome | Requested floppy-DOS route resolved to an Amiga variant; correct variant and pointer move/click/drag remain unqualified |
 | ScummVM / Beavis and Butt-head Do U (Windows) | Live Mac Chrome reached a cafeteria gameplay frame after the built-in unsupported-game warning; 4,598-entry staging took 8m54s | A game-area click moved the cursor to the top instead of selecting the location; sustained play, correct pointer controls and gamepad remain unqualified |
 
-## Deployed handling is not gameplay qualification
+### What to include in a new report
 
-The isolated 3DS format overlay is now live in both services. Standalone `.cxi` / `.app` NCCH and `.3dsx` handling passed 9/9 targeted NAS tests, the NAS Vite build and syntax checks in both service images. Harvest Moon's public status/content and Mac Chrome title passed after restart.
+For a launch issue, tell us whether you saw the system BIOS, the game's own title screen or actual gameplay. For input problems, include your controller model, browser, input mode and the action that failed. For saves, report whether a clean exit and reopen restored progress. See [Troubleshooting](Troubleshooting.md).
 
-**CXI/APP/3DSX game-owned browser frames remain unqualified.** DspDump `.3dsx` reports structurally ready only; a recognized utility is not proof of playable homebrew. Compressed `.z3dsx` / `.zcci` / `.zcxi`, multi-content or install-only CIA and split archives remain unsupported or unqualified by the current EmuHub route. The inspected Mario & Luigi CIA is GBA Virtual Console content rejected by Azahar, explaining the earlier conversion black frame. Its bounded detector and unsupported-message/UI source candidate passed 10/10 tests but is not deployed; live status still offers Prepare. No automatic GBA-ROM extraction or gameplay pass is claimed. See [3DS formats](Nintendo-3DS.md).
-
-The separate ELF/AXF source candidate now scans and validates 32-bit little-endian ARM headers, routes originals read-only and preserves the extension. Focused tests passed **11/11 locally and on NAS**, but **the candidate is not deployed**. No actual ELF/AXF sample or Chrome game-owned frame/gameplay was tested; controls, saves and sustained play remain unqualified. This does not enable or qualify compressed/archive formats.
-
-## ScummVM staging and mouse capture
-
-The frontend-only player overlay now stages at most four archive files concurrently and reports actual completed-file progress from 82% to 94%. A Chrome replay showed the count and percentage advancing. The observed staging interval was **8 minutes 54 seconds** (October 7, 03:31:16–03:40:10 PDT), about nine minutes. **The live overlay is not a proven speed improvement.** This single timing does not qualify overall launch performance or sustained play.
-
-In the live Beavis and Butt-head Do U check, changing **Mouse capture On → Off** unexpectedly restarted the player and repeated the archive load. A source fix passed the NAS build, but **that UI fix is not deployed** pending a coordinated release. No-restart switching remains unverified live. The later gameplay-frame check also found incorrect pointer targeting: a click in the game area displaced the in-game cursor to the top instead of selecting that location. Correct pointer move/click/drag and gamepad operation are not qualified.
-
-A separate backend performance candidate passed **2/2 isolated archive-stream tests on both Mac and NAS**, including byte-identical ZIP response output while retaining DOS Content-Length behavior. The candidate is built but **not deployed**, pending approval for a shared-server change. These tests do not qualify live latency, controls or other-user load. Neither that candidate nor the pending mouse-capture UI fix is part of the live staging overlay.
-
-## Spectrum launch failure and pending header fix
-
-The repeated Spectrum failure occurs when the ROM alias response puts the accented filename `Útok bílé myšky (1993).tzx` directly into `Content-Disposition`; the server rejects the header. The source fix uses an ASCII-safe `filename` fallback plus a UTF-8 extended `filename*` across ROM-alias branches.
-
-The combined filename-header and ScummVM/DOS stream tests passed **4/4 on Mac and NAS**. A candidate image built from the undeployed archive candidate passed syntax checking, but **is not deployed**, pending shared-server approval. Source tests do not close the live Spectrum launch failure or qualify any gameplay/input. The earlier isolated archive result remains 2/2; the combined suite adds header coverage.
-
-## Wolfenstein control-guide correction is not deployed
-
-The live ECWolf panel showed generic WASD/Space guidance, while the replay verified Arrow Up movement and Control firing. A source-only correction scoped to `wolf3d` now labels Arrows Move, Control Fire, Enter Choose and Esc Game menu. The focused NAS tests passed **20/20**. Actual bindings and other computer diagrams were unchanged. **The corrected UI is not deployed**; its rendered text still needs verification in a coordinated frontend release. The observed keyboard gameplay pass does not depend on that pending text correction. See [controls](Controls.md).
-
-## Doom input-device candidate is not deployed
-
-At `/play/doom/doom-v1-9`, the latest raw Keyboard replay could not open the native menu with focused Enter/Escape. Changing to Gamepad/retropad through the normal restart flow allowed focused Enter to open New Game. Raw mode was restored and its iframe setting verified before the tab closed. The difference concerns these input modes; it does not mean the ROM failed to render or every keyboard path failed. Earlier limited gameplay evidence remains historical, not proof that the current raw-mode gap is resolved.
-
-A Doom-only source candidate selects RetroKeyboard/Mouse (device 3) for raw mode and RetroPad (device 1) for retropad, during initial configuration and after startup. **The NAS source-contract tests passed 2/2, but the candidate is not deployed or browser-qualified.** It leaves the separate Quake II device handling unchanged. Live Chrome raw menu/movement/fire and retropad regression checks must pass before promoting this candidate; shader, save and normal-exit checks also remain open. An isolated Doom canary subsequently rendered title/demo, but short Escape/Up/Enter taps did not establish controlled input. No retropad, shader, save, normal-exit or sustained-play gate was completed; the candidate remains unqualified and undeployed.
-
-## MSX input candidates failed to establish a fix
-
-The public MSX1 10-Yard Fight replay reached real game content, but Gamepad-mode X opened blueMSX’s virtual keyboard. Initial source analysis found overlapping synthetic-key and generic RetroPad mappings. **Disabling only the generic bridge still opened the keyboard in an isolated canary**, despite the earlier 4/4 source-contract tests. Those tests did not establish the intended runtime behavior.
-
-A revised canary selected the effective RetroPad device in retropad mode, mapped buttons directly and disabled the synthetic-key remapper in that mode. A short X tap no longer opened the keyboard, but **popup suppression is not a start, steering or firing pass**. Neither MSX1 nor MSX2 controlled start/movement/action was established. Short raw-mode MSX2 Space taps were also inconclusive; the earlier separate public raw-mode start/frame evidence remains valid history and is not downgraded by this canary.
-
-**Neither candidate is fixed, release-qualified or deployed.** Both generations still need meaningful held/trusted input, directional/action and intentional virtual-keyboard-toggle checks, raw-mode regression checks and physical-gamepad replay. Canary-only player edits are not a deployed or qualified production image.
-
-## Shared checks still open
-
-No physical gamepad was attached for these browser checks. Actual controller buttons, axes, hotplug and multiplayer need their own tests. A keyboard response is not gamepad proof.
-
-Photoreal machine-specific virtual keyboards, their layout and dispatched keys, the remaining computer systems, mouse capture/escape, save/exit behavior and the full core matrix are still pending. Historical canaries and existing feature maps do not replace this current qualification work.
-
-To promote a result, record the exact client/core/build and title variant, game-owned picture, meaningful input, audio, duration, saves, clean Exit and any feature-specific evidence. Keep beta and unqualified labels until their checks pass.
-
-[System catalog](Systems.md) · [Controls](Controls.md) · [DOS and ScummVM](DOS-and-ScummVM.md)
+[Archived technical test notes from the original guide](https://github.com/gr33k/emuhub/blob/6b86ba6d7869439d4ed03bacd8cdb643da53ce1e/docs/public-wiki/Web-Qualification.md)

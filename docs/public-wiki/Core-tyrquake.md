@@ -1,26 +1,13 @@
 # `tyrquake`
 
-[All cores](Cores.md) · [Feature meanings](Feature-Support.md)
+[Core directory](Cores.md) · [Systems](Systems.md) · [Feature support](Feature-Support.md)
 
-This core is listed in the source registry or achievement matrix. Its role and features depend on the system and client. A native provider with a similar name is a separate runtime.
+Select a system for file formats, BIOS requirements and test results. The player column describes the system. An alternative core may need additional files or a different client.
 
-| System | Role | RetroAchievements | Cloud-save mapping |
-| --- | --- | --- | --- |
-| [Quake](System-quake.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | No server target listed for this system/core |
+| System | Player | Role | RetroAchievements | Cloud-save mapping |
+| --- | --- | --- | --- | --- |
+| [Quake](System-quake.md) | Web | Default | No achievement mapping for this core | No server target |
 
-| Other capability | Status |
-| --- | --- |
-| Preferred use | Start with a system's registry default; use this core only in its supported lane |
-| Cheats | Not freshly qualified; requires a matching title/code and actual visible effect |
-| Maximum players | Not qualified; no maximum inferred from upstream or original hardware |
-| Gameplay tests | Limited runtime evidence recorded below; open gates remain |
+**Cheats:** use codes for the exact game version, where supported. **Maximum players:** no verified count for this build.
 
-## Recorded runtime checks
-
-| System | Status | Evidence and limits |
-| --- | --- | --- |
-| [Quake](System-quake.md) | KEYBOARD START / MOVE / FIRE PASS | Public Mac Chrome; dedicated Quake/TyrQuake player; keyboardMode=raw; exact build not recorded; Earlier menu/navigation/new-game evidence is retained. In the latest /play/quake/quake replay, focused Escape opened the native main menu, Enter selected Single Player/New Game, repeated W moved the viewpoint toward the center doorway and Control fired the shotgun with visible muzzle flash. This is a title-specific raw-keyboard start/move/fire pass. Physical mouse capture/release, gamepad, shaders, saves, netplay, alternate builds, normal exit and sustained play remain pending; no source or service change was made (2026-10-07) |
-
-[Web qualification details](Web-Qualification.md)
-
-Read the linked system page for formats and system files. Verify input, audio, saves, performance and clean exit on your exact client/build before relying on it. [Controls](Controls.md) · [Saves](Saves-and-Accounts.md)
+[Controls](Controls.md) · [Check a save](Saves-and-Accounts.md) · [Web achievement cores](Web-Achievements.md)

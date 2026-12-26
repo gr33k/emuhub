@@ -1,11 +1,7 @@
-# Planned candidates
+# Propose a system or core
 
-This page is reserved for proposed systems and cores. A discussion or upstream release does not make a candidate available in EmuHub.
+Check the [systems](Systems.md) and [core directory](Cores.md) first. An emulator may already be listed under its project name rather than its console name.
 
-No candidate names from an earlier discussion have been imported without the actual source list. Add reviewed entries using the record below, then link an individual candidate page when there is enough detail.
+If it’s missing, [open a request on GitHub](https://github.com/gr33k/emuhub/issues) with the system name, emulator project link, intended device and a game or homebrew title you can test. Tell us what you’d like to do that the existing options don’t support. Don’t attach game files, keys or firmware.
 
-| Candidate ID | System / core | Intended client | Upstream source | Status | Next evidence needed |
-| --- | --- | --- | --- | --- | --- |
-| — | No reviewed candidates entered | — | — | Planned list pending | Reconcile the earlier candidate discussion |
-
-Promotion requires a source mapping, distributable runtime, correct game/firmware handling, game-owned rendering, input/audio, save/exit behavior and feature-specific tests. Keep beta work labeled beta until those checks pass. See [Catalog maintenance](Catalog-Maintenance.md).
+A request is not a release commitment. See [Catalog maintenance](Catalog-Maintenance.md) for the checks before a new entry can ship.

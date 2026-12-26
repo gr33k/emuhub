@@ -1,19 +1,18 @@
 # Commodore 128
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `c128` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`vice_x128`](Core-vice_x128.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
-| Cloud saves | Server mapping: `state` / `.state`; client round trip not established by this mapping |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | DISK PROMPT / INPUT PENDING — Public Mac Chrome; exact core/build not recorded; Beyond Zork reached its original 80-column Insert Side 2 / Return prompt. Both disks appeared in the Disks menu and Disk 2 was selected, but Return through native browser and focused iframe canvas input did not visibly advance. Story gameplay and native input remain pending; the observed pointer-lock error is not proven causal (2026-10-07). |
+| Default core | [`vice_x128`](Core-vice_x128.md) |
+| Playback | Not in the four-game public installation check. |
+| RetroAchievements | No Web achievement support listed |
+| Cloud saves | Server mapping: `state` / `.state` |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
-[Detailed result and limits](Web-Qualification.md)
+Earlier result: disk prompt / input pending. [Historical tests](Web-Qualification.md) are separate from the public Beta 1 install.
 
 ## Files and setup
 
@@ -29,10 +28,8 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`vice_x128`](Core-vice_x128.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `state` / `.state`; client round trip not established by this mapping |
+| [`vice_x128`](Core-vice_x128.md) | Default | No achievement mapping for this core | Server mapping: `state` / `.state` |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)

@@ -2,6 +2,8 @@
 
 **Beta 1 · Linux AMD64.** Use [the public Docker image](https://hub.docker.com/r/gr33k420/emuhub) and one Compose template. No Docker Hub sign-in required. [Release notes and checksums](Release-Status.md).
 
+**New to Docker?** Follow [First game](First-Game.md) for a short LAN walkthrough. This page covers all four templates, Docker Desktop and optional HTTPS.
+
 ## Start with one game
 
 For your first test, use the LAN starter on a trusted network. It runs two services from one image: **Web Player** on port 8080 and **Management** on port 3000. You do not need a domain, proxy, Docker Hub publishing token or separate Admin image.
@@ -35,10 +37,10 @@ Docker installation is not bundled with EmuHub. Use the [official Docker Engine 
 
 | Where you play | All 78 systems | Small starter (NES and SNES) |
 | --- | --- | --- |
-| Trusted home network, no proxy | [LAN template](examples/compose.lan.all.yml) | [LAN starter](examples/compose.lan.yml) |
-| Public player with HTTPS, private admin | [Nginx Proxy Manager template](examples/compose.proxy-manager.all.yml) | [Proxy starter](examples/compose.proxy-manager.yml) |
+| Trusted home network, no proxy | [LAN template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.all.yml) | [LAN starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.yml) |
+| Public player with HTTPS, private admin | [Nginx Proxy Manager template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.all.yml) | [Proxy starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.yml) |
 
-Save the raw YAML as `compose.yml` in an empty directory. Use only one template. Both services share one image, writable `./config` and `./data`, and read-only game folders. No source checkout or build is needed for a published release. Set `EMUHUB_IMAGE` once. Both services use that image, so you do not need a separate Admin download. Use a template here rather than the development stack at the repository root.
+Save the downloaded YAML as `compose.yml` in an empty directory. Use only one template. Both services share one image, writable `./config` and `./data`, and read-only game folders. No source checkout or build is needed for a published release. Set `EMUHUB_IMAGE` once. Both services use that image, so you do not need a separate Admin download. Use a template here rather than the development stack at the repository root.
 
 For each system, the path before the first colon is **your folder**. For example, change `./roms/snes:/roms/snes:ro` to `/games/SuperNintendo:/roms/snes:ro` to use an existing library. Keep the container path and `:ro`. Remove unused lines or let the [setup builder](Setup-Builder.md) select just your systems. Empty folders do not install games or cores. Native-only systems can be scanned without being playable in a browser.
 
@@ -78,7 +80,7 @@ If you need LAN HTTPS, choose that mode in the setup builder. EmuHub can generat
 
 ## Public access: optional proxy stack
 
-Use the [full Nginx Proxy Manager template](examples/compose.proxy-manager.all.yml) or the [small starter](examples/compose.proxy-manager.yml). Follow [reverse proxy setup](Reverse-Proxy.md) for your domain, proxy login and certificate. Never expose either administration port to the internet.
+Use the [full Nginx Proxy Manager template](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.all.yml) or the [small starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.proxy-manager.yml). Follow [reverse proxy setup](Reverse-Proxy.md) for your domain, proxy login and certificate. Never expose either administration port to the internet.
 
 If you already have a trusted HTTPS proxy, use the [Nginx example](examples/compose.nginx.yml) as a reference instead of starting another proxy. Direct public HTTPS without a reverse proxy is **not a qualified quick-start path**: the current built-in listener's certificate handling is designed for self-signed LAN use, not automatic public certificate issuance.
 
@@ -97,7 +99,7 @@ On an empty installation the frontend can open before the emulator finishes down
    Paste it into Management and create your administrator account. The file is removed after setup. If you already have an account, sign in instead. Do not delete your configuration to regenerate the token.
 2. In **ROM Scanner**, select a system, set its container path, and scan one small library.
 3. In **BIOS**, add the files required by that system/core.
-4. In **Configs**, check the selected core and its options. In **Media Scraper**, enter your own ScreenScraper account when using that provider. EmuHub supplies only the application developer identity; it does not bundle your account.
+4. In **Configs**, check the selected core and its options. Enter your own ScreenScraper account in **Settings → Credentials**, save, then open **Media Scraper**. EmuHub supplies only the application developer identity; it does not bundle your account.
 5. Open the frontend, launch one known-good game, check sound and controls, then exit and verify its save.
 6. Back up the persistent folders before a larger import.
 
@@ -112,7 +114,7 @@ Once you have exited the game and no scans are running, run `docker compose rest
 | The library opens but the game does not | Confirm Web support, check [BIOS requirements](BIOS-and-Firmware.md), and allow the initial runtime download to finish. |
 | Settings disappeared | Check that you started Compose in the original folder. Keep the old config and data folders until you have [verified your backup](Backup-and-Upgrades.md). |
 
-To add a supported native client, follow [Pair a device](Pair-a-Device.md) on the same LAN. In Management, enable the household profile picker under **Settings > Users**, select visible profiles and create a one-use code. LAN discovery under **Settings > Network** is optional; a direct LAN HTTPS address works when discovery does not. Pairing does not replace browser password login.
+For another browser, use the player URL and [sign in with a player account](Pair-a-Device.md). No native installer is included.
 
 Optional cores are installed and enabled in **Settings > Emulators** after the server starts. Adding a ROM mount does not install a core or prove a game is playable. Check the [client/core matrix](Client-Core-Matrix.md) and your system's page for current routing and test limits.
 

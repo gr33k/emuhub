@@ -1,19 +1,18 @@
 # VIC-20
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `vic20` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`vice_xvic`](Core-vice_xvic.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
-| Cloud saves | Server mapping: `state` / `.state`; client round trip not established by this mapping |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | HISTORICAL START PASS / REPLAY INCONCLUSIVE — Public Mac Chrome; VICE xVIC, exact build not recorded; The September 8/9 live checkpoint records held X/Z fire starting Attack of the Mutant Camels and reaching game content in Gamepad mode. Earlier start-level response is also retained. October 7 short raw/retropad taps at the press-fire screen did not establish a new start, but this is inconclusive and does not override the held-input pass or prove a regression. Right Control then Z/B had no confirmed port switch; live xVIC Backend Core Options exposes no generic joyport selector. Full controls, physical gamepad and sustained play remain pending; no system-wide port override is justified (2026-10-07). |
+| Default core | [`vice_xvic`](Core-vice_xvic.md) |
+| Playback | Not in the four-game public installation check. |
+| RetroAchievements | No Web achievement support listed |
+| Cloud saves | Server mapping: `state` / `.state` |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
-[Detailed result and limits](Web-Qualification.md)
+Earlier result: historical start pass / replay inconclusive. [Historical tests](Web-Qualification.md) are separate from the public Beta 1 install.
 
 ## Files and setup
 
@@ -29,10 +28,8 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`vice_xvic`](Core-vice_xvic.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `state` / `.state`; client round trip not established by this mapping |
+| [`vice_xvic`](Core-vice_xvic.md) | Default | No achievement mapping for this core | Server mapping: `state` / `.state` |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)

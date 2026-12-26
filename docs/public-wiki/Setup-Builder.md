@@ -1,10 +1,10 @@
 # Generate a Compose file
 
-For a first installation, the [LAN starter](examples/compose.lan.yml) needs no builder. Use the builder if you want different folder names, a selection of systems, or an Nginx Proxy Manager stack.
+For a first installation, the [LAN starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.yml) needs no builder. Use the builder if you want different folder names, a selection of systems, or an Nginx Proxy Manager stack.
 
 ## Run the builder locally
 
-Use the matching release checkout. From the folder containing the root README and the `docs` directory, run the following with Python 3:
+Download and extract the [Beta 1 source](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.1) or use the matching release checkout. From the folder containing the root README and the `docs` directory, run the following with Python 3:
 
 ```sh
 python3 -m http.server 8765 --bind 127.0.0.1 --directory docs

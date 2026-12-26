@@ -1,19 +1,18 @@
 # ZX Spectrum
 
-[All systems](Systems.md) · [Core catalog](Cores.md) · [Feature meanings](Feature-Support.md)
+[Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Item | Current record |
+| Beta 1 | Web |
 | --- | --- |
 | System ID | `zxspectrum` |
-| Availability | Registered; check client routing |
-| Default / preferred starting core | [`fuse`](Core-fuse.md); saved settings and native clients can override it |
-| RetroAchievements | No earning lane listed in the reviewed EmuHub matrix |
-| Cloud saves | Server mapping: `state` / `.state`; client round trip not established by this mapping |
-| Cheats | Title/core-specific; no fresh execution test in this documentation pass |
-| Maximum players | Not qualified for this client/core; no supported maximum is asserted |
-| Tested status | LIVE LAUNCH FAILURE — Public Mac Chrome; exact core/build not recorded; Útok bílé myšky repeatedly reaches download 100% and outer loader 80%, then NETWORK ERROR. An accented filename is rejected in Content-Disposition. The ASCII fallback and UTF-8 filename source fix passed the combined 4/4 header and ScummVM/DOS tests on Mac and NAS; its image is built but not deployed. Live launch, gameplay and controls remain unqualified (2026-10-07). |
+| Default core | [`fuse`](Core-fuse.md) |
+| Playback | Launch failed in an earlier browser check. [See notes](Web-Qualification.md). |
+| RetroAchievements | No Web achievement support listed |
+| Cloud saves | Server mapping: `state` / `.state` |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
+| Maximum players | Not verified for this build. |
 
-[Detailed result and limits](Web-Qualification.md)
+Earlier result: live launch failure. [Historical tests](Web-Qualification.md) are separate from the public Beta 1 install.
 
 ## Files and setup
 
@@ -36,10 +35,8 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 
 | Core | Role | RetroAchievements | Cloud-save mapping |
 | --- | --- | --- | --- |
-| [`fuse`](Core-fuse.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `state` / `.state`; client round trip not established by this mapping |
+| [`fuse`](Core-fuse.md) | Default | No achievement mapping for this core | Server mapping: `state` / `.state` |
 
-Achievement qualification refers to the named earning lane and its recorded date; it does not qualify all alternate cores or native clients. Cloud mappings do not prove cross-client compatibility.
+These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
 
-## Before a long session
-
-Select this system and core in the live Help page for controls. Confirm game-owned picture, audio, input, sustained play, save/restore and clean Exit on the client you intend to use. Test every intended player in a multiplayer title. Keep untested features marked open.
+[Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)

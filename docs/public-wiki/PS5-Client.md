@@ -4,6 +4,6 @@ EmuHub has a **private experimental PS5 native client**. Installed development b
 
 The PS5 work includes LAN server discovery, a candidate household profile picker, native game providers, and PS5-specific media and controls. Each of these has its own test gate. In particular, a compiled pairing screen or a working server endpoint does **not** prove that a physical PS5 can securely pair, launch with that session, keep saves, and return cleanly from a game. Those end-to-end checks remain open.
 
-PS5 game streaming is intended to remain **LAN-only** until separately qualified. Do not expose a PS5 media route to WAN to make pairing or launch appear to work. The normal [household pairing guide](Pair-a-Device.md) describes the server-side flow; PS5-specific setup should only be published after an installed-device test proves it.
+PS5 game streaming is intended to remain **LAN-only** until separately qualified. Do not expose a PS5 media route to WAN to make pairing or launch appear to work. The public release does not include PS5 setup or pairing. For another browser, [sign in directly](Pair-a-Device.md).
 
 Check the [client overview](Clients.md), [client/core matrix](Client-Core-Matrix.md), and [release status](Release-Status.md) before assuming a system or feature is available on PS5.

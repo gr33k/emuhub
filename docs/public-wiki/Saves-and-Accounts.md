@@ -1,12 +1,14 @@
 # Saves and accounts
 
-Want family members to choose their own profile on a native client? [Pair that device on your LAN](Pair-a-Device.md). The administrator selects which profiles appear. Pairing is play-only; Management and browser sign-in still require the account password.
+Use **Settings → Accounts** to manage player accounts and **Settings → Frontend → Cloud Saves → Allow Cloud Saves** to enable sync. Sign into the same player profile in both browsers. A guest session is not an account backup. [Using another device](Pair-a-Device.md)
 
 **In-game saves**, **emulator save states**, and **cloud sync** are different features. A core can support one without the others.
 
 Cloud saves belong to the signed-in account. Supported browser targets restore before play and upload through their runtime bridge. A server target alone does not prove that a client can produce or restore the right format.
 
-| Client lane | Current evidence |
+The public release includes the browser. The native rows below describe separate development builds, not apps included with Docker.
+
+| Client | Evidence |
 | --- | --- |
 | Browser | Save-target mappings exist for selected systems/cores; consult the system page. |
 | iOS native | Compatible save-RAM mappings are integrated; test the exact native core. |

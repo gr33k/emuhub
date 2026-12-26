@@ -1,6 +1,6 @@
-# Windows desktop beta
+# Windows desktop development
 
-The desktop client connects to your EmuHub server and can hand selected systems to native providers. Treat each provider as a separate beta lane.
+For Beta 1 on a Windows PC, open the [Web Player](Frontend.md) in your browser. No Windows installer is included. The separate desktop app is in development. The notes below describe its providers, not the browser.
 
 | Provider | Systems | Qualification boundary |
 | --- | --- | --- |

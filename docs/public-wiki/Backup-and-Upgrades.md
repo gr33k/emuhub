@@ -23,7 +23,7 @@ Check that the first command shows the intended EmuHub image. The pull and resta
 
 To roll back, stop both EmuHub services and move the failed version's `/config` and `/data` folders aside. Restore the compatible snapshots to the original mount paths and set `EMUHUB_IMAGE` back to the prior digest. Start the two services again and repeat the same checks. Restoring old code over a migrated database is not automatically safe. Copying a snapshot over newer files without moving them aside can leave stale files behind. Never delete volumes or run a system-wide Docker prune as an upgrade step.
 
-The live deployment can contain temporary container overlays. Those disappear on recreation; make sure the intended fixes are in the reviewed image before replacing a container.
+Changes made inside a running container disappear when Docker recreates it. Keep custom settings in the persistent folders and check your mount paths before upgrading.
 
 Release maintainers can exercise the same install, upgrade, and rollback
 flow on an independent host without touching an existing installation.

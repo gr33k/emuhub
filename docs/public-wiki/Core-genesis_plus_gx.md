@@ -1,22 +1,17 @@
 # `genesis_plus_gx`
 
-[All cores](Cores.md) · [Feature meanings](Feature-Support.md)
+[Core directory](Cores.md) · [Systems](Systems.md) · [Feature support](Feature-Support.md)
 
-This core is listed in the source registry or achievement matrix. Its role and features depend on the system and client. A native provider with a similar name is a separate runtime.
+Select a system for file formats, BIOS requirements and test results. The player column describes the system. An alternative core may need additional files or a different client.
 
-| System | Role | RetroAchievements | Cloud-save mapping |
-| --- | --- | --- | --- |
-| [Game Gear](System-segaGG.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `battery` / `.srm`; client round trip not established by this mapping |
-| [Sega CD](System-segaCD.md) | Registered alternate | No earning lane listed in the reviewed EmuHub matrix | No server target listed for this system/core |
-| [Sega Genesis / Mega Drive](System-segaMD.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `battery` / `.srm`; client round trip not established by this mapping |
-| [Sega Master System](System-segaMS.md) | Registered alternate | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `battery` / `.srm`; client round trip not established by this mapping |
-| [SG-1000](System-segaSG.md) | Registry default | No earning lane listed in the reviewed EmuHub matrix | Server mapping: `battery` / `.srm`; client round trip not established by this mapping |
+| System | Player | Role | RetroAchievements | Cloud-save mapping |
+| --- | --- | --- | --- | --- |
+| [Game Gear](System-segaGG.md) | Web | Default | No achievement mapping for this core | Server mapping: `battery` / `.srm` |
+| [Sega CD](System-segaCD.md) | Web | Alternative | No achievement mapping for this core | No server target |
+| [Sega Genesis / Mega Drive](System-segaMD.md) | Web | Default | No achievement mapping for this core | Server mapping: `battery` / `.srm` |
+| [Sega Master System](System-segaMS.md) | Web | Alternative | No achievement mapping for this core | Server mapping: `battery` / `.srm` |
+| [SG-1000](System-segaSG.md) | Web | Default | No achievement mapping for this core | Server mapping: `battery` / `.srm` |
 
-| Other capability | Status |
-| --- | --- |
-| Preferred use | Start with a system's registry default; use this core only in its supported lane |
-| Cheats | Not freshly qualified; requires a matching title/code and actual visible effect |
-| Maximum players | Not qualified; no maximum inferred from upstream or original hardware |
-| Gameplay tests | Not rerun for this documentation pass; see each system's recorded limits |
+**Cheats:** use codes for the exact game version, where supported. **Maximum players:** no verified count for this build.
 
-Read the linked system page for formats and system files. Verify input, audio, saves, performance and clean exit on your exact client/build before relying on it. [Controls](Controls.md) · [Saves](Saves-and-Accounts.md)
+[Controls](Controls.md) · [Check a save](Saves-and-Accounts.md) · [Web achievement cores](Web-Achievements.md)

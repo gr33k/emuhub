@@ -27,6 +27,6 @@ The client repositories are private. The following **public PS5 projects** cover
 
 ## Already testing a native build?
 
-[Pair the device](Pair-a-Device.md) on your home network. Check the [client and core matrix](Client-Core-Matrix.md) before moving a save: two clients can play the same game but use different save formats. Keep a backup of the original.
+Use the instructions for your specific build. For [another browser](Pair-a-Device.md), you only need the player URL and an account. Check the [client matrix](Client-Core-Matrix.md) and [test a save](Saves-and-Accounts.md) before moving between clients.
 
 [Back to the guide](Home.md) · [Web Player controls](Controls.md) · [Release notes](Release-Status.md)

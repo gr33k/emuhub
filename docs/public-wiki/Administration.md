@@ -1,55 +1,31 @@
-# Management Console
+# Admin
 
-The Management Console is separate from the player frontend. Keep it private and use an administrator account. Both services must share the same persistent and game mounts.
+Use port **3000** with the LAN starter. Start with [one game](First-Game.md). Keep Admin private even if you give the Web Player a public address. In the proxy template this port is bound to the server’s loopback address.
 
-## Dashboard
+## From folder to wheel
 
-See service and library status; confirm work has finished before starting another job.
+| Where | What to do |
+| --- | --- |
+| Dashboard | Check library totals, installed components and outstanding jobs. A detected game isn’t automatically playable. |
+| ROM Scanner | Select a system and check the [container path](Configuration-and-Paths.md). Start with a small folder. |
+| ROM Scanner → Game readiness | Check the file or preparation result for systems with extra steps. A prepared game can still need a native client. |
+| Library Manager | Search by title, sort, check visibility and review media. If a game appears here but not on the wheel, check whether it’s hidden. |
+| BIOS | Compare the required names for the [system and core](Systems.md) before adding your files. |
+| Configs | Check the core and its settings. Make one change, save, and launch again to check the result. |
+| Media Scraper | [Fetch missing artwork](Library-and-Media.md) after the game scans correctly. Check the results before replacing existing files. |
+| Themes | Adjust the wheel’s presentation. Check the preview and then open the Web Player. |
+| Cheats | Choose codes for the exact game version. [Achievement rules](Achievements-and-Cheats.md) can restrict their use. |
 
-## Access
+## Where settings live
 
-Manage access policy and account permissions. Check the intended guest and signed-in behavior after changes.
+- **Settings → Accounts:** manage players and access policy.
+- **Settings → Credentials:** enter your ScreenScraper credentials or configure IGDB. A connection test checks what you entered. Save the changes before leaving.
+- **Settings → Achievements:** configure RetroAchievements. Players connect their own [profiles](Achievements-and-Cheats.md).
+- **Settings → Frontend → Cloud Saves:** check **Allow Cloud Saves**. This does not turn on RetroAchievements.
+- **Settings → Emulators:** check installed cores. Enable extra cores if needed for a particular system.
 
-## Logs
+## Who’s playing?
 
-Review the relevant error or job. Redact account details, tokens, paths and addresses before sharing.
+**Access** separates visits from confirmed game starts. Use the client filter on **Top systems** and **Top games** to compare Web Player, all reporting native clients or one native platform. Connecting or downloading alone isn't a game start. An older client that doesn’t report starts can be missing from these rankings.
 
-## ROM Scanner
-
-Choose a system and container path, check formats and subfolders, then scan a small sample.
-
-## Library Manager
-
-Review indexed games and metadata. Check what a removal action affects before using it.
-
-## Media Scraper
-
-Configure your provider account, choose missing media and watch progress/errors.
-
-## Themes
-
-Select artwork, videos and presentation. Check the first wheel video and return from a game.
-
-## Configs
-
-Select each system/core and supported runtime options. Change one system at a time.
-
-## Cheats
-
-Review and manage game-specific cheat data. A catalog match does not prove a cheat works.
-
-## BIOS
-
-Add and validate user-supplied system files for the selected core.
-
-## Settings
-
-Manage application and network preferences. Verify the final URL, proxy trust and account behavior.
-
-For native household sign-in, go to **Settings > Users > Household sign-in** to make profiles visible, choose who may use a device, and create its one-use code. **Paired devices** lets you revoke access later. **Settings > Network** has optional LAN discovery and the server-identity QR/manual address. The short [pairing guide](Pair-a-Device.md) gives the exact user-facing steps; discovery by itself never authorizes a device.
-
-## A safe first pass
-
-Configure paths → scan one system → add required BIOS → check the core → add media → test a game → back up.
-
-Private live admin screens can contain usernames, provider credentials, library paths and network addresses. Public admin screenshots are pending a sanitized demonstration instance. The guide does not disguise a mockup as the running product.
+For a failed job, start with **Logs**. If you [report a problem](Troubleshooting.md), remove account details, addresses, tokens and private folder names first.
