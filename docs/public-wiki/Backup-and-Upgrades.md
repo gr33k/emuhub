@@ -1,11 +1,28 @@
 # Back up or update EmuHub
 
-| Your setup | How to update |
-| --- | --- |
-| Standard Linux Docker Engine | [One command with automatic backup](#linux-one-command) |
-| Docker Desktop on Windows or Mac | [Use Docker Compose](#windows-and-mac) |
+Choose the computer that runs EmuHub, not the one you play on. Neither method needs Python. Already on the version in the [release notes](Release-Status.md)? You’re done.
 
-Neither method needs Python. Already on the version in the [release notes](Release-Status.md)? You’re done.
+<details>
+<summary><strong>Windows or Mac:</strong> Update with Docker Desktop</summary>
+
+Use Docker Desktop’s Compose commands for now. The one-command backup helper has been tested on Linux Docker Engine, not yet on Docker Desktop.
+
+1. Start Docker Desktop. Open **PowerShell** on Windows or **Terminal** on Mac in the folder containing `compose.yml` and `.env`. On Windows, use [Linux containers](https://docs.docker.com/desktop/features/wsl/).
+2. Run `docker compose ps`. Check that you see your existing `frontend` and `management` services. If you don’t, stop and check the folder.
+3. Finish games, transfers and scans. Run `docker compose stop frontend management`. For the standard starter, copy `config`, `data`, `compose.yml` and `.env` into a private, dated backup folder outside the installation. On Mac, press **Command + Shift + Period** in Finder to show hidden files. Check your copy before continuing.
+4. Change only `EMUHUB_IMAGE` in `.env` to the new image reference from the [release notes](Release-Status.md). Run `docker compose config --images` and confirm it shows the intended image.
+5. Run these two commands in order. If the first fails, don’t run the second.
+
+```sh
+docker compose pull frontend management
+docker compose up -d --no-deps --no-build --pull never frontend management
+```
+
+Open Admin and Web Player and check a game and its saves. Your proxy and game folders don’t need an update.
+
+If the download fails **before you run the last command**, restore the old `.env` and run `docker compose start frontend management`. If the new version already started, use the full rollback instructions under **Manual backups and updates** instead.
+
+</details>
 
 ## Linux: one command
 
@@ -41,25 +58,6 @@ The backup folder holds `backup.tar` (config and data), `compose.yml`, `.env`, `
 For remote engines, custom mounts, extra Compose files or a setup the helper doesn’t recognize, follow the manual steps below.
 
 </details>
-
-## Windows and Mac
-
-Use Docker Desktop’s Compose commands for now. The one-command backup helper has been tested on Linux Docker Engine, not yet on Docker Desktop.
-
-1. Start Docker Desktop. Open **PowerShell** on Windows or **Terminal** on Mac in the folder containing `compose.yml` and `.env`. On Windows, use [Linux containers](https://docs.docker.com/desktop/features/wsl/).
-2. Run `docker compose ps`. Check that you see your existing `frontend` and `management` services. If you don’t, stop and check the folder.
-3. Finish games, transfers and scans. Run `docker compose stop frontend management`. For the standard starter, copy `config`, `data`, `compose.yml` and `.env` into a private, dated backup folder outside the installation. On Mac, press **Command + Shift + Period** in Finder to show hidden files. Check your copy before continuing.
-4. Change only `EMUHUB_IMAGE` in `.env` to the new image reference from the [release notes](Release-Status.md). Run `docker compose config --images` and confirm it shows the intended image.
-5. Run these two commands in order. If the first fails, don’t run the second.
-
-```sh
-docker compose pull frontend management
-docker compose up -d --no-deps --no-build --pull never frontend management
-```
-
-Open Admin and Web Player and check a game and its saves. Your proxy and game folders don’t need an update.
-
-If the download fails **before you run the last command**, restore the old `.env` and run `docker compose start frontend management`. If the new version already started, use the full rollback instructions under **Manual backups and updates** instead.
 
 ## Recovery and custom setups
 
