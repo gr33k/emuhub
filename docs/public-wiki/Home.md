@@ -1,4 +1,4 @@
-<img src="https://emuhub.tv/assets/retro-paradise-lockup.webp" width="300" alt="EmuHub Retro Paradise">
+<a href="https://emuhub.tv/assets/retro-paradise-lockup.webp"><img src="https://emuhub.tv/assets/retro-paradise-lockup.webp" width="300" alt="EmuHub Retro Paradise"></a>
 
 # EmuHub • Beta 1
 
@@ -37,8 +37,8 @@ Some systems can appear on the wheel but require a [native client](Clients.md). 
 
 In the Web Player, open **Help → System controls**. Pick your system, core and controller. The diagram changes with your selection.
 
-![Where to find your button map in EmuHub Help](assets/help-system-controls.jpg)
+[![Where to find your button map in EmuHub Help](https://emuhub.tv/assets/help-system-controls-9de00e8a.jpg)](https://emuhub.tv/assets/help-system-controls-9de00e8a.jpg)
 
-[Open the full-size controller diagram](assets/help-system-controls.jpg) · [Keyboard and gamepad controls](Controls.md)
+[Open the full-size controller diagram](https://emuhub.tv/assets/help-system-controls-9de00e8a.jpg) · [Keyboard and gamepad controls](Controls.md)
 
 [Website](https://emuhub.tv/) · [Source](https://github.com/gr33k/emuhub) · [Developer guide](Developer-Guide.md) · [Licenses](Ownership-and-Legal.md)

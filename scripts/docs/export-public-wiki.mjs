@@ -18,6 +18,16 @@ const urls = new Map(assets.map(name => {
   const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
   return [name, 'https://emuhub.tv/assets/' + path.parse(name).name + '-' + hash + '.jpg'];
 }));
+const currentImages = new Set(urls.values());
+function checkHelpLinks(page, markdown) {
+  const links = /(?:\]\(|(?:src|href)=")([^)"\s]*\bhelp-(?:system-)?controls(?:-[a-f0-9]+)?\.jpg(?:\?[^)"\s]*)?)/gi;
+  for (const [, link] of markdown.matchAll(links)) {
+    if (!currentImages.has(link)) {
+      throw new Error(page + ': stale Help image ' + link + '. Use ' + [...currentImages].join(' or '));
+    }
+  }
+}
+checkHelpLinks('README.md', fs.readFileSync(path.join(root, 'README.md'), 'utf8'));
 let pages = 0;
 for (const name of fs.readdirSync(source)) {
   if (!name.endsWith('.md')) continue;
@@ -25,9 +35,8 @@ for (const name of fs.readdirSync(source)) {
   if (fs.lstatSync(file).isSymbolicLink()) throw new Error('Symlinks are not publication inputs');
   const markdown = fs.readFileSync(file, 'utf8')
     .replace(/\]\(([A-Za-z0-9_-]+)\.md(#[^)]*)?\)/g, ']($1$2)')
-    .replace(/\]\(examples\//g, '](https://github.com/gr33k/emuhub/blob/main/docs/public-wiki/examples/')
-    .replace(/\]\(assets\/([\w-]+\.jpg)\)/g, (match, name) =>
-      urls.has(name) ? '](' + urls.get(name) + ')' : match);
+    .replace(/\]\(examples\//g, '](https://github.com/gr33k/emuhub/blob/main/docs/public-wiki/examples/');
+  checkHelpLinks(name, markdown);
   if (markdown.includes('](../')) throw new Error('Wiki link escapes export: ' + name);
   fs.writeFileSync(path.join(destination, name), markdown);
   pages++;

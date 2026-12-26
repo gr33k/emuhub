@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./public/retro-paradise-boot.webp" width="640" alt="EmuHub Retro Paradise">
+  <a href="https://emuhub.tv/assets/retro-paradise-lockup.webp"><img src="https://emuhub.tv/assets/retro-paradise-lockup.webp" width="640" alt="EmuHub Retro Paradise"></a>
 </p>
 
 <h1 align="center">EmuHub</h1>
@@ -45,9 +45,11 @@ Already have folders on a NAS? [Build a Compose file with your own paths](docs/p
 | :---: | :---: | :---: | :---: | :---: |
 | Arrow keys | Enter | Esc | `/` | Guide or Select + Start |
 
-<p align="center"><img src="docs/public-wiki/assets/help-controls.jpg" width="760" alt="EmuHub Help showing keyboard shortcuts and the controller layout"></p>
+<p align="center"><a href="https://emuhub.tv/assets/help-controls-16b40572.jpg"><img src="https://emuhub.tv/assets/help-controls-16b40572.jpg" width="760" alt="EmuHub Help showing keyboard shortcuts and the controller layout"></a></p>
 
-Open **Help → Core controls** to see the layout for the game you're playing. [Controller mappings](docs/public-wiki/Controls.md), [cloud saves](docs/public-wiki/Saves-and-Accounts.md) and [RetroAchievements](docs/public-wiki/Achievements-and-Cheats.md) vary by game and core.
+[Open the full-size keyboard and controller reference](https://emuhub.tv/assets/help-controls-16b40572.jpg)
+
+Open **Help → System controls** to see the layout for the game you're playing. [Controller mappings](docs/public-wiki/Controls.md), [cloud saves](docs/public-wiki/Saves-and-Accounts.md) and [RetroAchievements](docs/public-wiki/Achievements-and-Cheats.md) vary by game and core.
 
 ## Where to go next
 

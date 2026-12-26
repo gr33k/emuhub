@@ -12,9 +12,9 @@ These are the wheel controls. Inside a game, check **Help → System controls** 
 
 Do not infer a button's physical position from another controller family's lettering. Help has separate 8BitDo, Xbox and PlayStation diagrams. Saved mappings can change the defaults.
 
-![Live EmuHub Help with keyboard and controller reference](assets/help-controls.jpg)
+[![Live EmuHub Help with keyboard and controller reference](https://emuhub.tv/assets/help-controls-16b40572.jpg)](https://emuhub.tv/assets/help-controls-16b40572.jpg)
 
-[Open the keyboard reference image](assets/help-controls.jpg)
+[Open the keyboard reference image](https://emuhub.tv/assets/help-controls-16b40572.jpg)
 
 ## Inside a game
 
@@ -22,9 +22,9 @@ Open **Help → System controls**, choose the system and core, then choose Keybo
 
 **Home/Guide or Select + Start opens the browser-game menu.** The shortcut can be changed per controller. Native emulator menus vary; do not assume this gesture works in every standalone provider.
 
-![PlayStation gamepad mapping in System controls](assets/help-system-controls.jpg)
+[![PlayStation gamepad mapping in System controls](https://emuhub.tv/assets/help-system-controls-9de00e8a.jpg)](https://emuhub.tv/assets/help-system-controls-9de00e8a.jpg)
 
-[Open the controller diagram](assets/help-system-controls.jpg)
+[Open the controller diagram](https://emuhub.tv/assets/help-system-controls-9de00e8a.jpg)
 
 ## When the wheel responds but the game doesn’t
 
