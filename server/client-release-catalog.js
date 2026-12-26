@@ -41,19 +41,38 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
   let cached = null;
   let expiresAt = 0;
   let pending = null;
+  let refreshAfter = 0;
+  let apiRetryAt = 0;
 
   async function load({ force = false } = {}) {
-    if (!force && cached && now() < expiresAt) return cached;
     if (pending) return pending;
+    if (cached && now() < (force ? refreshAfter : expiresAt)) return cached;
     pending = (async () => {
       const repositoryResults = new Map();
       const repositories = [...new Set(CLIENTS.map((client) => client.repository).filter(Boolean))];
       await Promise.all(repositories.map(async (repository) => {
         try {
+          // Private client projects have no public feed. Don't spend a REST request on them.
+          const feed = await fetchImpl(`https://github.com/${repository}/releases.atom`, {
+            headers: { Accept: 'application/atom+xml', 'User-Agent': 'EmuHub-client-release-catalog' },
+            redirect: 'manual',
+            signal: AbortSignal.timeout(4000),
+          }).catch(() => null);
+          await feed?.body?.cancel();
+          if (feed?.status === 404) {
+            repositoryResults.set(repository, []);
+            return;
+          }
+          if (now() < apiRetryAt) return;
           const response = await fetchImpl(`https://api.github.com/repos/${repository}/releases?per_page=100`, {
             headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'EmuHub-client-release-catalog' },
             signal: AbortSignal.timeout(4000),
           });
+          if (response.status === 429 || (response.status === 403 && response.headers?.get('x-ratelimit-remaining') === '0')) {
+            const reset = Number(response.headers?.get('x-ratelimit-reset')) * 1000;
+            const delay = Number(response.headers?.get('retry-after')) * 1000;
+            apiRetryAt = Math.max(apiRetryAt, reset || 0, now() + (delay || RETRY_CACHE_MS));
+          }
           repositoryResults.set(repository, response.ok ? await response.json() : response.status === 404 ? [] : null);
         } catch {
           repositoryResults.set(repository, null);
@@ -95,6 +114,7 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
         };
       });
       cached = { schemaVersion: 1, checkedAt: new Date(now()).toISOString(), clients };
+      refreshAfter = now() + RETRY_CACHE_MS;
       expiresAt = now() + (clients.some((client) => client.status === 'check_failed') ? RETRY_CACHE_MS : RELEASE_CACHE_MS);
       return cached;
     })().finally(() => { pending = null; });
