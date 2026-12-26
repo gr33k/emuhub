@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,13 @@ if (!destination || destination === source || destination.startsWith(source + pa
 }
 if (fs.existsSync(destination) && fs.readdirSync(destination).length) throw new Error('Export directory must be empty');
 fs.mkdirSync(destination, { recursive: true });
+const assets = ['help-controls.jpg', 'help-system-controls.jpg'];
+const urls = new Map(assets.map(name => {
+  const file = path.join(source, 'assets', name);
+  if (!fs.lstatSync(file).isFile()) throw new Error('Expected regular image: ' + name);
+  const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
+  return [name, 'https://emuhub.tv/assets/' + path.parse(name).name + '-' + hash + '.jpg'];
+}));
 let pages = 0;
 for (const name of fs.readdirSync(source)) {
   if (!name.endsWith('.md')) continue;
@@ -18,15 +26,14 @@ for (const name of fs.readdirSync(source)) {
   const markdown = fs.readFileSync(file, 'utf8')
     .replace(/\]\(([A-Za-z0-9_-]+)\.md(#[^)]*)?\)/g, ']($1$2)')
     .replace(/\]\(examples\//g, '](https://github.com/gr33k/emuhub/blob/main/docs/public-wiki/examples/')
-    // Public mirrors are named with the first eight digits of the asset SHA-256.
-    .replaceAll('](assets/help-controls.jpg)', '](https://emuhub.tv/assets/help-controls-9a0bb2ef.jpg)')
-    .replaceAll('](assets/help-system-controls.jpg)', '](https://emuhub.tv/assets/help-system-controls-f4d0b265.jpg)');
+    .replace(/\]\(assets\/([\w-]+\.jpg)\)/g, (match, name) =>
+      urls.has(name) ? '](' + urls.get(name) + ')' : match);
   if (markdown.includes('](../')) throw new Error('Wiki link escapes export: ' + name);
   fs.writeFileSync(path.join(destination, name), markdown);
   pages++;
 }
 fs.mkdirSync(path.join(destination, 'assets'));
-for (const name of ['help-controls.jpg', 'help-system-controls.jpg']) {
+for (const name of assets) {
   const asset = path.join(source, 'assets', name);
   if (fs.lstatSync(asset).isSymbolicLink()) throw new Error('Symlinks are not publication inputs');
   fs.copyFileSync(asset, path.join(destination, 'assets', name));
