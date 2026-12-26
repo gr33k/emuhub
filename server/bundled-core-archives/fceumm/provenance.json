@@ -10,10 +10,16 @@
     "fceumm-thread-wasm.data": "8968a0acfbacb9efc8e8556036bda6f0d1ae174a3e497f51e61a8f94ad8069ee"
   },
   "bundledArchives": {
+    "fceumm-legacy-wasm.data": "f1054b094e7149fd6278485bc1b2e51ff75c5259048ddb1134171e53d651f239",
     "fceumm-wasm.data": "dc5081e922088c01b2232598f3fe9e69e6702930eb2e0095301b37ce25f68c60",
     "fceumm-thread-wasm.data": "792963b5d1b9b6a8c6eba7518de7f2bb0679052aede34caea4364747af6b6cbb"
   },
   "reportSha256": "a8404a2ec6651a95790c381ff5601029facdcbca956dc5f423bbf6d86e4b8c02",
   "compatibilityAdjustment": "Only build.json minimumEJSVersion changed from 4.3.0 to 4.2.3 after isolated standard and threaded gameplay qualification against the official 4.2.3 runtime.",
+  "legacy": {
+    "source": "https://cdn.emulatorjs.org/4.2.3/data/cores/fceumm-legacy-wasm.data",
+    "downloadedAt": "2026-12-26",
+    "changes": "None. Original WebGL1 archive with license.txt and SRM support."
+  },
   "license": "LICENSE.fceumm.txt"
 }

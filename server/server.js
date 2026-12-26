@@ -15,6 +15,7 @@
 
 const express = require('express');
 const path = require('path');
+const { repairCheatDispatch } = require('./emulatorjs-cheat-dispatch');
 const fs = require('fs');
 const { checkWebShaderConfig, markWebShaderUserChoice } = require('./web-shader-config-check');
 const { checkSystemConfig, isSourceOnlySystemConfig } = require('./system-config-check');
@@ -12114,6 +12115,8 @@ function getEmulatorJsRuntimeFileSignature() {
     const watchedPaths = [
       ...EMULATORJS_REQUIRED_RUNTIME_FILES.map((relativePath) => path.join(EMULATORJS_DIR, relativePath)),
       path.join(EMULATORJS_DIR, 'src', 'emulator.js'),
+      path.join(EMULATORJS_DIR, '3ds-runtime', 'src', 'frontend.js'),
+      path.join(EMULATORJS_DIR, '3ds-runtime', 'emulator.min.js'),
       path.join(EMULATORJS_DIR, 'src', 'GameManager.js'),
       path.join(EMULATORJS_DIR, 'src', 'shaders.js'),
       path.join(EMULATORJS_DIR, 'src', 'compression.js'),
@@ -12704,6 +12707,11 @@ function isValidCoreArchive(filePath) {
 
 const BUNDLED_CDN_CORE_ROOT = path.join(__dirname, 'bundled-core-archives');
 const BUNDLED_CDN_CORE_ARCHIVES = new Map([
+  ['fceumm-legacy-wasm.data', {
+    relativePath: path.join('fceumm', 'fceumm-legacy-wasm.data'),
+    sha256: 'f1054b094e7149fd6278485bc1b2e51ff75c5259048ddb1134171e53d651f239',
+    replaceOnly: '30f93724d27e1dabbd37904d77d11dbdfdd950443ec8efbb25b9aa88bbd7b16e',
+  }],
   // Red Alert's exception-enabled build must not seed the standard DOSBox Pure cache.
   ['dosbox_pure-red-alert-9747e4c2fec951bd-thread-legacy-wasm.data', {
     relativePath: path.join('dosbox_pure', 'dosbox_pure-red-alert-9747e4c2fec951bd-thread-legacy-wasm.data'),
@@ -12761,9 +12769,11 @@ function installBundledCdnArtifact(entry, destinationPath, { validateArchive = f
   }
   if (fs.existsSync(destinationPath)) {
     const destinationValid = !validateArchive || isValidCoreArchive(destinationPath);
-    if (destinationValid && computeFileHashes(destinationPath).sha256 === entry.sha256) {
+    const installedHash = destinationValid && computeFileHashes(destinationPath).sha256;
+    if (installedHash === entry.sha256) {
       return { available: true, copied: false, sha256: entry.sha256 };
     }
+    if (entry.replaceOnly && installedHash !== entry.replaceOnly) return { available: false, copied: false };
   }
   ensureDirectory(path.dirname(destinationPath));
   copyFileAtomic(sourcePath, destinationPath);
@@ -19902,7 +19912,7 @@ function repairEmulatorJsRuntime(log) {
   let content = fs.readFileSync(emulatorPath, 'utf8');
   let repaired = false;
   const originalContent = content;
-  content = patchLocalEmulatorUpdateCheck(content);
+  content = repairCheatDispatch(patchLocalEmulatorUpdateCheck(content), { minified: true });
   if (content !== originalContent) repaired = true;
 
   // 1. Strip old EmuHub patches (legacy marker)
@@ -20114,10 +20124,21 @@ function repairEmulatorJsRuntime(log) {
     serverLog('info', 'runtime-repair', 'Patched emulator.min.js to expose QuickNES in the built-in NES core switcher');
   }
 
+  // 3DS installs have a separate UI class and may be added after initial setup.
+  for (const file of ['src/frontend.js', 'emulator.min.js']) {
+    const target = path.join(EMULATORJS_DIR, '3ds-runtime', file);
+    if (!fs.existsSync(target)) continue;
+    const original = fs.readFileSync(target, 'utf8');
+    const fixed = repairCheatDispatch(original, { minified: file === 'emulator.min.js', threeDS: true });
+    if (fixed !== original) {
+      writeFileAtomic(target, fixed);
+      log('Repaired 3DS cheat selection: ' + file);
+    }
+  }
   let sourceRepaired = false;
   if (fs.existsSync(emulatorSourcePath)) {
     const sourceOriginal = fs.readFileSync(emulatorSourcePath, 'utf8');
-    let sourceContent = patchLocalEmulatorUpdateCheck(sourceOriginal);
+    let sourceContent = repairCheatDispatch(patchLocalEmulatorUpdateCheck(sourceOriginal));
     let sourceChanged = sourceContent !== sourceOriginal;
 
     const earlyCanvasSourcePatch = patchEmulatorJsEarlyCanvasSource(sourceContent);
