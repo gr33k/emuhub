@@ -12,7 +12,7 @@
   <a href="docs/public-wiki/Release-Status.md">Release notes</a>
 </p>
 
-**Beta status:** The source is public. The [release notes](docs/public-wiki/Release-Status.md) track availability of the Docker image.
+**[Beta 1](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.1)** · Linux AMD64 · `gr33k420/emuhub:v0.1.0-beta.1` · [Wiki](https://github.com/gr33k/emuhub/wiki) · [What we tested](docs/public-wiki/Release-Status.md)
 
 ## One server, two doors
 
