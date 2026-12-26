@@ -30,7 +30,8 @@ test('returns verified stable release metadata, checks every platform, and cache
   let requests = 0;
   const catalog = createClientReleaseCatalog({
     now: () => Date.parse('2026-10-25T12:00:00Z'),
-    fetchImpl: async (url) => {
+    fetchImpl: async url => {
+      if (url.endsWith('.atom')) return { status: 200 };
       requests += 1;
       const repository = new URL(url).pathname.split('/').slice(2, 4).join('/');
       return {
@@ -54,13 +55,14 @@ test('returns verified stable release metadata, checks every platform, and cache
   await catalog.load();
   assert.equal(requests, 7);
   await catalog.load({ force: true });
-  assert.equal(requests, 14);
+  assert.equal(requests, 7);
 });
 
 test('server builds cannot appear as desktop client previews or release links', async () => {
   const requested = [];
   const catalog = createClientReleaseCatalog({
-    fetchImpl: async (url) => {
+    fetchImpl: async url => {
+      if (url.endsWith('.atom')) return { status: 200 };
       requested.push(new URL(url).pathname);
       return { ok: false, status: 404 };
     },
@@ -89,6 +91,7 @@ test('previews and failures cannot replace a verified stable install', async () 
   const channels = ['Development', 'Alpha', 'Beta', 'Release candidate', 'Preview'];
   const catalog = createClientReleaseCatalog({
     fetchImpl: async url => {
+      if (url.endsWith('.atom')) return { status: 200 };
       const id = new URL(url).pathname.split('/')[3].slice(7);
       const index = CLIENTS.findIndex(c => c.id === id);
       if (id === 'ps5') return { ok: false, status: 429 };
@@ -107,4 +110,40 @@ test('previews and failures cannot replace a verified stable install', async () 
   assert.equal(clients[0].latestVersion, 'v1.3-nightly');
   assert.equal(clients.at(-1).status, 'check_failed');
   assert.equal(clients.filter(c => c.asset).length, 1);
+});
+
+test('private feeds use no API quota and refresh clicks coalesce', async () => {
+  let time = 1000;
+  let calls = 0;
+  const catalog = createClientReleaseCatalog({ now: () => time, fetchImpl: async url => {
+    calls++;
+    assert.match(url, /^https:\/\/github.com\/gr33k\/emuhub-[a-z0-9]+\/releases\.atom$/);
+    return { status: 404 };
+  } });
+  const first = await catalog.load();
+  assert(first.clients.every(c => c.status === 'unavailable' && c.sourceUrl));
+  await catalog.load({ force: true });
+  assert.equal(calls, 7);
+  time += 61000;
+  await catalog.load({ force: true });
+  assert.equal(calls, 14);
+});
+
+test('respect API quota reset without claiming public releases are absent', async () => {
+  let time = 1000;
+  let calls = 0;
+  const catalog = createClientReleaseCatalog({ now: () => time, fetchImpl: async url => {
+    if (url.endsWith('.atom')) return { status: 200 };
+    calls++;
+    if (time > 300000) return { ok: true, json: async () => [] };
+    return { status: 403, headers: new Headers({'x-ratelimit-remaining':'0','x-ratelimit-reset':'300'}) };
+  } });
+  const first = await catalog.load();
+  assert(first.clients.every(c => c.status === 'check_failed'));
+  const before = calls;
+  time += 70000;
+  await catalog.load({ force: true });
+  assert.equal(calls, before);
+  time = 301000;
+  assert((await catalog.load()).clients.every(c => c.status === 'unavailable'));
 });

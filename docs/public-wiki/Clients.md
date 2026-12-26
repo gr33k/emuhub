@@ -10,7 +10,7 @@ The [PS5 client](PS5-Client.md) is coming soon for jailbroken consoles. We’re 
 
 Windows desktop and iOS are the next planned ports of the PS5 experience. They're separate from the upcoming Windows Server edition, which hosts the library.
 
-In **Admin → Clients**, choose **Check releases** to refresh all seven platforms. The newest public build can be Development, Alpha, Beta, Release candidate, Preview or Release. A newer preview doesn't replace a stable installer. Use **Releases** to open a project's GitHub page. Private projects may show a 404 unless your GitHub account has access. The server checks public releases without your GitHub credentials.
+In **Admin → Clients**, choose **Check releases** to check all seven platforms. Clicks within a minute reuse the same results. If GitHub limits requests, allow time for its limit to reset before trying again. The newest public build can be Development, Alpha, Beta, Release candidate, Preview or Release. A newer preview doesn't replace a stable installer. Use **Releases** to open a project's GitHub page. Private projects may show a 404 unless your GitHub account has access. The server checks public releases without your GitHub credentials.
 
 | Device | Where things stand |
 | --- | --- |
