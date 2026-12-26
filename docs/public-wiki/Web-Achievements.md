@@ -1,8 +1,8 @@
 # Web achievement systems
 
-[Connect an account](Achievements-and-Cheats.md) · [Core directory](Cores.md) · [Release source](https://github.com/gr33k/emuhub/blob/v0.1.0-beta.1/server/retroachievements-support-matrix.js)
+[Connect an account](Achievements-and-Cheats.md) · [Core directory](Cores.md) · [Release source](https://github.com/gr33k/emuhub/blob/v0.1.0-beta.2/server/retroachievements-support-matrix.js)
 
-Beta 1 lists **44 systems** with a qualified Web achievement core. This is a compatibility list, not a live check of the files on your server. An installed game still needs a recognized version and an achievement set. The player may select an achievement variant instead of the normal core.
+Beta 2 lists **44 systems** with a qualified Web achievement core. This is a compatibility list, not a live check of the files on your server. An installed game still needs a recognized version and an achievement set. The player may select an achievement variant instead of the normal core.
 
 An **Achievement set loaded** message confirms recognition. An unlock requires completing the goal. If you see **Progress pending**, leave the game running while it retries and check the provider profile.
 

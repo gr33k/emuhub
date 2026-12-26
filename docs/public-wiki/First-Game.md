@@ -1,15 +1,15 @@
 # First game with Docker Compose
 
-This walkthrough uses the **Beta 1 LAN starter** on a trusted home network. You need Docker with Compose on a Linux AMD64 host, internet access for the first setup, and an NES or SNES game you’re authorized to use. No Docker Hub account or native app is required.
+This walkthrough uses the **Beta 2 LAN starter** on a trusted home network. You need Docker with Compose on a Linux AMD64 host, internet access for the first setup, and an NES or SNES game you’re authorized to use. No Docker Hub account or native app is required.
 
 Already running EmuHub? Use [Backups and upgrades](Backup-and-Upgrades.md) instead. For a proxy or other systems see [Installation](Installation.md).
 
 ## 1. Make an empty folder
 
-[Download the starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/compose.lan.yml) and save it as **compose.yml**. In the same folder make a plain-text file named **.env** with this single line:
+[Download the starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.yml) and save it as **compose.yml**. In the same folder make a plain-text file named **.env** with this single line:
 
 ```dotenv
-EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.1
+EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.2
 ```
 
 On Windows, show file extensions so neither filename ends in `.txt`. Don’t use `:latest`.

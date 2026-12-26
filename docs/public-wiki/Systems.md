@@ -1,12 +1,12 @@
 # Systems
 
-**Web** means the player has a browser route. It does not guarantee compatibility with every game. **Native only** means you can browse the library, but you need a separate client to play. Beta 1 does not include native installers.
+**Web** means the player has a browser route. It does not guarantee compatibility with every game. **Native only** means you can browse the library, but you need a separate client to play. Beta 2 does not include native installers.
 
 **78 profiles** · [Search by system or core on EmuHub.tv](https://emuhub.tv/systems/) · [Cores](Cores.md) · [Clients](Client-Core-Matrix.md) · [BIOS](BIOS-and-Firmware.md) · [Test history](Web-Qualification.md)
 
 Select a system for its extensions, folder, BIOS names and alternatives. These are the starting defaults, not overrides saved in your Admin settings.
 
-| System | Default core | Beta 1 | Public install check or limitation |
+| System | Default core | Beta 2 | Public install check or limitation |
 | --- | --- | --- | --- |
 | [3DO](System-3do.md) | [`opera`](Core-opera.md) | Web | — |
 | [Amiga](System-amiga.md) | [`puae`](Core-puae.md) | Web | — |
@@ -41,7 +41,7 @@ Select a system for its extensions, folder, BIOS names and alternatives. These a
 | [Neo Geo](System-neogeoaes.md) | [`fbneo`](Core-fbneo.md) | Web | — |
 | [Neo Geo CD](System-neocd.md) | [`neocd`](Core-neocd.md) | Web | — |
 | [Neo Geo Pocket / Color](System-ngp.md) | [`mednafen_ngp`](Core-mednafen_ngp.md) | Web | — |
-| [NES](System-nes.md) | [`nestopia`](Core-nestopia.md) | Web | Super Mario Bros. reached World 1-1 |
+| [NES](System-nes.md) | [`nestopia`](Core-nestopia.md) | Web | Super Mario Bros. reached the World 1-1 intro |
 | [Nintendo 3DS](System-3ds.md) | [`azahar`](Core-azahar.md) | Native only | No Web launch |
 | [Nintendo 64](System-n64.md) | [`mupen64plus_next`](Core-mupen64plus_next.md) | Web | — |
 | [Nintendo DS](System-nds.md) | [`melonds`](Core-melonds.md) | Web | — |
@@ -67,7 +67,7 @@ Select a system for its extensions, folder, BIOS names and alternatives. These a
 | [Sega 32X](System-sega32x.md) | [`picodrive`](Core-picodrive.md) | Web | — |
 | [Sega CD](System-segaCD.md) | [`picodrive`](Core-picodrive.md) | Web | — |
 | [Sega Dreamcast](System-dreamcast.md) | [`flycast`](Core-flycast.md) | Web beta | — |
-| [Sega Genesis / Mega Drive](System-segaMD.md) | [`genesis_plus_gx`](Core-genesis_plus_gx.md) | Web | Sonic the Hedgehog reached the title screen |
+| [Sega Genesis / Mega Drive](System-segaMD.md) | [`genesis_plus_gx`](Core-genesis_plus_gx.md) | Web | Sonic the Hedgehog showed the SEGA logo |
 | [Sega Master System](System-segaMS.md) | [`smsplus`](Core-smsplus.md) | Web | — |
 | [Sega Saturn](System-segaSaturn.md) | [`yabause`](Core-yabause.md) | Web | — |
 | [SG-1000](System-segaSG.md) | [`genesis_plus_gx`](Core-genesis_plus_gx.md) | Web | — |

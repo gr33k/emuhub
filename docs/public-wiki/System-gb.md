@@ -2,11 +2,11 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Web |
+| Beta 2 | Web |
 | --- | --- |
 | System ID | `gb` |
 | Default core | [`gambatte`](Core-gambatte.md) |
-| Playback | Tetris reached the copyright screen. [Public Beta 1 test](Release-Status.md). |
+| Playback | Tetris reached the copyright screen. [Public Beta 2 test](Release-Status.md). |
 | RetroAchievements | [`gambatte-ra-casual`](Core-gambatte-ra-casual.md) · [Web support](Web-Achievements.md) |
 | Cloud saves | Server mapping: `battery` / `.srm` |
 | Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
