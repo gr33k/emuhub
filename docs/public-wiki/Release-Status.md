@@ -5,12 +5,12 @@
 Use `gr33k420/emuhub:beta` for Linux AMD64. The name stays the same across beta updates. To pin this particular build instead, use the following line in `.env`:
 
 ```text
-EMUHUB_IMAGE=gr33k420/emuhub@sha256:a18817b8beda09b3847ed8210e8a4793e5e8d3265264d816c43ccdc00d72ea94
+EMUHUB_IMAGE=gr33k420/emuhub@sha256:fb57f8fb9471f7a8288393c84402f6819794dccb68cd3effe4adeb7c448a8ffb
 ```
 
 ## Desktop installer links
 
-**Admin → Clients → Check releases** looks up each of the seven client projects on GitHub. You can see preview versions without replacing a stable installer. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Compose templates still work. If you installed an earlier build, [download the current Linux helper](Backup-and-Upgrades.md) before switching to the `:beta` tag.
+**Admin → Clients → Check releases** looks up each of the seven client projects on GitHub. The check skips private feeds without spending your GitHub API quota. You can see preview versions without replacing a stable installer. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Compose templates still work. If you installed an earlier build, [download the current Linux helper](Backup-and-Upgrades.md) before switching to the `:beta` tag.
 
 We pulled `gr33k420/emuhub:beta` without signing in, checked the image digest, verified all 74 core files and tested the client catalog. The Linux helper recognized the current build without restarting either service. We repeated the four game launches and restart test on this build. The full upgrade test used the preceding wheel update.
 
@@ -30,7 +30,7 @@ Coming soon: the [PS5 client](PS5-Client.md) for jailbroken consoles. We’re te
 
 ## What we tested
 
-The first start takes longer while the runtime gets ready. In our fresh install the first request for the player loader took about 28 seconds. On the preceding build, the same file loaded in under 4 ms once ready. This measures the loader file, not how fast a game starts.
+The first start takes longer while the runtime gets ready. In our fresh install the first request for the player loader took about 23 seconds. On the preceding build, the same file loaded in under 4 ms once ready. This measures the loader file, not how fast a game starts.
 
 We pulled the image from Docker Hub without signing in and tested it on Linux AMD64 with fresh settings, data folders and a separate Compose project. Both ports were bound to localhost. We added read-only Game Boy and Genesis folders alongside NES and SNES.
 
