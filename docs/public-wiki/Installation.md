@@ -51,7 +51,7 @@ For each system, the path before the first colon is **your folder**. For example
 Create a plain text file named `.env` next to `compose.yml`. Put this one line in it:
 
 ```dotenv
-EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.2
+EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.3
 ```
 
 For the proxy stack, use the [proxy settings and startup steps](Reverse-Proxy.md) instead of the LAN steps below. For LAN, put a game in its folder, for example `roms/nes`. Missing relative mount directories are created at startup, so check your paths first.

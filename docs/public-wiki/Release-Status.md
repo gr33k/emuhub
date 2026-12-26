@@ -2,11 +2,17 @@
 
 [Install with Docker](Installation.md) · [Download on Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Source and core references](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)
 
-Use `gr33k420/emuhub:v0.1.0-beta.2` for Linux AMD64. To pin both services to the exact image we tested, put this in your `.env` instead:
+Use `gr33k420/emuhub:v0.1.0-beta.3` for Linux AMD64. To pin both services to the current image by digest, put this in your `.env` instead:
 
 ```text
-EMUHUB_IMAGE=gr33k420/emuhub@sha256:5cea5b0092bdfd14b5f0ae160ae5ee9367d3276d702ec28b4e714b95647f2476
+EMUHUB_IMAGE=gr33k420/emuhub@sha256:0fcef7f18f2df8e49d0667756e997d09306b7a8dbe4dbafef8bfffd8493fc6b9
 ```
+
+## Desktop installer links
+
+Docker build `v0.1.0-beta.3` keeps server releases out of **Admin → Clients**. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Windows installer list uses the Windows client project. The Compose templates and update helper haven’t changed.
+
+We checked the public image digest, all 74 core files and the client catalog. The game and upgrade tests below were run on `v0.1.0-beta.2`.
 
 ## Wheel fixes
 

@@ -9,7 +9,7 @@ Already running EmuHub? Use [Backups and upgrades](Backup-and-Upgrades.md) inste
 [Download the starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.yml) and save it as **compose.yml**. In the same folder make a plain-text file named **.env** with this single line:
 
 ```dotenv
-EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.2
+EMUHUB_IMAGE=gr33k420/emuhub:v0.1.0-beta.3
 ```
 
 On Windows, show file extensions so neither filename ends in `.txt`. Don’t use `:latest`.
