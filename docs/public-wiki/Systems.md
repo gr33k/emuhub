@@ -1,6 +1,6 @@
 # Systems
 
-**Web** means the player has a browser route. It does not guarantee compatibility with every game. **Native only** means you can browse the library, but you need a separate client to play. Beta does not include native installers.
+**Web** means the player has a browser route. It does not guarantee compatibility with every game. **Native only** means you can browse the library, but you need a separate client to play. The beta does not include native installers.
 
 **78 profiles** · [Search by system or core on EmuHub.tv](https://emuhub.tv/systems/) · [Cores](Cores.md) · [Clients](Client-Core-Matrix.md) · [BIOS](BIOS-and-Firmware.md) · [Test history](Web-Qualification.md)
 

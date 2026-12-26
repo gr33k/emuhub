@@ -79,6 +79,8 @@ prove rendered gameplay, cloud saves, or a browser performance target.
 
 [User instructions](Backup-and-Upgrades.md) · [Updater source](https://github.com/gr33k/emuhub/blob/main/scripts/release/emuhub.sh)
 
+The public Docker tag is `gr33k420/emuhub:beta`. Keep each versioned build and digest for recovery. Before updating the tag, verify the new build and append its digest to the updater list. Confirm the public tag and the list agree before updating the install guide.
+
 The last line in [compose-releases.txt](https://github.com/gr33k/emuhub/blob/main/scripts/release/compose-releases.txt) is the proposed update for all listed versions. Append a unique `vX.Y.Z` or `vX.Y.Z-beta.N` and its immutable `sha256:…` digest only after testing the public image, upgrades from supported releases and recovery. Keep earlier supported lines intact. Never add private, nightly or untested builds. If a migration requires an intermediate step, don't advertise a direct update.
 
 Run `sh scripts/release/test-emuhub.sh` for offline checks. Rehearse backup, restore, upgrade and a second no-op update on a disposable Linux stack. Test a failed backup before publishing. Compare the downloadable script with the reviewed source and check that the published release list returns the intended target.

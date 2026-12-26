@@ -89,7 +89,7 @@ Restoring replaces progress since the backup. Keep the newer files aside until y
 
 Keep the image revision, Compose file and persistent data together in your recovery plan. Back up `/config` and `/data`; retain your separate ROM and firmware backups according to your own storage policy. For Nginx Proxy Manager, back up the private `.env`, `proxy/data` and `proxy/letsencrypt` while the proxy is stopped. Protect certificate keys and credentials. Updating EmuHub does not require replacing the proxy.
 
-For stable releases use the published `gr33k420/emuhub` digest in the [release notes](Release-Status.md). Do not point a working installation at a private test or nightly build.
+To pin a specific build, use the published `gr33k420/emuhub` digest in the [release notes](Release-Status.md). Do not point a working installation at a private test or nightly build.
 
 1. Record the running image tag/digest and current configuration.
 2. Finish active games and stop scans, scraping and other writers.

@@ -75,9 +75,9 @@
       <section class="panel" aria-labelledby="settings-title">
         <div class="panel-head"><h2 id="settings-title"><span class="index">01</span>Your setup</h2></div>
         <div class="panel-body">
-          <label for="image">Reviewed EmuHub image tag or digest</label>
-          <input id="image" type="text" autocomplete="off" placeholder="gr33k420/emuhub:VERSION">
-          <p class="hint">Use a published Docker Hub version or digest. VERSION is a placeholder, not a release.</p>
+          <label for="image">Docker image</label>
+          <input id="image" type="text" autocomplete="off" value="gr33k420/emuhub:beta">
+          <p class="hint">Keep this image for EmuHub v1 Beta, or enter a specific image digest.</p>
 
           <label>How will people connect?</label>
           <div class="modes" role="radiogroup" aria-label="Network mode">
@@ -111,7 +111,7 @@
       </section>
 
       <section class="output" aria-live="polite">
-        <div id="status" class="status">Load the system list, enter your image, then generate your setup.</div>
+        <div id="status" class="status">Choose your systems, then generate your setup.</div>
         <div class="panel"><div class="panel-head"><h2><span class="index">02</span>Compose</h2><button class="copy" data-copy="compose" type="button">Copy</button></div><div class="panel-body"><pre id="compose">Waiting for setup choices.</pre></div></div>
         <div class="panel"><div class="panel-head"><h2><span class="index">03</span>Private .env</h2><button class="copy" data-copy="env" type="button">Copy</button></div><div class="panel-body"><pre id="env">Waiting for setup choices.</pre><p class="hint">Keep this file out of Git. In proxy mode it contains your initial proxy administrator password.</p></div></div>
         <div class="panel"><div class="panel-head"><h2><span class="index">04</span>First boot</h2></div><div class="panel-body"><ol id="steps" class="notes"><li>Generate a plan to see steps for your host.</li></ol><ul id="warnings" class="notes"></ul></div></div>

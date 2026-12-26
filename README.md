@@ -13,11 +13,13 @@
   <a href="docs/public-wiki/Release-Status.md">Release notes</a>
 </p>
 
-**[Beta](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)** · Linux AMD64 · `gr33k420/emuhub:beta` · [Wiki](https://github.com/gr33k/emuhub/wiki) · [What we tested](docs/public-wiki/Release-Status.md)
+**[EmuHub v1 Beta](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)** · Linux AMD64 · `gr33k420/emuhub:beta` · [Wiki](https://github.com/gr33k/emuhub/wiki) · [What we tested](docs/public-wiki/Release-Status.md)
+
+**Windows Server support is coming soon.** For now, the tested setup is Docker on Linux AMD64.
 
 ## Coming to the couch
 
-The [PlayStation 5 client](docs/public-wiki/PS5-Client.md) is in private testing as we work toward its first beta. We've browsed the wheel and launched games on a real PS5, including *1941: Counter Attack* and *Borderlands 2*. There's no public PS5 download yet.
+Coming soon: the [PS5 client](docs/public-wiki/PS5-Client.md) for jailbroken consoles. We’re testing it privately on firmware **4.03**. We've browsed the wheel and launched games on a real PS5, including *1941: Counter Attack* and *Borderlands 2*. There's no public PS5 download yet.
 
 [Follow native client development](docs/public-wiki/Clients.md) for Windows, Android, Fire TV, iPhone, iPad and LG webOS. The Web Player and Admin are available now.
 

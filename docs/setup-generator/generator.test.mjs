@@ -25,6 +25,16 @@ const catalog = { systems: [
 ] };
 const base = { image: 'registry.example/emuhub@sha256:abc123', lanHost: '192.168.1.50', systemIds: ['nes'], frontendPort: 8080, managementPort: 3000 };
 
+test('the public beta image is prefilled and used by both services', () => {
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const image = html.match(/<input id="image"[^>]*value="([^"]+)"/)?.[1];
+  assert.equal(image, 'gr33k420/emuhub:beta');
+  const plan = makePlan({ ...base, image, mode: 'lan-http' }, catalog);
+  assert.equal(plan.env, 'EMUHUB_IMAGE=gr33k420/emuhub:beta\n');
+  assert.equal(plan.compose.match(/image: \$\{EMUHUB_IMAGE:/g)?.length, 2);
+  assert.doesNotMatch(plan.warnings.join(' '), /not yet a verified public/i);
+});
+
 test('LAN output mounts only selected ROM folders and needs no proxy', () => {
   const plan = makePlan({ ...base, mode: 'lan-http' }, catalog);
   assert.match(plan.compose, /\.\/roms\/nes:\/roms\/nes:ro/);

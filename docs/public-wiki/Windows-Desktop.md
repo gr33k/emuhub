@@ -1,6 +1,6 @@
 # Windows desktop development
 
-For Beta on a Windows PC, open the [Web Player](Frontend.md) in your browser. No Windows installer is included. The separate desktop app is in development. The notes below describe its providers, not the browser.
+For EmuHub v1 Beta on a Windows PC, open the [Web Player](Frontend.md) in your browser. No Windows installer is included. The separate desktop app is in development. The notes below describe its providers, not the browser.
 
 | Provider | Systems | Qualification boundary |
 | --- | --- | --- |
