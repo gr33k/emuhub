@@ -21,7 +21,7 @@
 
 Coming soon: the [PS5 client](docs/public-wiki/PS5-Client.md) for jailbroken consoles. We’re testing it privately on firmware **4.03**. We've browsed the wheel and launched games on a real PS5, including *1941: Counter Attack* and *Borderlands 2*. There's no public PS5 download yet.
 
-[Follow native client development](docs/public-wiki/Clients.md) for Windows, Android, Fire TV, iPhone, iPad and LG webOS. The Web Player and Admin are available now.
+[Follow native client development](docs/public-wiki/Clients.md). Windows desktop and iOS are the next planned ports. Android is on the roadmap, with native app testing planned for Fire TV and LG webOS. A Mac app is under consideration.
 
 ## One server, two doors
 

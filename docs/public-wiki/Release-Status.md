@@ -10,7 +10,7 @@ EMUHUB_IMAGE=gr33k420/emuhub@sha256:0fcef7f18f2df8e49d0667756e997d09306b7a8dbe4d
 
 ## Desktop installer links
 
-The current build keeps server releases out of **Admin → Clients**. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Windows installer list uses the Windows client project. The Compose templates still work. If you installed an earlier build, [download the current Linux helper](Backup-and-Upgrades.md) before switching to the `:beta` tag.
+**Admin → Clients → Check releases** looks up each of the seven client projects on GitHub. You can see preview versions without replacing a stable installer. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Compose templates still work. If you installed an earlier build, [download the current Linux helper](Backup-and-Upgrades.md) before switching to the `:beta` tag.
 
 We pulled `gr33k420/emuhub:beta` without signing in, checked the image digest, verified all 74 core files and tested the client catalog. The Linux helper recognized the current build without restarting either service. We repeated the four game launches and restart test on this build. The full upgrade test used the preceding wheel update.
 

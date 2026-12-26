@@ -8,7 +8,10 @@ interface ClientRelease {
   name: string;
   install: string;
   sourceUrl: string | null;
-  status: 'available' | 'missing_asset' | 'unavailable' | 'unconfigured';
+  status: 'available' | 'missing_asset' | 'unavailable' | 'unconfigured' | 'check_failed';
+  latestVersion?: string;
+  latestPrerelease?: boolean;
+  latestChannel?: string;
   version?: string;
   publishedAt?: string;
   releaseUrl?: string;
@@ -39,10 +42,11 @@ const installLabels: Record<string, string> = {
 };
 
 function releaseStatus(client: ClientRelease) {
-  if (client.status === 'available') return 'Verified release';
-  if (client.status === 'missing_asset') return 'No matching verified installer';
-  if (client.status === 'unconfigured') return 'Release source not configured';
-  return 'No public release available';
+  if (client.status === 'check_failed') return 'Check failed. Try again.';
+  if (client.latestPrerelease) return client.latestChannel + ' · ' + client.latestVersion;
+  if (client.status === 'available') return 'Release · Download ready';
+  if (client.status === 'missing_asset') return 'Release · Installer pending';
+  return 'No public release';
 }
 
 export default function AdminClients() {
@@ -102,9 +106,9 @@ export default function AdminClients() {
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
                   {ready && client.asset && (
-                    <Button asChild size="sm" className="h-8 bg-cyan-600 text-white hover:bg-cyan-500"><a href={client.asset.url} target="_blank" rel="noopener noreferrer"><Download className="mr-1.5 h-3.5 w-3.5" />Download latest</a></Button>
+                    <Button asChild size="sm" className="h-8 bg-cyan-600 text-white hover:bg-cyan-500"><a href={client.asset.url} target="_blank" rel="noopener noreferrer"><Download className="mr-1.5 h-3.5 w-3.5" />Download stable</a></Button>
                   )}
-                  {client.sourceUrl && <a className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" href={client.sourceUrl} target="_blank" rel="noopener noreferrer">View on GitHub <ExternalLink className="h-3 w-3" /></a>}
+                  {client.sourceUrl && <a className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" href={client.sourceUrl} target="_blank" rel="noopener noreferrer">Releases <ExternalLink className="h-3 w-3" /></a>}
                 </div>
               </article>
             );
@@ -114,7 +118,7 @@ export default function AdminClients() {
 
       <div className="flex items-start gap-2 rounded-md border border-border bg-muted/10 px-4 py-3 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
-        <p>Downloads appear only when a stable GitHub release includes a matching package and SHA-256 digest. An in-app update is offered only after that platform's installer and rollback flow have been tested.</p>
+        <p>Private repositories require GitHub access. Preview builds open on GitHub. Downloads here require a stable release with a matching installer and SHA-256 digest.</p>
       </div>
     </div>
   );

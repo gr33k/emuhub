@@ -3,12 +3,11 @@ const RETRY_CACHE_MS = 60 * 1000;
 
 const CLIENTS = Object.freeze([
   { id: 'windows', name: 'Windows Desktop', repository: 'gr33k/emuhub-windows', asset: /^emuhub[-_. ](?:desktop|windows).*\.(?:exe|msi)$/i, install: 'installer' },
-  // The server releases contain Compose files, not a Mac installer.
-  { id: 'macos', name: 'Mac Desktop', repository: null, asset: /^emuhub[-_. ](?:desktop|macos|mac).*\.(?:dmg|pkg)$/i, install: 'installer' },
+  { id: 'macos', name: 'Mac Desktop', repository: 'gr33k/emuhub-macos', asset: /^emuhub[-_. ](?:desktop|macos|mac).*\.(?:dmg|pkg)$/i, install: 'installer' },
   { id: 'ios', name: 'iPhone and iPad', repository: 'gr33k/emuhub-ios', asset: /^emuhub[-_. ](?:ios|iphone|ipad).*\.ipa$/i, install: 'sideload' },
-  { id: 'android', name: 'Android', repository: null, asset: /^emuhub[-_. ]android.*\.apk$/i, install: 'package' },
+  { id: 'android', name: 'Android', repository: 'gr33k/emuhub-android', asset: /^emuhub[-_. ]android.*\.apk$/i, install: 'package' },
   { id: 'firetv', name: 'Fire TV', repository: 'gr33k/emuhub-firetv', asset: /^emuhub[-_. ](?:firetv|fire-tv).*\.apk$/i, install: 'package' },
-  { id: 'webos', name: 'LG webOS', repository: 'gr33k/emuhub-webos', asset: /^emuhub[-_. ]webos.*\.ipk$/i, install: 'package' },
+  { id: 'webos', name: 'LG webOS', repository: 'gr33k/emuhub-webos', asset: /^(?:emuhub[-_. ]webos|com\.thec0de\.emuhub\.webos_).*\.ipk$/i, install: 'package' },
   { id: 'ps5', name: 'PS5', repository: 'gr33k/emuhub-ps5', asset: /^emuhub[-_. ]ps5.*\.pkg$/i, install: 'manual' },
 ]);
 
@@ -21,10 +20,21 @@ function verifiedAsset(asset, client) {
     const prefix = `/${client.repository}/releases/download/`;
     if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || url.port || url.search || url.hash || !url.pathname.startsWith(prefix)) return null;
     if (decodeURIComponent(url.pathname.split('/').at(-1)) !== asset.name) return null;
+    if (!decodeURIComponent(url.pathname.split('/').at(-2))) return null;
     return { name: asset.name, url: url.toString(), size: asset.size, sha256: digest[1].toLowerCase() };
   } catch {
     return null;
   }
+}
+
+function releaseChannel(entry) {
+  const tag = String(entry.tag_name);
+  const label = tag + ' ' + (entry.name || '');
+  if (/(?:^|[^a-z])(?:dev(?:elopment)?|nightly|snapshot|canary)(?![a-z])/i.test(label)) return 'Development';
+  if (/(?:^|[^a-z])alpha(?![a-z])/i.test(label)) return 'Alpha';
+  if (/(?:^|[^a-z])beta(?![a-z])/i.test(label)) return 'Beta';
+  if (/(?:^|[^a-z])(?:rc|release[ -]candidate)(?![a-z])/i.test(label)) return 'Release candidate';
+  return entry.prerelease ? 'Preview' : 'Release';
 }
 
 function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
@@ -40,11 +50,11 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
       const repositories = [...new Set(CLIENTS.map((client) => client.repository).filter(Boolean))];
       await Promise.all(repositories.map(async (repository) => {
         try {
-          const response = await fetchImpl(`https://api.github.com/repos/${repository}/releases/latest`, {
+          const response = await fetchImpl(`https://api.github.com/repos/${repository}/releases?per_page=100`, {
             headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'EmuHub-client-release-catalog' },
             signal: AbortSignal.timeout(4000),
           });
-          repositoryResults.set(repository, response.ok ? await response.json() : null);
+          repositoryResults.set(repository, response.ok ? await response.json() : response.status === 404 ? [] : null);
         } catch {
           repositoryResults.set(repository, null);
         }
@@ -54,14 +64,29 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
         const sourceUrl = client.repository ? `https://github.com/${client.repository}/releases` : null;
         const base = { id: client.id, name: client.name, install: client.install, sourceUrl };
         if (!client.repository) return { ...base, status: 'unconfigured' };
-        const release = repositoryResults.get(client.repository);
-        if (!release || release.draft || release.prerelease || !Array.isArray(release.assets)) {
-          return { ...base, status: 'unavailable' };
-        }
-        const asset = release.assets.map((entry) => verifiedAsset(entry, client)).find(Boolean);
-        if (!asset) return { ...base, status: 'missing_asset', version: String(release.tag_name || '').slice(0, 80) };
-        return {
+        const results = repositoryResults.get(client.repository);
+        if (!Array.isArray(results)) return { ...base, status: 'check_failed' };
+        const releases = results.filter(entry => entry && !entry.draft && entry.tag_name &&
+          Number.isFinite(Date.parse(entry.published_at)) && Array.isArray(entry.assets))
+          .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+        const latest = releases[0];
+        if (!latest) return { ...base, status: 'unavailable' };
+        const latestChannel = releaseChannel(latest);
+        const metadata = {
           ...base,
+          latestChannel,
+          latestVersion: String(latest.tag_name).slice(0, 80),
+          latestReleaseUrl: `https://github.com/${client.repository}/releases/tag/${encodeURIComponent(latest.tag_name)}`,
+          latestPrerelease: latestChannel !== 'Release',
+        };
+        // Preview builds are discoverable, but never take the place of a verified stable installer.
+        const release = releases.find(entry => releaseChannel(entry) === 'Release');
+        if (!release) return { ...metadata, status: 'unavailable' };
+        const asset = release.assets.map(entry => verifiedAsset(entry, client)).find(item =>
+          item && decodeURIComponent(new URL(item.url).pathname.split('/').at(-2)) === release.tag_name);
+        if (!asset) return { ...metadata, status: 'missing_asset', version: String(release.tag_name).slice(0, 80) };
+        return {
+          ...metadata,
           status: 'available',
           version: String(release.tag_name || '').slice(0, 80),
           publishedAt: String(release.published_at || '').slice(0, 64),
@@ -70,7 +95,7 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
         };
       });
       cached = { schemaVersion: 1, checkedAt: new Date(now()).toISOString(), clients };
-      expiresAt = now() + (clients.some((client) => client.status === 'unavailable') ? RETRY_CACHE_MS : RELEASE_CACHE_MS);
+      expiresAt = now() + (clients.some((client) => client.status === 'check_failed') ? RETRY_CACHE_MS : RELEASE_CACHE_MS);
       return cached;
     })().finally(() => { pending = null; });
     return pending;
