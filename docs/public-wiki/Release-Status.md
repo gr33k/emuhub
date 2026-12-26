@@ -1,8 +1,8 @@
-# Beta 2 · Web Player and Admin
+# EmuHub Beta · Web Player and Admin
 
 [Install with Docker](Installation.md) · [Download on Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Source and core references](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)
 
-Use `gr33k420/emuhub:v0.1.0-beta.3` for Linux AMD64. To pin both services to the current image by digest, put this in your `.env` instead:
+Use `gr33k420/emuhub:beta` for Linux AMD64. The name stays the same across beta updates. To pin this particular build instead, use the following line in `.env`:
 
 ```text
 EMUHUB_IMAGE=gr33k420/emuhub@sha256:0fcef7f18f2df8e49d0667756e997d09306b7a8dbe4dbafef8bfffd8493fc6b9
@@ -10,9 +10,9 @@ EMUHUB_IMAGE=gr33k420/emuhub@sha256:0fcef7f18f2df8e49d0667756e997d09306b7a8dbe4d
 
 ## Desktop installer links
 
-Docker build `v0.1.0-beta.3` keeps server releases out of **Admin → Clients**. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Windows installer list uses the Windows client project. The Compose templates and update helper haven’t changed.
+The current build keeps server releases out of **Admin → Clients**. There’s no macOS installer published. On a Mac, open the Web Player in your browser. The Windows installer list uses the Windows client project. The Compose templates and update helper haven’t changed.
 
-We checked the public image digest, all 74 core files and the client catalog. The game and upgrade tests below were run on `v0.1.0-beta.2`.
+We pulled `gr33k420/emuhub:beta` without signing in, checked the image digest, verified all 74 core files and tested the client catalog. The Linux helper recognized the current build without restarting either service. The game and upgrade tests below used the preceding wheel update.
 
 ## Wheel fixes
 
@@ -20,7 +20,7 @@ Switch 2 packages now respect hidden entries and appear only once. Switch 2 and 
 
 Standard, Steel and Carbon logos are kept separate. If a silver badge is still on your wheel, open **Admin → Media Scraper**, select **Wheel Logo** only, choose **Standard Wheel** and scan **Games Missing Selected Media**. The scan keeps your existing files. It can only fetch a standard logo if the provider has one.
 
-Already running Beta 1? Finish any games or scans, then run `sh emuhub.sh update` in your Compose folder. [Backup and update instructions](Backup-and-Upgrades.md).
+Already using EmuHub? Finish any games or scans, then run `sh emuhub.sh update` in your Compose folder. [Backup and update instructions](Backup-and-Upgrades.md).
 
 ## Coming next
 
@@ -38,11 +38,11 @@ We pulled the image from Docker Hub without signing in and tested it on Linux AM
 | SNES and Genesis | Super Mario World reached its title screen. Sonic the Hedgehog showed the SEGA logo. |
 | Restart | The library persisted. Each game had one recorded Web start. |
 
-In a separate test library, five Switch 2 games appeared without hidden or duplicate entries. Adding a second Vita game changed the count from one to two without restarting. All 74 bundled core files matched the Beta 1 checksums.
+In a separate test library, five Switch 2 games appeared without hidden or duplicate entries. Adding a second Vita game changed the count from one to two without restarting. All 74 bundled core files matched the original checksums.
 
-## Upgrading from Beta 1
+## Upgrade test
 
-We started a separate Linux Compose installation with the original Beta 1 download and four games. The original `sh emuhub.sh update` helper found the wheel fixes, verified the backup and switched both services to the new image. We extracted three files from the backup and compared them with the originals. All three matched.
+We started a separate Linux Compose installation with the first public download and four games. The original `sh emuhub.sh update` helper found the wheel fixes, verified the backup and switched both services to the new image. We extracted three files from the backup and compared them with the originals. All three matched.
 
 All four games were still listed. Super Mario Bros. reached the World 1-1 intro after sign-in. A second check reported the current version without restarting either service. [How to update](Backup-and-Upgrades.md)
 

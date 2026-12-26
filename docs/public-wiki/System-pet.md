@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Web |
+| Beta | Web |
 | --- | --- |
 | System ID | `pet` |
 | Default core | [`vice_xpet`](Core-vice_xpet.md) |
@@ -12,7 +12,7 @@
 | Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
 | Maximum players | Not verified for this build. |
 
-Earlier result: prompt only / input unqualified. [Historical tests](Web-Qualification.md) are separate from the public Beta 1 install.
+Earlier result: prompt only / input unqualified. [Historical tests](Web-Qualification.md) are separate from the first public install.
 
 ## Files and setup
 

@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 1 | Native only |
+| Beta | Native only |
 | --- | --- |
 | System ID | `xbox` |
 | Default core | [`xemu`](Core-xemu.md) |

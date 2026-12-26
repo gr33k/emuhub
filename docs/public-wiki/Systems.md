@@ -1,12 +1,12 @@
 # Systems
 
-**Web** means the player has a browser route. It does not guarantee compatibility with every game. **Native only** means you can browse the library, but you need a separate client to play. Beta 2 does not include native installers.
+**Web** means the player has a browser route. It does not guarantee compatibility with every game. **Native only** means you can browse the library, but you need a separate client to play. Beta does not include native installers.
 
 **78 profiles** · [Search by system or core on EmuHub.tv](https://emuhub.tv/systems/) · [Cores](Cores.md) · [Clients](Client-Core-Matrix.md) · [BIOS](BIOS-and-Firmware.md) · [Test history](Web-Qualification.md)
 
 Select a system for its extensions, folder, BIOS names and alternatives. These are the starting defaults, not overrides saved in your Admin settings.
 
-| System | Default core | Beta 2 | Public install check or limitation |
+| System | Default core | Beta | Public install check or limitation |
 | --- | --- | --- | --- |
 | [3DO](System-3do.md) | [`opera`](Core-opera.md) | Web | — |
 | [Amiga](System-amiga.md) | [`puae`](Core-puae.md) | Web | — |

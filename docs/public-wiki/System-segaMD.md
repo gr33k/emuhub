@@ -2,11 +2,11 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 2 | Web |
+| Beta | Web |
 | --- | --- |
 | System ID | `segaMD` |
 | Default core | [`genesis_plus_gx`](Core-genesis_plus_gx.md) |
-| Playback | Sonic the Hedgehog showed the SEGA logo. [Public Beta 2 test](Release-Status.md). |
+| Playback | Sonic the Hedgehog showed the SEGA logo. [Public Beta test](Release-Status.md). |
 | RetroAchievements | [`genesis-plus-gx-ra-casual`](Core-genesis-plus-gx-ra-casual.md) · [Web support](Web-Achievements.md) |
 | Cloud saves | Server mapping: `battery` / `.srm` |
 | Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |

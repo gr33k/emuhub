@@ -38,7 +38,7 @@ case "$1" in
     esac ;;
   inspect)
     case "$3" in
-      *State.Running*) echo "true old $repo:v1.0.0" ;;
+      *State.Running*) echo "true old $repo:${installed_tag-v1.0.0}" ;;
       *config-hash*) echo hash ;;
       *config_files*) echo "$PWD/compose.yml" ;;
       *Mounts*) printf '/config bind true %s/config\n/data bind true %s/data\n' "$PWD" "$PWD"
@@ -99,4 +99,22 @@ cmp expected .env
 test -f switched
 grep -q 'up -d --no-deps --no-build --pull never frontend management' calls
 test "$(find backups -name VERIFIED | wc -l)" -eq 2
-echo 'PASS: cancel, mounts, pull, malformed list, current, verify failure, start failure, update'
+export installed_tag=beta
+printf 'EMUHUB_IMAGE=%s:beta\r\nKEEP=1\r\n' "$repo" >original
+head -1 good >releases
+run_case beta_current
+unchanged
+tail -1 good >releases
+must_fail beta_unknown_digest
+unchanged
+cp good releases
+run_case beta_update
+cmp expected .env
+test -f switched
+grep -Fxq "pull $repo@$next" calls
+export installed_tag=latest
+printf 'EMUHUB_IMAGE=%s:latest\n' "$repo" >original
+must_fail unapproved_tag
+unchanged
+rm -f log
+echo 'PASS: cancel, mounts, pull, malformed list, current, verify failure, start failure, update, beta current/unknown/update, unapproved tag'

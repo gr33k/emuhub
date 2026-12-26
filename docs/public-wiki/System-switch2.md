@@ -2,7 +2,7 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta 2 | Native only |
+| Beta | Native only |
 | --- | --- |
 | System ID | `switch2` |
 | Default core | [`eglantineps5`](Core-eglantineps5.md) |
