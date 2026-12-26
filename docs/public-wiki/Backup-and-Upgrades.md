@@ -1,4 +1,63 @@
-# Backups and upgrades
+# Back up or update EmuHub
+
+Using the standard Docker Compose setup on Linux? Download [emuhub.sh](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.1/emuhub.sh) once. Put it next to `compose.yml` and `.env`. Open a terminal in that folder. **No Python installation needed.**
+
+## Update
+
+Finish your games, transfers and scans. Run:
+
+```sh
+sh emuhub.sh update
+```
+
+If you’re current, nothing restarts. Otherwise you’ll see the available version and a confirmation prompt. Press **Enter** to cancel or type **y** to continue.
+
+The helper downloads the official image first. Then it pauses just Web Player and Admin, makes a backup, checks the saved files and starts both services on the new version. It checks that both respond. Open a familiar game and check your saves.
+
+## Back up without updating
+
+```sh
+sh emuhub.sh backup
+```
+
+The services pause while the backup runs. Allow room for a full copy of `config` and `data`. Large artwork collections take longer. Copy the dated folder under `backups/` to a secure second drive. **Keep it private:** it contains account data, settings and your `.env` file. Only use a backup marked `VERIFIED`.
+
+Want to check for updates without making changes? Run `sh emuhub.sh check`.
+
+<details>
+<summary>What’s included? Will it work on my setup?</summary>
+
+The helper uses a local Linux Docker engine, current Docker Compose v2 or newer, a standard shell and curl. It expects the EmuHub starter with local `config/` and `data/` folders, a single `compose.yml`, an unquoted `EMUHUB_IMAGE=` line in `.env` and both services running. It reads the [release list](https://github.com/gr33k/emuhub/blob/main/scripts/release/compose-releases.txt) from GitHub. It does not download or execute a new script.
+
+The backup folder holds `backup.tar` (config and data), `compose.yml`, `.env`, `previous-image.txt` and a verification marker. Keep your own copies of games, external firmware and proxy data. The helper does not update your reverse proxy. Don’t run other tools that write to your library during maintenance.
+
+For Docker Desktop, remote engines, custom mounts, extra Compose files or a setup the helper doesn’t recognize, follow the manual steps below.
+
+</details>
+
+<details>
+<summary>What if an update fails?</summary>
+
+A failed image download leaves your running services alone. If the backup fails, the helper tries to restart the original containers. Never restore a partial archive. If the computer loses power, check `docker compose ps -a` and the backup folder before retrying. Remove the empty `.emuhub-maintenance` lock directory only after confirming the helper is no longer running.
+
+If a new version fails after the switch, don’t point older software at upgraded data. Follow the recovery steps below. If you’re unsure, [ask for help](https://github.com/gr33k/emuhub/issues) without attaching private files.
+
+</details>
+
+<details>
+<summary>Restore a verified helper backup</summary>
+
+Restoring replaces progress since the backup. Keep the newer files aside until you’re sure.
+
+1. Stop both services with `docker compose stop frontend management`. Move `config`, `data`, `.env` and `compose.yml` to a separate private folder. Don’t delete them.
+2. In the original install folder, extract your own verified `backup.tar` to restore `config/` and `data/` with their original permissions. Copy the matching `.env` and `compose.yml` back from the same backup folder.
+3. Set `EMUHUB_IMAGE` in that restored `.env` to the exact reference in `previous-image.txt`. Unset any shell override. Run `docker compose up -d --no-deps frontend management`.
+4. Open both services, sign in, and check your library, games and saves.
+
+</details>
+
+<details>
+<summary>Manual backups and updates for other setups</summary>
 
 Keep the image revision, Compose file and persistent data together in your recovery plan. Back up `/config` and `/data`; retain your separate ROM and firmware backups according to your own storage policy. For Nginx Proxy Manager, back up the private `.env`, `proxy/data` and `proxy/letsencrypt` while the proxy is stopped. Protect certificate keys and credentials. Updating EmuHub does not require replacing the proxy.
 
@@ -28,3 +87,5 @@ Changes made inside a running container disappear when Docker recreates it. Keep
 Release maintainers can exercise the same install, upgrade, and rollback
 flow on an independent host without touching an existing installation.
 See [Verify the image on another host](Developer-Guide.md#verify-the-image-on-another-host).
+
+</details>
