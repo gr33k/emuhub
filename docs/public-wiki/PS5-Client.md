@@ -1,9 +1,17 @@
-# PS5 client status
+# EmuHub on PlayStation 5
 
-EmuHub has a **private experimental PS5 native client**. Installed development builds have displayed the EmuHub wheel and reached game-specific play, but this is not a public installer or a blanket compatibility claim. The PS5 client is not required to run the browser, Windows, or iOS clients.
+**In private testing, working toward the first PS5 beta.** There's no public installer or release date yet. You can use the [Web Player](Frontend.md) today without a PS5.
 
-The PS5 work includes LAN server discovery, a candidate household profile picker, native game providers, and PS5-specific media and controls. Each of these has its own test gate. In particular, a compiled pairing screen or a working server endpoint does **not** prove that a physical PS5 can securely pair, launch with that session, keep saves, and return cleanly from a game. Those end-to-end checks remain open.
+## What works on hardware?
 
-PS5 game streaming is intended to remain **LAN-only** until separately qualified. Do not expose a PS5 media route to WAN to make pairing or launch appear to work. The public release does not include PS5 setup or pairing. For another browser, [sign in directly](Pair-a-Device.md).
+We've signed in on a PS5, picked a game from the wheel, played it and returned to the library. Test runs include *1941: Counter Attack* on SuperGrafx, *Arcade Archives Donkey Kong* on Switch and *Borderlands 2* on PS3. Those are individual game tests, not a promise that every title on those systems works.
 
-Check the [client overview](Clients.md), [client/core matrix](Client-Core-Matrix.md), and [release status](Release-Status.md) before assuming a system or feature is available on PS5.
+## Do I need another server?
+
+No. The PS5 app connects to your EmuHub server over your home network. Keep Admin and console access on your LAN. You don't need to forward any ports to prepare for the beta.
+
+## Where will I find the beta?
+
+Check this page and the [native client list](Clients.md) for availability. The public emulator projects linked there are individual components, not the EmuHub installer. The [Web Player and Admin release](Release-Status.md) has its own version number and update schedule.
+
+[Other clients](Clients.md) · [System and core matrix](Client-Core-Matrix.md) · [Back to the guide](Home.md)

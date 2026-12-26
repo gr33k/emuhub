@@ -24,7 +24,11 @@ EmuHub turns a folder of games on your server into a library you can play in a b
 
 [Browse 78 systems](Systems.md) for file extensions, BIOS names and default cores. [Look up a core](Cores.md) to see which systems use it. The 139 IDs include alternatives, native providers and achievement variants. They aren't 139 separate downloads.
 
-Some systems can appear on the wheel but require a [native client](Clients.md). Beta 1 ships the Web Player and Admin, not native installers.
+If a game says **Native**, you can browse it here but need a compatible app to play it.
+
+## Upcoming native clients
+
+The [PS5 client](PS5-Client.md) is in private testing ahead of its first beta. See [all native clients](Clients.md) for Windows, phones, tablets and TVs. Beta 1 includes the Web Player and Admin. Native apps will be released separately.
 
 | Library | Playing | Help |
 | --- | --- | --- |

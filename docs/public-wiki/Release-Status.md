@@ -8,6 +8,10 @@ Use `gr33k420/emuhub:v0.1.0-beta.1` for Linux AMD64. To pin both services to the
 EMUHUB_IMAGE=gr33k420/emuhub@sha256:91bcd6a9da09aa4e945c2fb9071da263da192b560a5c1ef72bceb54143e087a6
 ```
 
+## Coming next
+
+The [PS5 client](PS5-Client.md) is in private testing ahead of its own beta. [Other native apps](Clients.md) are in development too. This Docker image includes the Web Player and Admin, not the native apps.
+
 ## What we tested
 
 On December 26 we pulled the image from Docker Hub without signing in. We used an empty Docker engine on the same Linux server, with fresh settings and data folders. We started with the public LAN template, bound both ports to localhost and added read-only Game Boy and Genesis folders alongside NES and SNES.
