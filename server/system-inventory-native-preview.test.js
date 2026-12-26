@@ -24,6 +24,27 @@ function loadAsyncFunction(name, nextName, context) {
   return vm.runInNewContext(`(${source.slice(start, end)})`, context);
 }
 
+test('cross-process catalog changes refresh native counts without re-reading unchanged games', () => {
+  const section = source.slice(source.indexOf('function getConfigSummary('), source.indexOf('async function getCoreStatusSnapshot('));
+  let version = 1;
+  let reads = 0;
+  const summary = vm.runInNewContext('(' + section.trim() + ')', {
+    fs: { statSync: () => ({ size: 100, mtimeMs: version }) },
+    _configSummaryCache: new Map(), loadConfigSummaryDiskCache() {}, scheduleConfigSummaryDiskCachePersist() {},
+    getPrettySystemTitle: id => id,
+    readJson() { reads++; return { items: Array(version) }; },
+  });
+  for (const id of ['vita', 'switch2']) {
+    const entry = { id, filePath: id + '.json' };
+    version = 1;
+    assert.equal(summary(entry).gameCount, 1);
+    assert.equal(summary(entry).gameCount, 1);
+    version = 2;
+    assert.equal(summary(entry).gameCount, 2);
+  }
+  assert.equal(reads, 4);
+});
+
 test('Switch 2 participates in the mounted-config inventory', () => {
   const getDefinedSystemIds = loadFunction('getDefinedSystemIds', 'isSystemMounted', {
     CORE_MAP: {},
@@ -59,6 +80,7 @@ test('Switch 2 source-only preview is Web-only and never claims playable games',
     getDefinedSystemIds: () => new Set(['switch2']),
     isSystemMounted: () => mounted,
     fs: { existsSync: () => hasConfig },
+    switch2WebItems: () => ({}),
     getConfigPath: () => '/config/switch2.json',
     getPrettySystemTitle: () => 'Nintendo Switch 2',
   });
@@ -96,7 +118,8 @@ test('Web config route returns no playable Switch 2 items without a shared profi
     shouldBrowsePendingWindowsNativeSystem: () => true,
     shouldBrowseWebNativePreview: (req) => req.query.webPreview === '1',
     getConfigPath: () => '/config/switch2.json',
-    getWebSourceOnlySystemPreview: () => ({ name: 'Nintendo Switch 2' }),
+    getWebSourceOnlySystemPreview: () => ({ name: 'Nintendo Switch 2', gameCount: 0 }),
+    switch2WebItems: () => ({}),
   });
   await route({ params: { system: 'switch2' }, query: { webPreview: '1' } }, {
     json: (value) => { response = value; },

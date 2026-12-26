@@ -22208,11 +22208,17 @@ function switch2WebItems(includeMedia = true) {
   catch { return items; } // An unavailable ROM mount must not take down the whole wheel.
   for (const { titleId, query, sourceFile, preparation } of candidates) {
     if (preparation !== 'nup-only' || !/^[A-F0-9]{16}$/.test(titleId)
-      || [titleId, query, sourceFile, path.parse(sourceFile).name].some(key => hidden.has(key))) continue;
+      || [titleId, 'nup:' + titleId, query, sourceFile, path.parse(sourceFile).name].some(key => hidden.has(key))) continue;
+    if (sourceFile !== path.basename(sourceFile) || /[\x00-\x1f\\]/.test(sourceFile)) continue;
+    try {
+      const file = fs.lstatSync(path.join(ROMS_DIR, 'switch2', sourceFile));
+      if (!file.isFile() || file.nlink !== 1 || file.size < 128) continue;
+    } catch { continue; } // A file can disappear between enumeration and stat.
     if (!includeMedia) { items[titleId] = { title: query }; continue; }
     const present = (folder, ext = '.png') => isValidAssetFile(path.join(DATA_DIR, 'switch2', folder, titleId + ext), ext);
     items[titleId] = {
-      title: query, has_logo: present('logos'), has_corner: present('corners'),
+      title: query, type: 'game', playReady: false,
+      has_logo: present('logos'), has_corner: present('corners'),
       has_back: present('backgrounds'), has_video: present('videos', '.mp4'),
     };
   }
@@ -22292,14 +22298,17 @@ function getConfigSummary(entry) {
   try {
     loadConfigSummaryDiskCache();
     const cached = _configSummaryCache.get(entry.filePath);
-    if (cached?.summary) {
+    // Admin and the Vita preparation tool can replace these catalogs in another process.
+    const external = entry.id === 'vita' || entry.id === 'switch2';
+    const current = external ? fs.statSync(entry.filePath) : null;
+    if (cached?.summary && (!current || (cached.size === current.size && cached.mtimeMs === current.mtimeMs))) {
       return {
         ...cached.summary,
         name: getPrettySystemTitle(entry.id, cached.summary.name),
       };
     }
 
-    const stat = fs.statSync(entry.filePath);
+    const stat = current || fs.statSync(entry.filePath);
     const config = readJson(entry.filePath);
     const items = config.items || {};
     const gameCount = Array.isArray(items) ? items.length : Object.keys(items).length;
@@ -22435,6 +22444,7 @@ function getSavedUserVideoPosition(systemId) {
 // Art directory file index cache for scan context
 let _artIndexCache = {};
 const gameLogoIndex = createGameLogoIndex({ cacheDir: path.join(CONFIG_DIR, '.game-media-index') });
+const wheelStore = require('./wheel-store').createWheelStore(DATA_DIR, gameLogoIndex);
 const artIndexPending = new Map();
 let artIndexGeneration = 0;
 
@@ -25858,7 +25868,10 @@ async function runMediaScrapeJob(job, payload, resumeCheckpoint = null) {
       const configPath = getConfigPath(sysId);
       const config = fs.existsSync(configPath) ? readJson(configPath) : (await buildSystemConfig(sysId)).config;
       const allGameNames = Object.keys(config.items || {});
-      const artIndex = scope === 'all' ? null : await getArtIndex(sysId);
+      let artIndex = scope === 'all' ? null : await getArtIndex(sysId);
+      if (scope === 'missing' && requestedTypes.includes('logos')) {
+        artIndex = await wheelStore.missingIndex(path.join(DATA_DIR, sysId, 'logos'), wheelStyle, artIndex);
+      }
       const gameNames = allGameNames.filter((name) => {
         const gameKey = getMediaScrapeGameKey(sysId, name);
         if (resumeCheckpoint) return job.targetGameKeys.has(gameKey) && !job.completedGameKeys.has(gameKey);
@@ -25985,9 +25998,18 @@ async function runMediaScrapeJob(job, payload, resumeCheckpoint = null) {
         const ext = type === 'videos' ? '.mp4' : '.png';
         const destPath = path.join(DATA_DIR, sysId, type, `${name}${ext}`);
         ensureDirectory(path.join(DATA_DIR, sysId, type));
-        const validExisting = type === 'logos'
-          ? (await gameLogoIndex.inspect(destPath)).valid
-          : isValidAssetFile(destPath, ext);
+        let validExisting;
+        if (type === 'logos') {
+          try {
+            const cached = await wheelStore.use(destPath, wheelStyle, scope === 'all');
+            validExisting = cached.found;
+            if (cached.activated) invalidateArtIndexCache();
+          } catch {
+            gameResult.logos = 'fail';
+            appendScrapeLog(job, '  Logo folder is unavailable or changed during the scan', 'warn');
+            continue;
+          }
+        } else validExisting = isValidAssetFile(destPath, ext);
         if (validExisting) {
           gameResult[type] = 'ok';
           appendScrapeLog(job, `  ${type}: valid file already exists`);
@@ -26099,7 +26121,9 @@ async function runMediaScrapeJob(job, payload, resumeCheckpoint = null) {
             let alreadySaved = false;
 
             if (type === 'logos') {
-              const logo = await downloadGameLogo(medias, destPath, downloadFile, { style: wheelStyle, preferredRegion });
+              const logo = await wheelStore.use(destPath, wheelStyle, scope === 'all',
+                destPath => downloadGameLogo(medias, destPath, downloadFile, { style: wheelStyle, preferredRegion }));
+              if (logo.activated) invalidateArtIndexCache();
               if (!logo.found) {
                 gameResult[type] = 'not_found';
                 appendScrapeLog(job, '  logos: no image available from ScreenScraper');
@@ -38366,7 +38390,9 @@ mgmt.post('/api/admin/scrape-game-by-id', async (req, res) => {
         let mediaUrl = null;
         let alreadySaved = false;
         if (type === 'logos') {
-          const logo = await downloadGameLogo(medias, destPath, downloadFile, { style: wheelStyle, preferredRegion });
+          const logo = await wheelStore.use(destPath, wheelStyle, true,
+            destPath => downloadGameLogo(medias, destPath, downloadFile, { style: wheelStyle, preferredRegion }));
+          if (logo.activated) invalidateArtIndexCache();
           if (!logo.found) { results[type] = 'not_found'; continue; }
           alreadySaved = true;
         } else if (type === 'videos') {
