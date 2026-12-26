@@ -6,16 +6,19 @@
 
 ## Upcoming native clients
 
-We're working toward a first beta of the [PS5 client](PS5-Client.md). The wheel and game launches are running on real hardware in private tests. There's no public download or release date yet.
+The [PS5 client](PS5-Client.md) is coming soon for jailbroken consoles. We’re testing on firmware 4.03. There’s no public download yet.
 
-The native apps have separate release schedules. There are no public client installers in this Web and Admin release.
+Windows desktop and iOS are the next planned ports of the PS5 experience. They're separate from the upcoming Windows Server edition, which hosts the library.
+
+In **Admin → Clients**, choose **Check releases** to refresh all seven platforms. The newest public build can be Development, Alpha, Beta, Release candidate, Preview or Release. A newer preview doesn't replace a stable installer. Use **Releases** to open a project's GitHub page. Private projects may show a 404 unless your GitHub account has access. The server checks public releases without your GitHub credentials.
 
 | Device | Where things stand |
 | --- | --- |
 | Windows PC | [Windows desktop](Windows-Desktop.md) describes how the app hands games to local emulators. The built-in Web Player works independently. |
-| Android, Android TV and Fire TV | Mobile and TV builds are in development. Controller support and performance depend on the device. |
-| iPhone and iPad | The native app is separate from playing in a browser. There is no App Store link for this beta. |
-| LG webOS | The TV app is in development. Installing EmuHub on your server doesn't install an app on the TV. |
+| Android, Android TV and Fire TV | Android is planned. Fire TV will be tested as a native app, not through the browser. |
+| iPhone and iPad | The iOS port will evaluate TrollStore and StikDebug on compatible devices. No installation method or iOS version is confirmed yet. |
+| LG webOS | Native TV app testing is planned separately from the Web Player. |
+| macOS | Under consideration after Windows and iOS. No native installer yet. |
 | PlayStation 5 | [PS5 client notes](PS5-Client.md) cover what has run on hardware and which features are still being tested. |
 | Nintendo Switch 2 | [Switch 2 client notes](Switch-2-Client.md) explain the difference between a Switch 2 library and a client that runs on the console. |
 

@@ -26,7 +26,7 @@ test('accepts only a matching platform asset from its exact GitHub repository wi
   assert.equal(verifiedAsset(asset('gr33k/another-repo', 'EmuHub-iOS-v1.2.3.ipa'), ios), null);
 });
 
-test('returns verified stable release metadata, keeps unknown platforms unavailable, and caches requests', async () => {
+test('returns verified stable release metadata, checks every platform, and caches requests', async () => {
   let requests = 0;
   const catalog = createClientReleaseCatalog({
     now: () => Date.parse('2026-10-25T12:00:00Z'),
@@ -35,13 +35,13 @@ test('returns verified stable release metadata, keeps unknown platforms unavaila
       const repository = new URL(url).pathname.split('/').slice(2, 4).join('/');
       return {
         ok: true,
-        json: async () => ({
+        json: async () => [{
           tag_name: 'v1.2.3',
           draft: false,
           prerelease: false,
           published_at: '2026-10-25T11:00:00Z',
           assets: [asset(repository, repository.endsWith('emuhub-ios') ? 'EmuHub-iOS-v1.2.3.ipa' : 'source.zip')],
-        }),
+        }],
       };
     },
   });
@@ -50,11 +50,11 @@ test('returns verified stable release metadata, keeps unknown platforms unavaila
   assert.equal(first.schemaVersion, 1);
   assert.equal(first.clients.find((client) => client.id === 'ios').status, 'available');
   assert.equal(first.clients.find((client) => client.id === 'windows').status, 'missing_asset');
-  assert.equal(first.clients.find((client) => client.id === 'android').status, 'unconfigured');
+  assert.equal(first.clients.find((client) => client.id === 'android').status, 'missing_asset');
   await catalog.load();
-  assert.equal(requests, 5);
+  assert.equal(requests, 7);
   await catalog.load({ force: true });
-  assert.equal(requests, 10);
+  assert.equal(requests, 14);
 });
 
 test('server builds cannot appear as desktop client previews or release links', async () => {
@@ -62,28 +62,49 @@ test('server builds cannot appear as desktop client previews or release links', 
   const catalog = createClientReleaseCatalog({
     fetchImpl: async (url) => {
       requested.push(new URL(url).pathname);
-      return { ok: false };
+      return { ok: false, status: 404 };
     },
   });
   const { clients } = await catalog.load();
   assert(!requested.some((path) => path.startsWith('/repos/gr33k/emuhub/')));
   const mac = clients.find((client) => client.id === 'macos');
-  assert.equal(mac.sourceUrl, null);
-  assert.equal(mac.status, 'unconfigured');
+  assert.equal(requested.length, 7);
+  for (const client of clients) {
+    const repo = 'gr33k/emuhub-' + client.id;
+    assert(requested.includes('/repos/' + repo + '/releases'));
+    assert.equal(client.sourceUrl, 'https://github.com/' + repo + '/releases');
+  }
+  assert.equal(mac.status, 'unavailable');
   assert.equal(mac.latestVersion, undefined);
   assert.equal(mac.asset, undefined);
   assert.equal(clients.find((client) => client.id === 'windows').sourceUrl,
     'https://github.com/gr33k/emuhub-windows/releases');
 });
 
-test('does not promote private, missing, or prerelease responses to downloads', async () => {
-  const catalog = createClientReleaseCatalog({
-    fetchImpl: async (url) => ({
-      ok: !url.includes('emuhub-ios'),
-      json: async () => ({ tag_name: 'v2.0.0-rc', prerelease: true, assets: [asset('gr33k/emuhub', 'EmuHub-Desktop-v2.exe')] }),
-    }),
+test('previews and failures cannot replace a verified stable install', async () => {
+  const release = (tag_name, day, extra = {}) => ({
+    tag_name, published_at: '2026-12-0' + day + 'T12:00:00Z', assets: [], ...extra,
   });
-  const result = await catalog.load();
-  assert.equal(result.clients.filter((client) => client.status === 'available').length, 0);
-  assert.equal(result.clients.find((client) => client.id === 'ios').status, 'unavailable');
+  const labels = ['nightly', 'alpha1', 'beta.2', 'rc-3', 'preview'];
+  const channels = ['Development', 'Alpha', 'Beta', 'Release candidate', 'Preview'];
+  const catalog = createClientReleaseCatalog({
+    fetchImpl: async url => {
+      const id = new URL(url).pathname.split('/')[3].slice(7);
+      const index = CLIENTS.findIndex(c => c.id === id);
+      if (id === 'ps5') return { ok: false, status: 429 };
+      const installer = asset('gr33k/emuhub-' + id, 'EmuHub-' + id + '-v1.2.3.exe');
+      return { ok: true, json: async () => [
+        release('draft', 8, { draft: true }),
+        release('v1.2.3', 1, { assets: [installer] }),
+        release('v1.3-' + (labels[index] || 'dev'), 3, { prerelease: index !== 2, assets: [installer] }),
+      ] };
+    },
+  });
+  const { clients } = await catalog.load();
+  assert.deepEqual(clients.slice(0,5).map(c => c.latestChannel), channels);
+  assert.equal(clients[0].version, 'v1.2.3');
+  assert.equal(clients[0].status, 'available');
+  assert.equal(clients[0].latestVersion, 'v1.3-nightly');
+  assert.equal(clients.at(-1).status, 'check_failed');
+  assert.equal(clients.filter(c => c.asset).length, 1);
 });
