@@ -5,7 +5,7 @@
 Use `gr33k420/emuhub:beta` for Linux AMD64. The name stays the same across beta updates. To pin this particular build instead, use the following line in `.env`:
 
 ```text
-EMUHUB_IMAGE=gr33k420/emuhub@sha256:0fcef7f18f2df8e49d0667756e997d09306b7a8dbe4dbafef8bfffd8493fc6b9
+EMUHUB_IMAGE=gr33k420/emuhub@sha256:a18817b8beda09b3847ed8210e8a4793e5e8d3265264d816c43ccdc00d72ea94
 ```
 
 ## Desktop installer links
@@ -30,7 +30,7 @@ Coming soon: the [PS5 client](PS5-Client.md) for jailbroken consoles. We’re te
 
 ## What we tested
 
-The first start takes longer while the runtime gets ready. In our fresh install the first request for the player loader took 31 seconds. Once ready, that same file loaded in under 4 ms. This measures the loader file, not how fast a game starts.
+The first start takes longer while the runtime gets ready. In our fresh install the first request for the player loader took about 28 seconds. On the preceding build, the same file loaded in under 4 ms once ready. This measures the loader file, not how fast a game starts.
 
 We pulled the image from Docker Hub without signing in and tested it on Linux AMD64 with fresh settings, data folders and a separate Compose project. Both ports were bound to localhost. We added read-only Game Boy and Genesis folders alongside NES and SNES.
 
