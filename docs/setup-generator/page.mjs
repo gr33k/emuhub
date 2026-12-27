@@ -59,7 +59,7 @@ function showPlan(plan) {
   byId('status').classList.remove('error');
   byId('status').textContent = plan.needsEnv ? 'Save compose.yml and .env together.' : 'Save as compose.yml in a new folder.';
   byId('steps').replaceChildren();
-  addStep('Edit your game paths on the left of each ROM mapping.');
+  addStep('Replace /mnt/games/... on the left with your full game folder paths.');
   addStep('In that folder, run docker compose pull and then docker compose up -d.');
   if (plan.mode === 'public-npm') {
     addStep(`Point ${plan.domain} DNS at your public address. Forward only TCP 80/443 to this host. Open http://localhost:81 on the Docker host and sign in with the generated proxy credentials.`);

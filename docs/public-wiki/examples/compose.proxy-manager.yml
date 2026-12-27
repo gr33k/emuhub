@@ -4,8 +4,11 @@
 x-emuhub-volumes: &emuhub-volumes
   - ./config:/config
   - ./data:/data
-  - ./roms/nes:/roms/nes:ro
-  - ./roms/snes:/roms/snes:ro
+
+  # ROM folders: replace /mnt/games/... with full paths on your Docker host.
+  # Keep the /roms/...:ro side unchanged. Delete any unused lines.
+  - /mnt/games/nes:/roms/nes:ro
+  - /mnt/games/snes:/roms/snes:ro
 
 x-emuhub-env: &emuhub-env
   LAN_HTTPS_ENABLED: "false"

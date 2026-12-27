@@ -9,7 +9,7 @@ test('full templates and setup builder mount the registry once per system, read-
   const data = JSON.parse(read('./systems.json'));
   const ids = Object.keys(SYSTEMS);
   assert.deepEqual(data.systems.map(s => s.id).sort(), [...ids].sort());
-  const expected = ids.map(id => './roms/' + id + ':' + SYSTEMS[id].defaultRomPath + ':ro').sort();
+  const expected = ids.map(id => '/mnt/games/' + id + ':' + SYSTEMS[id].defaultRomPath + ':ro').sort();
   const plan = makePlan({ ...base, systemIds: ids, mode: 'lan-http' }, data);
   for (const yaml of [plan.compose, ...['lan', 'proxy-manager'].map(mode =>
     read('../public-wiki/examples/compose.' + mode + '.all.yml'))]) {
@@ -37,7 +37,7 @@ test('the public beta image is prefilled and used by both services', () => {
 
 test('LAN output mounts only selected ROM folders and needs no proxy', () => {
   const plan = makePlan({ ...base, mode: 'lan-http' }, catalog);
-  assert.match(plan.compose, /\.\/roms\/nes:\/roms\/nes:ro/);
+  assert.match(plan.compose, /\/mnt\/games\/nes:\/roms\/nes:ro/);
   assert.doesNotMatch(plan.compose, /roms\/segaCD|nginx-proxy-manager/);
   assert.match(plan.compose, /"8080:80"/);
   assert.match(plan.compose, /"3000:3000"/);

@@ -2,17 +2,27 @@
 
 **One file, two services.** Docker pulls `gr33k420/emuhub:beta` from Docker Hub. All you need is Docker with Compose and a game. No domain, reverse proxy or Docker Hub account required. Tested on Linux AMD64.
 
+| Stack | NES & SNES | All 78 systems |
+| --- | --- | --- |
+| **Home network** · Admin + Web Player, no proxy | [LAN starter](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.yml) | [All systems, no proxy](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.all.yml) |
+| **Public Web Player** · Admin + Web Player + Nginx Proxy Manager | [Proxy starter](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.proxy-manager.yml) | [Full stack, all systems](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.proxy-manager.all.yml) |
+
+Choose **one** file. The two LAN stacks need only your game paths and ports. For Nginx, expand **Use Nginx Proxy Manager** below for the required settings.
+
 ## 1. Copy this into `compose.yml`
 
-Use a new folder on your Docker host. [Download the starter file](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.yml) or copy it below. Already have a library? [Download the stack with all 78 systems](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.all.yml) instead and remove the ROM lines you don't use.
+Save this in a new folder on your Docker host. **Replace `/mnt/games/nes` and `/mnt/games/snes` with the full paths to your game folders.** Delete any ROM lines you don't need.
 
 ```yaml
 # Home network. Change the game folders on the left. Remove systems you do not use.
 x-emuhub-volumes: &emuhub-volumes
   - ./config:/config
   - ./data:/data
-  - ./roms/nes:/roms/nes:ro
-  - ./roms/snes:/roms/snes:ro
+
+  # ROM folders: replace /mnt/games/... with full paths on your Docker host.
+  # Keep the /roms/...:ro side unchanged. Delete any unused lines.
+  - /mnt/games/nes:/roms/nes:ro
+  - /mnt/games/snes:/roms/snes:ro
 
 services:
   frontend:
@@ -40,13 +50,13 @@ services:
 
 ## 2. Set your game paths and ports
 
-Change only the **left side** of each game line. For example, if your SNES games live in `/games/Super Nintendo`, replace the SNES line with:
+Change only the **left side** of each game line. Use the path on the machine running Docker, not the path on your laptop. For example, if your SNES games live in `/games/Super Nintendo`, replace the SNES line with:
 
 ```yaml
   - "/games/Super Nintendo:/roms/snes:ro"
 ```
 
-Keep `/roms/snes:ro` on the right. Both services read the same folder. Leave `./config` and `./data` in place for settings, saves and artwork.
+Keep `/roms/snes:ro` on the right. Check that the folder exists before starting or Docker may create an empty one. Both services read the same folder. Leave `./config` and `./data` in place for settings, saves and artwork.
 
 The default ports are **3000** for Admin and **8080** for the player. To use another port, change just the first number: `"8090:80"` puts the player on `8090`.
 
@@ -85,8 +95,11 @@ Save this as `compose.yml` and edit the game paths as above. [All 78 systems wit
 x-emuhub-volumes: &emuhub-volumes
   - ./config:/config
   - ./data:/data
-  - ./roms/nes:/roms/nes:ro
-  - ./roms/snes:/roms/snes:ro
+
+  # ROM folders: replace /mnt/games/... with full paths on your Docker host.
+  # Keep the /roms/...:ro side unchanged. Delete any unused lines.
+  - /mnt/games/nes:/roms/nes:ro
+  - /mnt/games/snes:/roms/snes:ro
 
 x-emuhub-env: &emuhub-env
   LAN_HTTPS_ENABLED: "false"

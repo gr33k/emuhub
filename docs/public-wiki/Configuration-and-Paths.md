@@ -10,7 +10,7 @@ EmuHub uses **container paths** when scanning and launching games. The left side
 
 Use both persistent folders in backup/restore procedures. Do not guess a save's location from its file extension or copy only the visible artwork folder.
 
-For example, `./roms/nes:/roms/nes:ro` maps a host folder to `/roms/nes`. Enter `/roms/nes` in the scanner. System IDs are case-sensitive: `segaCD`, `segaMD`, and `segaSaturn` must keep their capitalization.
+For example, `/mnt/games/nes:/roms/nes:ro` maps a host folder to `/roms/nes`. Enter `/roms/nes` in the scanner. System IDs are case-sensitive: `segaCD`, `segaMD`, and `segaSaturn` must keep their capitalization.
 
 ## Where to change things
 
