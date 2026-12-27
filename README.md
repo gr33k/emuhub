@@ -6,8 +6,9 @@
 <p align="center"><strong>Configure it once, play anywhere.</strong></p>
 <p align="center">
   <a href="docs/public-wiki/Setup-Builder.md"><strong>Install with Docker</strong></a> &nbsp;·&nbsp;
+  <a href="https://emuhub.tv/clients/"><strong>Native clients &amp; downloads</strong></a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Systems.md">Systems</a> &nbsp;·&nbsp;
-  <a href="docs/public-wiki/Controls.md">Controls</a> &nbsp;·&nbsp;
+  <a href="docs/public-wiki/Controls.md">Controls</a><br>
   <a href="docs/public-wiki/Home.md">Player &amp; Admin guide</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Backup-and-Upgrades.md">Back up &amp; update</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Release-Status.md">Release notes</a>
@@ -26,9 +27,9 @@ EmuHub puts your games on one wheel, from the Atari 2600 to Nintendo Switch 2. H
 | **[Native beta](docs/public-wiki/PS5-Client.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Playing requires a native app. The PS5 beta is private. |
 | **Native beta / experimental Web** | [GameCube](docs/public-wiki/System-gamecube.md) | Native beta recommended. Browser play is experimental. |
 
-[Explore all 78 systems](docs/public-wiki/Systems.md) · [Tour the Web Player](https://emuhub.tv/experience/) · [Native apps](docs/public-wiki/Clients.md)
+[Explore all 78 systems](docs/public-wiki/Systems.md) · [Tour the Web Player](https://emuhub.tv/experience/) · [Check native client availability](https://emuhub.tv/clients/)
 
-On a jailbroken PS5 running firmware **4.03**, we’ve launched *Gravity Rush* for Vita, *Borderlands 2* for PS3 and *Splatoon Raiders* for Switch 2 from the same wheel. The PS5 app is coming first. Windows desktop and iOS are next. Native apps ship separately from Docker.
+On a jailbroken PS5 running firmware **4.03**, we’ve launched *Gravity Rush* for Vita, *Borderlands 2* for PS3 and *Splatoon Raiders* for Switch 2 from the same wheel. [PlayStation 5](docs/public-wiki/PS5-Client.md) is our first native client, with Windows desktop and iOS planned next. Native apps ship separately from Docker.
 
 ## Running EmuHub
 

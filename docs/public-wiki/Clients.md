@@ -1,5 +1,7 @@
 # Choose a player
 
+**[Native clients & downloads](https://emuhub.tv/clients/)** · Check which apps are available and where to get them.
+
 Use the **[Web Player](Frontend.md)** to play in a desktop browser. A **native app** connects to the same library and runs games directly on your console, PC, phone or TV.
 
 [See where each system plays](Client-Core-Matrix.md) · [Pair another browser](Pair-a-Device.md)
@@ -8,7 +10,7 @@ Use the **[Web Player](Frontend.md)** to play in a desktop browser. A **native a
 
 | Device | Availability |
 | --- | --- |
-| [PlayStation 5](PS5-Client.md) | First native beta, currently private. For jailbroken PS5 consoles on firmware 4.03. |
+| [PlayStation 5](PS5-Client.md) | First native beta, currently private. Requires a jailbroken PS5. Tested on firmware 4.03. |
 | [Windows desktop](Windows-Desktop.md), iPhone and iPad | Next after PS5. Windows Server is a separate edition for hosting your library. |
 | Android, Fire TV and LG webOS | Native apps planned. |
 | Mac | Play in a browser today. A native app is under consideration. |
