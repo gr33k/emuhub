@@ -14,6 +14,16 @@ interface BootstrapState {
   bootstrapTokenFile?: string;
 }
 
+// Fragments never travel in the GET request. Do not persist the proof in
+// browser storage, the visible form or the current history entry.
+function readFirstSetupLink() {
+  if (typeof window === 'undefined' || !window.location.hash.startsWith('#setup=')) return '';
+  const value = window.location.hash.slice(7);
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  return /^[bt]\.\d{13}\.[a-f0-9]{64}$/.test(value) ? value : '';
+}
+const firstSetupProof = readFirstSetupLink();
+
 function pickRetroPhrase() { return chooseRetroPhrase('admin'); }
 
 async function responseMessage(response: Response) {
@@ -60,7 +70,7 @@ function AuthCard({
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [bootstrapToken, setBootstrapToken] = useState('');
+  const [bootstrapToken, setBootstrapToken] = useState(bootstrap.bootstrapRequired ? firstSetupProof : '');
   const [showPassword, setShowPassword] = useState(false);
   const setup = bootstrap.bootstrapRequired;
 
@@ -86,7 +96,7 @@ function AuthCard({
           </div>
 
           <form onSubmit={submit} className="space-y-4">
-            {setup && (
+            {setup && !firstSetupProof && (
               <div className="space-y-2">
                 <Label htmlFor="admin-bootstrap-token" className="text-slate-200">One-time setup code</Label>
                 <Input id="admin-bootstrap-token" value={bootstrapToken} onChange={(event) => setBootstrapToken(event.target.value)} autoComplete="off" spellCheck={false} className="h-11 border-white/25 bg-black/35 font-mono text-xs focus-visible:border-blue-400 focus-visible:ring-blue-400/30" required />

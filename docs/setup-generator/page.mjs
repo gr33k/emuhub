@@ -1,4 +1,4 @@
-import { makePlan } from './generator.mjs';
+import { makePlan, setupAddress } from './generator.mjs';
 
 const byId = id => document.getElementById(id);
 const response = await fetch('./systems.json');
@@ -6,6 +6,9 @@ if (!response.ok) throw new Error('Could not load the system catalog');
 const catalog = await response.json();
 let proxyPassword = '';
 let lastPlan = null;
+let generation = 0;
+let setupLink = '';
+let expires = 0;
 const selected = new Set(['nes', 'snes']);
 const systemList = byId('systems');
 
@@ -70,7 +73,10 @@ function showPlan(plan) {
   } else {
     addStep(`Open Admin at http://${plan.lanHost}:${plan.managementPort} and the player at http://${plan.lanHost}:${plan.frontendPort}. On another device, use your server address.`);
   }
-  addStep('For the first account, open Admin, then read config/secrets/account-bootstrap.token on the Docker host as an administrator. Paste the code into the setup form and run ROM Scanner.');
+  addStep('Once Docker starts, use Open Admin below to create your administrator account. Then run ROM Scanner.');
+  byId('download').disabled = false;
+  byId('open-admin').classList.remove('hidden');
+  byId('expiry').textContent = setupAddress(plan) + ' · Private setup link valid until ' + new Date(expires).toLocaleTimeString() + '. Keep this tab open. Never share this link.';
   byId('warnings').replaceChildren();
   for (const warning of plan.warnings) {
     const li = document.createElement('li');
@@ -80,6 +86,11 @@ function showPlan(plan) {
 }
 
 function invalidate() {
+  generation++;
+  setupLink = '';
+  byId('open-admin').classList.add('hidden');
+  byId('download').disabled = true;
+  byId('expiry').textContent = '';
   lastPlan = null;
   for (const id of ['env', 'compose', 'steps', 'warnings']) byId(id).replaceChildren();
   byId('env-panel').classList.add('hidden');
@@ -95,16 +106,26 @@ for (const input of document.querySelectorAll('input[name="mode"]')) input.addEv
   byId('frontend-port').disabled = networkMode() === 'public-npm';
   byId('public-fields').classList.toggle('hidden', networkMode() !== 'public-npm');
 });
-byId('generate').addEventListener('click', () => {
+byId('generate').addEventListener('click', async () => {
+  invalidate();
+  const current = generation;
   try {
+    if (!window.isSecureContext || !crypto.subtle) throw new Error('Open the Setup Builder over HTTPS or localhost.');
+    const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    expires = Date.now() + 3600000;
+    const proof = 'b.' + expires + '.' + hex(crypto.getRandomValues(new Uint8Array(32)));
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(proof));
+    if (current !== generation) return;
     if (networkMode() === 'public-npm' && !proxyPassword) proxyPassword = randomPassword();
     lastPlan = makePlan({
+      setupVerifier: hex(new Uint8Array(digest)),
       mode: networkMode(), image: byId('image').value, lanHost: byId('lan-host').value,
       frontendPort: byId('frontend-port').value, managementPort: byId('management-port').value,
       domain: byId('domain').value, npmEmail: byId('npm-email').value, npmPassword: proxyPassword,
       proxySubnet: byId('proxy-subnet').value, proxyIp: byId('proxy-ip').value,
       systemIds: [...selected],
     }, catalog);
+    setupLink = setupAddress(lastPlan) + '/#setup=' + proof;
     showPlan(lastPlan);
   } catch (error) {
     invalidate();
@@ -117,5 +138,20 @@ for (const button of document.querySelectorAll('.copy')) button.addEventListener
   await navigator.clipboard.writeText(lastPlan[button.dataset.copy]);
   button.textContent = 'Copied';
   setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+});
+byId('open-admin').addEventListener('click', () => {
+  if (!setupLink || Date.now() >= expires) {
+    byId('expiry').textContent = 'Link expired. Run sh emuhub.sh start in your install folder for a new link, or open Admin directly to use a setup code.';
+    return;
+  }
+  window.open(setupLink, '_blank', 'noopener,noreferrer');
+});
+byId('download').addEventListener('click', () => {
+  if (!lastPlan) return;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([lastPlan.compose], { type: 'text/yaml' }));
+  link.download = 'compose.yml';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 });
 renderSystems();
