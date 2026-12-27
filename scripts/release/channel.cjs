@@ -33,15 +33,21 @@ function plan({ target, version, digest, previous, beta, nightly }) {
     if (!nightly.trim().split(/\r?\n/).includes(row)) throw Error('Not a registered nightly.');
     checkList(version, nightly);
   }
-  return { target, version, digest, previous, row, tags:target === 'beta' ? [version, target] : [target] };
+  return { target, version, digest, previous, row, tags:target === 'beta' ? [version, target, 'latest'] : [target] };
 }
 function publish(p, apply, docker = run, read = inspect) {
   const source = read('@' + p.digest);
   if (hash(source) !== p.digest || !JSON.parse(source).config?.digest) throw Error('Invalid source manifest.');
-  const checkHead = () => {
-    if (hash(read(':' + p.target)) !== p.previous) throw Error('Destination moved; update your checkout.');
+  const checkHead = (expected = p.previous) => {
+    if (hash(read(':' + p.target)) !== expected ||
+        (p.target === 'beta' && hash(read(':latest')) !== p.previous)) {
+      throw Error('Destination moved; update your checkout.');
+    }
   };
-  checkHead();
+  // An interrupted promotion may have published the numbered tag and beta only.
+  const resume = p.target === 'beta' && hash(read(':beta')) === p.digest &&
+    hash(read(':' + p.version)) === p.digest;
+  checkHead(resume ? p.digest : p.previous);
   // Pull by immutable digest, then verify the embedded updater ID and source revision.
   const ref = repo + '@' + p.digest;
   docker('pull',ref);
@@ -58,7 +64,9 @@ function publish(p, apply, docker = run, read = inspect) {
   }
   if (!apply) return;
   for (const tag of p.tags) {
-    checkHead();
+    if (resume && tag !== 'latest') continue;
+    checkHead(tag === 'latest' ? p.digest : p.previous);
+    if (tag === 'latest' && hash(read(':' + p.version)) !== p.digest) throw Error('Numbered tag moved.');
     if (tag === p.version) {
       // Do not replace a numbered release, even if publication was interrupted.
       let existing;
@@ -72,6 +80,9 @@ function publish(p, apply, docker = run, read = inspect) {
     }
     docker(...copyArgs(tag, p.digest, false));
     if (hash(read(':' + tag)) !== p.digest) throw Error('Registry readback failed for ' + tag);
+  }
+  for (const tag of p.tags) {
+    if (hash(read(':' + tag)) !== p.digest) throw Error('Final registry mismatch for ' + tag);
   }
 }
 if (require.main === module) {
