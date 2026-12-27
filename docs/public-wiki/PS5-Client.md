@@ -1,5 +1,7 @@
 # EmuHub on PlayStation 5
 
+[Check availability and downloads](https://emuhub.tv/clients/)
+
 **Native beta · Coming soon for jailbroken PS5 consoles.** The current app runs on firmware **4.03**. There’s no public installer yet. The [Web Player](Frontend.md) is available today.
 
 Browse the same wheel you use in your browser, pick a game with your DualSense and play it on the console. Your server hosts the library. The PS5 runs the game.
