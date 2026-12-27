@@ -27,22 +27,43 @@ function checkList(installed, text) {
     : { status: 'unknown' };
 }
 
+const contents = 'https://api.github.com/repos/gr33k/emuhub/contents/scripts/release/compose-releases.txt?ref=main';
+
+async function readChannel(request) {
+  // Retry a failed transfer, never a complete but invalid manifest.
+  for (const url of [channel, contents]) {
+    let text = '';
+    try {
+      const response = await request(url, {
+        redirect: 'error', signal: AbortSignal.timeout(4000),
+        headers: { 'User-Agent': 'EmuHub-Admin', Accept: 'application/vnd.github.raw+json' },
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        continue;
+      }
+      for await (const chunk of response.body) {
+        text += Buffer.from(chunk).toString('latin1');
+        if (text.length > 65536) break;
+      }
+    } catch {
+      continue;
+    }
+    if (text.length > 65536) throw new Error('Oversized release list');
+    return text;
+  }
+  throw new Error('Unavailable');
+}
+
 function createImageCheck({ installed = process.env.EMUHUB_RELEASE, request = globalThis.fetch, now = Date.now } = {}) {
   let pending, cached, expires = 0;
   async function refresh() {
     try {
-      const response = await request(channel, { redirect: 'error', signal: AbortSignal.timeout(5000) });
-      if (!response.ok) throw new Error('Unavailable');
-      let text = '';
-      for await (const chunk of response.body) {
-        text += Buffer.from(chunk).toString('latin1');
-        if (text.length > 65536) throw new Error('Oversized release list');
-      }
-      cached = checkList(installed, text);
+      cached = checkList(installed, await readChannel(request));
     } catch {
       cached = { status: 'unknown' };
     }
-    expires = now() + (cached.status === 'unknown' ? 15 * 60000 : 6 * 3600000);
+    expires = now() + (cached.status === 'unknown' ? 60000 : 3600000);
     return cached;
   }
   return async () => {

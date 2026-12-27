@@ -21,7 +21,8 @@ MIB = 1024 * 1024
 MAX_SOURCE = 4 * 1024**3
 MAX_CHD = 4 * 1024**3
 RESERVE = 512 * MIB
-SYSTEMS = {'pcfx': '.rar', 'pcecd': '.cue'}
+import zipfile
+SYSTEMS = {'segaSaturn': '.zip', 'pcfx': '.rar', 'pcecd': '.cue'}
 CUE_FILE = re.compile(rb'(?im)^[ \t]*FILE[ \t]+"([^"\r\n]+)"[ \t]+(BINARY|WAVE)[ \t]*(?:\r?\n|$)')
 
 class Refusal(Exception):
@@ -123,10 +124,10 @@ def copy_checked(src, dst, expected=None):
     if dst.stat().st_size != size: refuse('SOURCE_CHANGED')
     return size, h.hexdigest()
 
-def cue_refs(data, allow_legacy=False):
+def cue_refs(data, allow_legacy=False, max_files=10):
     matches = list(CUE_FILE.finditer(data))
     directives = re.findall(rb'(?im)^[ \t]*FILE\b[^\r\n]*(?:\r?\n|$)', data)
-    if not 1 <= len(matches) <= 10 or len(directives) != len(matches):
+    if not 1 <= len(matches) <= max_files or len(directives) != len(matches):
         refuse('UNSUPPORTED_CUE')
     refs = []
     for m in matches:
@@ -187,6 +188,57 @@ def run_checked(args, *, cwd=None, stdout=None, timeout=1800):
     result = subprocess.run(args, cwd=cwd, stdout=stdout or subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, timeout=timeout, check=False)
     if result.returncode: refuse('PREP_FAILED')
+
+def saturn_members(archive):
+    """Resolve every file from one flat, complete cue, never extract paths."""
+    members = {}
+    total = 0
+    if not 2 <= len(archive.infolist()) <= 100: refuse('UNSUPPORTED_ARCHIVE')
+    for info in archive.infolist():
+        name = info.filename
+        kind = stat.S_IFMT(info.external_attr >> 16)
+        if (info.orig_filename != name or not safe_name(name) or name.casefold() in members
+                or info.flag_bits & 1 or info.is_dir() or kind not in (0, stat.S_IFREG)
+                or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                or Path(name).suffix.lower() not in ('.cue', '.bin', '.iso', '.wav')
+                or not 0 < info.file_size <= MAX_SOURCE):
+            refuse('UNSUPPORTED_ARCHIVE')
+        total += info.file_size
+        if total > MAX_SOURCE: refuse('UNSUPPORTED_ARCHIVE')
+        members[name.casefold()] = info
+    cues = [m for m in members.values() if m.filename.lower().endswith('.cue')]
+    if len(cues) != 1 or cues[0].file_size > 65536: refuse('UNSUPPORTED_CUE')
+    data = archive.read(cues[0])
+    refs = cue_refs(data, max_files=99)
+    validate_pcecd_tracks(data, refs)
+    names = {ref.casefold() for ref in refs}
+    if len(names) != len(refs) or names != set(members) - {cues[0].filename.casefold()}:
+        refuse('UNSUPPORTED_CUE')
+    # Only pass a locally reconstructed, flat path map to chdman.
+    pairs = [(members[name.casefold()], 'track%02d%s' % (i, Path(name).suffix.lower()))
+             for i, name in enumerate(refs, 1)]
+    lookup = dict(zip(refs, (name for _, name in pairs)))
+    cue = CUE_FILE.sub(lambda m: b'FILE "' + lookup[m.group(1).decode()].encode() +
+                       b'" ' + m.group(2).upper() + b'\n', data)
+    return cue, pairs, total
+
+def saturn_inputs(source, work):
+    with zipfile.ZipFile(source) as archive:
+        cue, pairs, total = saturn_members(archive)
+        capacity(work, total + MAX_CHD)
+        copies = {}
+        for info, name in pairs:
+            h = hashlib.sha256()
+            with archive.open(info) as reader, (work / name).open('xb') as writer:
+                for block in iter(lambda: reader.read(MIB), b''):
+                    writer.write(block)
+                    h.update(block)
+                if writer.tell() != info.file_size: refuse('SOURCE_CHANGED')
+            copies[info.filename] = h.hexdigest()
+        dst = work / 'disc.cue'
+        with dst.open('xb') as out: out.write(cue)
+        return dst, total, copies
+
 
 def pcfx_inputs(source, work):
     listing = subprocess.run(['lsar', '-j', '-nr', str(source)], capture_output=True,
@@ -255,7 +307,7 @@ def prepare(system, source_name, config, roms, data, *, pressure=pressure_ok,
     config, roms, data = map(Path, (config, roms, data))
     key = catalog_source(config, system, source_name)
     source = (Path(source_dir) if source_dir is not None else roms / system) / source_name
-    regular(source, MAX_SOURCE if system == 'pcfx' else 65536)
+    regular(source, 65536 if system == 'pcecd' else MAX_SOURCE)
     prepared = data / 'ps5-prepared'
     if not stat.S_ISDIR(prepared.lstat().st_mode): refuse('UNSAFE_STORAGE')
     dest_dir = prepared / system
@@ -273,13 +325,15 @@ def prepare(system, source_name, config, roms, data, *, pressure=pressure_ok,
         try: fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError: refuse('BUSY')
         if prepared_state(dest) != 'missing': refuse('EXISTING_INVALID')
-        source_size = regular(source, MAX_SOURCE if system == 'pcfx' else 65536)
+        source_size = regular(source, 65536 if system == 'pcecd' else MAX_SOURCE)
         source_hash = digest(source)
         wait_for_quiet(pressure, quiet_wait_seconds)
         work_root = child_dir(prepared, '.on-demand-work', 0o700)
         with tempfile.TemporaryDirectory(prefix='one-', dir=work_root) as temp:
             work = Path(temp)
-            if system == 'pcfx':
+            if system == 'segaSaturn':
+                cue, size, copies = saturn_inputs(source, work)
+            elif system == 'pcfx':
                 cue, size, copies = pcfx_inputs(source, work)
             else:
                 cue, size, copies = pcecd_inputs(source, work)

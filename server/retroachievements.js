@@ -155,7 +155,7 @@ function officialRequestSignature(operation, form) {
   return crypto.createHash('md5').update(parts.join(''), 'utf8').digest('hex');
 }
 
-function validateOperationValues(operation, form) {
+function validateOperationValues(operation, form, ps5) {
   const username = form.get('u');
   if (username !== null && !isConfigSafeUsername(username)) throw invalidProxyBody();
 
@@ -170,7 +170,10 @@ function validateOperationValues(operation, form) {
   if (form.has('h') && form.get('h') !== '0' && form.get('h') !== '1') {
     throw invalidProxyBody();
   }
-  if (form.has('l') && form.get('l') !== RCHEEVOS_WIRE_VERSION) throw invalidProxyBody();
+  if (form.has('l') && form.get('l') !== RCHEEVOS_WIRE_VERSION
+      && !(ps5 && operation === 'startsession' && form.get('l') === '12.1')) {
+    throw invalidProxyBody();
+  }
 
   if (operation === 'gameid' || operation === 'patch' || operation === 'achievementsets'
       || operation === 'startsession' || operation === 'awardachievement' || operation === 'submitlbentry') {
@@ -188,7 +191,7 @@ function validateOperationValues(operation, form) {
   }
 }
 
-function parseRuntimeForm(buffer) {
+function parseRuntimeForm(buffer, ps5) {
   const form = new URLSearchParams(buffer.toString('utf8'));
   const seen = new Set();
   for (const [name] of form) {
@@ -214,7 +217,7 @@ function parseRuntimeForm(buffer) {
     const count = schema.oneOf.reduce((total, name) => total + (seen.has(name) ? 1 : 0), 0);
     if (count !== 1) throw invalidProxyBody();
   }
-  validateOperationValues(operation, form);
+  validateOperationValues(operation, form, ps5);
   return { form, operation, schema };
 }
 
@@ -628,13 +631,19 @@ class RetroAchievementsBroker {
     }
   }
 
-  async proxyConnectRequest(userId, body) {
+  async proxyConnectRequest(userId, body, runtimeAuth = null) {
     const ownerId = normalizeUserId(userId);
     const buffer = Buffer.isBuffer(body) ? body : Buffer.from(body || []);
     if (!buffer.length || buffer.length > MAX_CONNECT_BODY_BYTES) {
       throw invalidProxyBody();
     }
-    const { form, operation, schema } = parseRuntimeForm(buffer);
+    // Only trust the server-authenticated paired player, never a submitted platform field.
+    const ps5 = runtimeAuth?.authSource === 'bearer'
+      && runtimeAuth.payload?.clientId === 'ps5-native'
+      && runtimeAuth.payload.authOrigin === 'lan_pair'
+      && runtimeAuth.user?.role === 'player'
+      && runtimeAuth.user.id === ownerId;
+    const { form, operation, schema } = parseRuntimeForm(buffer, ps5);
     let ticket = '';
     let ticketKey = '';
     let launch = null;

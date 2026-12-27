@@ -13,6 +13,34 @@ test('respect channel order, numeric versions, pinned versions and stable promot
   assert.equal(checkList(installed,list.replace(latest,'v1.0.0')).status,'available');
 });
 
+test('fallback reads the same file, retries transient failures after one minute', async () => {
+  let time=0;
+  const calls=[];
+  const check=createImageCheck({installed,now:()=>time,request:async (url, options)=>{
+    calls.push([url,options]);
+    if (calls.length===2) throw Error('offline');
+    return calls.length===4 ? new Response(list) : new Response('',{status:503});
+  }});
+  assert.equal((await check()).status,'unknown');
+  time=59999;
+  assert.equal((await check()).status,'unknown');
+  assert.equal(calls.length,2);
+  time++;
+  assert.equal((await check()).status,'available');
+  assert.equal(calls.length,4);
+  const [url,opts]=calls[3];
+  assert.equal(url,'https://api.github.com/repos/gr33k/emuhub/contents/scripts/release/compose-releases.txt?ref=main');
+  assert.equal(opts.redirect,'error');
+  assert.equal(opts.headers.Accept,'application/vnd.github.raw+json');
+});
+
+test('do not shop for another answer after a malformed response',async () => {
+  let calls=0;
+  const check=createImageCheck({installed,request:async()=>new Response(++calls===1?'invalid':list)});
+  assert.equal((await check()).status,'unknown');
+  assert.equal(calls,1);
+});
+
 test('admin confirmation must match the offer and helper session', async () => {
   const { offer, confirm } = require('./image-update.cjs');
   const update = checkList(installed, list);

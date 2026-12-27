@@ -60,7 +60,9 @@ function createPs5Managed3DSService({ configDir, managed3DS }) {
       if (!manifestStat.isFile() || manifestStat.isSymbolicLink()) throw new Error('unsafe manifest');
       manifest = JSON.parse(await fs.promises.readFile(manifestPath, 'utf8'));
       if (manifest.relative !== sourceFile || !SHA256.test(manifest.outputSha256)) throw new Error('stale manifest');
-      const expectedOutput = path.join(outputDir, `${manifest.sourceSha256}.cci`);
+      const format = source.format === 'gba' ? 'gba' : 'cci';
+      if ((manifest.format || 'cci') !== format) throw new Error('wrong format');
+      const expectedOutput = path.join(outputDir, `${manifest.sourceSha256}.${format}`);
       if (!SHA256.test(manifest.sourceSha256) || source.sourcePath !== expectedOutput) throw new Error('wrong output');
       outputStat = await fs.promises.lstat(expectedOutput);
       if (!outputStat.isFile() || outputStat.isSymbolicLink() || outputStat.size !== manifest.outputBytes) {
@@ -75,6 +77,7 @@ function createPs5Managed3DSService({ configDir, managed3DS }) {
       key,
       revision: manifest.outputSha256,
       filename: source.sourceFile,
+      format: source.format === 'gba' ? 'gba' : 'cci',
       bytes: outputStat.size,
       etag: fileEtag(outputStat),
       sourcePath: source.sourcePath,
@@ -109,6 +112,7 @@ function registerPs5Managed3DSRoutes(mgmt, service, lan, logger = () => {}) {
         key: record.key,
         revision: record.revision,
         filename: record.filename,
+        format: record.format,
         bytes: record.bytes,
         etag: record.etag,
         contentUrl: `/api/ps5-3ds-managed/${encodeURIComponent(record.key)}/content?revision=${record.revision}`,

@@ -144,7 +144,7 @@ test('upgrades an existing version-4 account database with forced-password state
   assert.equal(String(passwordColumn.dflt_value), '0');
   assert.deepEqual(
     store.db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => Number(row.version)),
-    [1, 2, 3, 4, 5],
+    [1, 2, 3, 4, 5, 6],
   );
   store.close();
 });

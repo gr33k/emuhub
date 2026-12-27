@@ -171,7 +171,9 @@ ready() {
 
 if [ "$action" != backup ]; then
   # The only online input is a list of version/digest pairs, never executable code.
-  curl -q -fsS --max-time 30 --max-filesize 65536 "$channel" -o "$lock/releases" ||
+  curl -q -fsS --max-time 15 --max-filesize 65536 "$channel" -o "$lock/releases" ||
+    curl -q -fsS --max-time 15 --max-filesize 65536 -H 'Accept: application/vnd.github.raw+json' \
+      'https://api.github.com/repos/gr33k/emuhub/contents/scripts/release/compose-releases.txt?ref=main' -o "$lock/releases" ||
     die 'Could not check the release list. Nothing stopped.'
   pair=$(awk -v old="$old" -v ref="$ref" -v repo="$repo" '
     NF!=2 || $1 !~ /^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$/ ||

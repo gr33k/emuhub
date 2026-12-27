@@ -6,11 +6,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { rankings, startHandler, nativePlatformNames } = require('./game-launches');
 
-function setup(t) {
+function setup(t, scanner) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const handler = startHandler({
-    dir, sameOrigin: req => !req.foreign,
+    dir, scanner, sameOrigin: req => !req.foreign,
     authenticate: req => req.client && ({ device: { id: req.client + '-device', clientId: req.client }, authSource: 'cookie' }),
     verify: token => token === 'signed' && ({ session: { id: 'one', userId: 'private', deviceId: 'd', clientId: 'ios', systemId: 'nes', gameKey: 'game' } }),
     resolve: (systemId, gameKey) => gameKey === 'game' && ({ systemId, gameKey, title: 'Game' }),
@@ -112,7 +112,7 @@ test('shared player posts only through the runtime start hook and retries with s
   const hook = html.match(/const onRuntimeStarted = window.EJS_onGameStart;[^]*?\n          };/)[0];
   const calls = [];
   let existing = 0;
-  const context = { window: { EJS_onGameStart() { existing++; } }, params: new URLSearchParams('remoteSession=one&remoteLaunchToken=signed'),
+  const context = { bindShellFullscreen() {}, window: { EJS_onGameStart() { existing++; } }, params: new URLSearchParams('remoteSession=one&remoteLaunchToken=signed'),
     systemId: 'nes', gameKey: 'game', crypto: require('node:crypto').webcrypto,
     setTimeout: fn => fn(), fetch: async (url, opts) => { calls.push({ url, ...opts }); return { status: calls.length === 1 ? 503 : 204 }; } };
   vm.runInNewContext(reporter + hook, context);
@@ -126,4 +126,25 @@ test('shared player posts only through the runtime start hook and retries with s
   assert.equal(calls[0].body, calls[1].body);
   assert.equal(calls[0].headers['X-EmuHub-Remote-Session'], 'one');
   assert.doesNotMatch(calls[0].body, /signed/);
+});
+
+test('exact scanner starts are limited to authenticated PS5 devices', t => {
+  const gameKey = 'nup:0123456789ABCDEF';
+  const row = { systemId: 'switch2', gameKey, title: 'From scanner' };
+  let lookups = 0;
+  const { send, read } = setup(t, key => {
+    lookups++;
+    return key === gameKey ? row : null;
+  });
+  for (const client of [null, 'web', 'ios']) {
+    assert.equal(send(client, 1, row), client ? 404 : 401);
+  }
+  assert.equal(send('ps5-native', 1, {...row, systemId:'ps2'}), 404);
+  assert.equal(send('ps5-native', 1, {...row, gameKey:'nup:bad'}), 404);
+  assert.equal(lookups, 0);
+  assert.equal(send('ps5-native', 1, {...row, gameKey:'nup:0000000000000000'}), 404);
+  for (let i = 0; i < 2; ++i) assert.equal(send('ps5-native', 2, {...row,title:'Ignored'}), 204);
+  assert.equal(read('ps5-native').count, 1);
+  assert.equal(read('native').topGames[0].title, row.title);
+  assert.equal(read('web').count, 0);
 });

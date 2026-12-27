@@ -29,11 +29,56 @@ function record(dir, row, now) {
   }
 }
 
+// Reuse the playable client's canonical catalog. Never trust client-supplied titles.
+function scannerGame(gameKey) {
+  const moduleName = './switch2-native-beta-catalog.cjs';
+  if (!fs.existsSync(path.join(__dirname, moduleName))) return null;
+  const { createNativeBetaCatalog } = require(moduleName);
+  const catalog = createNativeBetaCatalog({ romsDir: process.env.ROMS_DIR || '/roms' });
+  const matches = catalog.project().rows.filter(row => row.key === gameKey);
+  if (matches.length !== 1 || !matches[0].title) return null;
+  return { systemId: 'switch2', gameKey, title: matches[0].title };
+}
+
+// PS5 also launches ISO entries outside the folder-only PS3 catalog.
+// Resolve these for statistics alone. The request never supplies a path or title.
+async function ps3Image(romsDir, gameKey) {
+  if (!gameKey || gameKey !== gameKey.trim() || gameKey.startsWith('.') ||
+      gameKey.includes('..') || /[\\/\x00-\x1f\x7f]/.test(gameKey)) return null;
+  const root = path.join(romsDir, 'ps3');
+  const images = path.join(root, 'PS3ISO');
+  try {
+    for (const dir of [root, images]) {
+      if (!(await fs.promises.lstat(dir)).isDirectory()) return null;
+    }
+    const folded = gameKey.toLowerCase();
+    let match, inspected = 0;
+    // Stream directory metadata only, off the HTTP event loop.
+    const entries = await fs.promises.opendir(images);
+    for await (const entry of entries) {
+      if (++inspected > 4096) return null;
+      if (!entry.isFile() || !/\.iso$/i.test(entry.name)) continue;
+      const name = entry.name.slice(0, -4);
+      if (name.toLowerCase() !== folded) continue;
+      if (match || name !== gameKey) return null;
+      match = entry.name;
+    }
+    if (!match) return null;
+    const stat = await fs.promises.lstat(path.join(images, match));
+    if (!stat.isFile() || !stat.size) return null;
+    const title = match.slice(0, -4);
+    return { systemId: 'ps3', gameKey: title, title };
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
+    throw error; // retryable storage failure, not a catalog miss
+  }
+}
+
 // Session tokens bind the entire launch. Standalone players have a device
 // credential instead, so resolve their game locally and scope retries to that device.
-function startHandler({ dir, authenticate, verify, sameOrigin, resolve, now = Date.now }) {
+function startHandler({ dir, authenticate, verify, sameOrigin, resolve, scanner = scannerGame, romsDir = process.env.ROMS_DIR || '/roms', now = Date.now }) {
   const recent = new Map();
-  return (req, res) => {
+  return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const end = code => res.status(code).end();
     try {
@@ -68,7 +113,11 @@ function startHandler({ dir, authenticate, verify, sameOrigin, resolve, now = Da
         if (recent.size >= 2048) recent.delete(recent.keys().next().value);
         recent.set(device, { until: time + 60000, count: 1 });
       }
-      const game = resolve(systemId, gameKey);
+      let game = resolve(systemId, gameKey);
+      if (!game && client === 'ps5-native' && !sid && !token) {
+        if (systemId === 'switch2' && /^nup:[0-9A-F]{16}$/.test(gameKey)) game = scanner(gameKey);
+        if (systemId === 'ps3') game = await ps3Image(romsDir, gameKey);
+      }
       if (!game || game.gameKey !== gameKey || game.systemId !== systemId) return end(404);
       record(dir, { receipt, client, systemId, gameKey, title: String(game.title || gameKey).slice(0, 256) }, time);
       return end(204);
