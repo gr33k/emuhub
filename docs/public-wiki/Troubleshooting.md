@@ -2,7 +2,7 @@
 
 | Symptom | First checks |
 | --- | --- |
-| Can't find the setup token | Use the [first administrator steps](First-Game.md). On an existing installation, sign in instead. Never delete the config folder to restart setup. |
+| Setup link expired or missing | Run `sh emuhub.sh start` beside your Compose file for another link. Or use the [first administrator steps](First-Game.md). On an existing installation, sign in instead. Never delete the config folder to restart setup. |
 | Empty wheel | Check the game in Library Manager, including visibility. Confirm both containers see the same read-only mount. |
 | The player says a native client is required | Check the [system list](Systems.md). Reinstalling the browser core does not enable a native-only system. |
 | Proxy says 502 | Confirm the intended frontend is running and listening on its actual upstream port before changing proxy rules. |

@@ -6,7 +6,7 @@ Already running EmuHub? Use [Backups and upgrades](Backup-and-Upgrades.md) inste
 
 ## 1. Make an empty folder
 
-[Copy the home stack](Setup-Builder.md) or [download it](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.yml). Save it as **compose.yml**. The default ports are `3000` for Admin and `8080` for the Web Player. If a port is taken, change only the number before the colon.
+[Open Setup Builder](https://emuhub.tv/setup/). Leave NES and SNES selected. Enter your NAS address if needed. Choose **Generate Compose**, then **Download**. Save **compose.yml** in the new folder. Keep the Builder tab open for step 4.
 
 ## 2. Add a game
 
@@ -29,18 +29,31 @@ Open a terminal **in that folder** and run:
 docker compose up -d
 ```
 
-Docker downloads the image the first time. Open `http://localhost:3000` on the server. From another computer, replace `localhost` with the server’s LAN address. Keep Admin on your home network.
+Docker downloads the image the first time. Keep Admin on your home network.
 
 ## 4. Create the administrator
 
-1. Open **Admin** on port **3000**. Wait for the setup form. If you already have an account, sign in instead.
-2. On the Docker host, open `config/secrets/account-bootstrap.token` inside your EmuHub folder as an administrator. Copy the single line of text.
-3. Paste it into the form and create your account. Keep the code private. EmuHub removes the file after setup.
+**Using the Builder?** Return to the tab that generated your file and choose **Open Admin** within one hour. Enter a username, choose a password of at least 10 characters and select **Create administrator**. Keep the link private. Once an account exists, EmuHub only offers sign-in.
 
 <details>
-<summary>Can't open the file? Show the terminal command</summary>
+<summary>Using a standard Compose file, or closed the Builder? Get a private link from the terminal</summary>
 
-From the folder containing `compose.yml`, run this once after opening Admin. It just shows your setup code.
+Save [emuhub.sh](https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/release/emuhub.sh) beside `compose.yml`. On your Linux Docker host, run this **instead of** `docker compose up -d` or after startup:
+
+```sh
+sh emuhub.sh start
+```
+
+Open the link it prints within 15 minutes. If you use a NAS, run `sh emuhub.sh start 192.168.1.50` with your server's private IPv4 address instead. A local-only Admin port stays local. Don't share the link or terminal output. Run the same command again if it expires.
+
+</details>
+
+<details>
+<summary>Manual setup without the Builder or script</summary>
+
+Open Admin on port 3000. On the Docker host, open `config/secrets/account-bootstrap.token` in the installation folder as an administrator. Paste the code into the form. EmuHub removes the file after setup.
+
+If you can't open the file, run this from the folder containing `compose.yml` after opening Admin:
 
 ```sh
 docker compose exec -T management cat /config/secrets/account-bootstrap.token
