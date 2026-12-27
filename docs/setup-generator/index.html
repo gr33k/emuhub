@@ -2,11 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EmuHub Setup Builder</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root { color-scheme: dark; --bg:#080c12; --panel:#121923; --line:#344351; --text:#eaf2f5; --muted:#a1b2bf; --cyan:#59d5e5; --amber:#f2ac33; --danger:#ff8e83; }
     * { box-sizing:border-box; }
@@ -47,6 +46,9 @@
     button:hover { border-color:var(--cyan); }
     button.primary { background:var(--amber); color:#15130d; border-color:var(--amber); font-weight:600; padding:13px 16px; width:100%; margin-top:20px; text-transform:uppercase; letter-spacing:.05em; }
     button.primary:hover { background:#ffd07a; }
+    #open-admin { margin-top:8px; }
+    .actions { display:flex; flex-wrap:wrap; gap:6px; }
+    .panel-head { flex-wrap:wrap; }
     .system-list { max-height:260px; overflow:auto; border:1px solid var(--line); background:#0b1118; margin-top:8px; }
     .system-list label { display:flex; align-items:center; gap:9px; margin:0; padding:9px 12px; border-bottom:1px solid #27313b; cursor:pointer; color:var(--text); }
     .system-list label:hover { background:#17232c; }
@@ -78,6 +80,9 @@
       <section class="panel" aria-labelledby="settings-title">
         <div class="panel-head"><h2 id="settings-title"><span class="index">01</span>Your setup</h2></div>
         <div class="panel-body">
+          <label for="lan-host">Docker host</label>
+          <input id="lan-host" type="text" placeholder="localhost" spellcheck="false" autocomplete="off">
+          <p class="hint">Leave blank for this computer. For a NAS, enter its private IP on your trusted network.</p>
           <details><summary>Advanced: image, HTTPS and proxy</summary>
           <label for="image">Docker image</label>
           <input id="image" type="text" autocomplete="off" value="gr33k420/emuhub:beta">
@@ -90,8 +95,6 @@
             <label class="mode"><input type="radio" name="mode" value="public-npm"><strong>Public / Proxy</strong><span>Domain + Nginx Proxy Manager. Admin stays private.</span></label>
           </div>
 
-          <label for="lan-host">Docker host LAN address</label>
-          <input id="lan-host" type="text" placeholder="localhost" spellcheck="false">
           <div id="public-fields" class="hidden">
             <label for="domain">Public domain (no https://)</label><input id="domain" type="text" placeholder="games.example.com" spellcheck="false">
             <label for="npm-email">Proxy administrator email</label><input id="npm-email" type="email" placeholder="you@example.com">
@@ -110,16 +113,23 @@
           <div class="system-bar"><h3>System folders <span id="selected-count" class="index"></span></h3><div class="system-actions"><button id="select-all" type="button">All</button><button id="select-none" type="button">None</button></div></div>
           <label for="search">Filter systems</label><input id="search" type="text" placeholder="Search by name" autocomplete="off">
           <div id="systems" class="system-list" role="group" aria-label="ROM systems"></div>
-          <p class="hint">Selection creates ROM mounts. Core downloads and enablement remain in EmuHub Settings.</p>
+          <p class="hint">Generate a fresh file for each install. Keep this tab open until you create your account.</p>
           <button id="generate" class="primary" type="button">Generate Compose</button>
         </div>
       </section>
 
       <section class="output" aria-live="polite">
         <div id="status" class="status">Choose your systems, then generate your setup.</div>
-        <div class="panel"><div class="panel-head"><h2><span class="index">02</span>compose.yml</h2><button class="copy" data-copy="compose" type="button">Copy</button></div><div class="panel-body"><pre id="compose">Waiting for setup choices.</pre></div></div>
+        <div class="panel"><div class="panel-head"><h2><span class="index">02</span>compose.yml</h2>
+          <div class="actions"><button id="download" type="button" disabled>Download</button><button class="copy" data-copy="compose" type="button">Copy</button></div>
+        </div><div class="panel-body"><pre id="compose">Waiting for setup choices.</pre></div></div>
         <div class="panel hidden" id="env-panel"><div class="panel-head"><h2><span class="index">03</span>Private .env</h2><button class="copy" data-copy="env" type="button">Copy</button></div><div class="panel-body"><pre id="env">Waiting for setup choices.</pre><p class="hint">Keep this file out of Git. In proxy mode it contains your initial proxy administrator password.</p></div></div>
-        <div class="panel"><div class="panel-head"><h2>Start EmuHub</h2></div><div class="panel-body"><ol id="steps" class="notes"><li>Generate a plan to see steps for your host.</li></ol><ul id="warnings" class="notes"></ul></div></div>
+        <div class="panel"><div class="panel-head"><h2>Start EmuHub</h2></div><div class="panel-body">
+          <ol id="steps" class="notes"><li>Generate a plan to see steps for your host.</li></ol>
+          <button type="button" id="open-admin" class="primary hidden">Open Admin</button>
+          <p class="hint" id="expiry"></p>
+          <ul id="warnings" class="notes"></ul>
+        </div></div>
       </section>
     </div>
     <p class="footer"><a href="https://github.com/gr33k/emuhub/wiki/Setup-Builder">Copy the home stack</a> · <a href="https://github.com/gr33k/emuhub/wiki/Client-Core-Matrix">Supported systems</a></p>

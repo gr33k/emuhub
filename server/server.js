@@ -23,6 +23,7 @@ const { listSwitch2NupMediaCandidates, withSwitch2RootNups } = require('./switch
 const { createSwitch2SourceMedia, mountSwitch2SourceMedia } = require('./switch2-source-media');
 const { runSwitch2SourceScrapeJob } = require('./switch2-source-scrape-job');
 const crypto = require('crypto');
+const { validSetupLink } = require('./first-setup.cjs');
 const http = require('http');
 const https = require('https');
 const os = require('os');
@@ -39533,7 +39534,12 @@ mgmt.post('/api/admin/accounts/bootstrap', (req, res) => {
       return res.status(409).json({ error: 'First-administrator bootstrap is no longer available' });
     }
     const expectedToken = readOrCreateAccountBootstrapToken();
-    if (!accountBootstrapTokenMatches(expectedToken, req.body?.bootstrapToken)) {
+    const proof = req.body?.bootstrapToken;
+    if (!accountBootstrapTokenMatches(expectedToken, proof) &&
+        !validSetupLink(proof, expectedToken, process.env.EMUHUB_FIRST_ADMIN_SHA256)) {
+      if (typeof proof === 'string' && /^[bt]\./.test(proof)) {
+        return res.status(403).json({ error: 'This setup link expired or belongs to another installation. Run sh emuhub.sh start again or reopen Admin without the link to use a setup code.' });
+      }
       return res.status(403).json({ error: 'Invalid bootstrap token' });
     }
     const user = accountStore.bootstrapFirstAdmin({

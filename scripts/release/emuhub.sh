@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run from the directory containing the EmuHub starter compose.yml and .env.
+# Run from the folder containing your EmuHub compose.yml.
 set -eu
 umask 077
 export LC_ALL=C
@@ -9,8 +9,8 @@ action=${1:-check}
 die() { echo "EmuHub: $*" >&2; exit 1; }
 compose() { docker compose --env-file .env -f compose.yml "$@"; }
 case "$action" in
-  backup|check|update) ;;
-  *) die 'Use: sh emuhub.sh [check|backup|update]' ;;
+  start|backup|check|update) ;;
+  *) die 'Use: sh emuhub.sh [start [server-ip]|check|backup|update]' ;;
 esac
 
 [ -z "${DOCKER_HOST-}${EMUHUB_IMAGE-}${COMPOSE_FILE-}${COMPOSE_PROJECT_NAME-}${COMPOSE_ENV_FILES-}" ] ||
@@ -19,6 +19,19 @@ case $(docker context inspect --format '{{.Endpoints.docker.Host}}') in
   unix://*) ;;
   *) die 'Use a local Docker engine.' ;;
 esac
+if [ "$action" = start ]; then
+  [ -f compose.yml ] && [ ! -L compose.yml ] || die 'Run this next to your compose.yml.'
+  docker compose -f compose.yml up -d
+  binding=$(docker compose -f compose.yml port management 3000)
+  host=${2:-localhost}
+  case "$binding" in
+    127.*|\[::1\]:*) host=localhost ;;
+    0.0.0.0:*|\[::\]:*) ;;
+    *) host=${binding%:*} ;;
+  esac
+  docker compose -f compose.yml exec -T management node /app/server/first-setup.cjs "$host" "${binding##*:}"
+  exit
+fi
 for f in compose.yml .env; do
   [ -f "$f" ] && [ ! -L "$f" ] || die "Run in the starter folder with a regular $f."
 done

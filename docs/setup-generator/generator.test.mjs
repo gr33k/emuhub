@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { makePlan } from './generator.mjs';
+import { makePlan, setupAddress } from './generator.mjs';
 import { readFileSync } from 'node:fs';
 import { SYSTEMS } from '../../src/config/systems.ts';
+
+test('setup links stay private, use the selected Admin port and never target public domains', () => {
+  const data = JSON.parse(readFileSync(new URL('./systems.json', import.meta.url), 'utf8'));
+  const plan = makePlan({ ...base, managementPort: 3200, lanHost: '192.168.2.15', mode: 'lan-http', setupVerifier: 'f'.repeat(64) }, data);
+  assert.equal(setupAddress(plan), 'http://192.168.2.15:3200');
+  assert.equal(setupAddress({ ...plan, mode: 'public-npm' }), 'http://localhost:3200');
+  assert.equal(setupAddress({ ...plan, mode: 'lan-https' }), 'https://192.168.2.15:3443');
+  for (const lanHost of ['example.org', '192.168.2.15.example.org', '010.0.0.1', '1.1.1.1']) {
+    assert.throws(() => setupAddress({ ...plan, lanHost }));
+  }
+  assert.equal(plan.compose.split('EMUHUB_FIRST_ADMIN_SHA256').length, 2);
+  assert.ok(plan.compose.indexOf('EMUHUB_FIRST_ADMIN_SHA256') > plan.compose.indexOf('SERVER_MODE: management'));
+  assert.throws(() => makePlan({ ...base, setupVerifier: 'bad' }, data));
+});
 
 test('full templates and setup builder mount the registry once per system, read-only', () => {
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');

@@ -44,7 +44,20 @@ function safeHost(value, name) {
   return host;
 }
 
+export function setupAddress(plan) {
+  const host = plan.mode === 'public-npm' ? 'localhost' : plan.lanHost;
+  // Never send the private fragment to arbitrary domains, non-canonical IP
+  // spellings or the public Web Player.
+  if (host !== 'localhost' && host !== '127.0.0.1') {
+    const parts = ipv4(host, 'Docker host');
+    if (!privateAddress(parts) || parts.join('.') !== host) throw new Error('Enter your private LAN IPv4 address or localhost.');
+  }
+  return plan.mode === 'lan-https' ? 'https://' + host + ':3443' : 'http://' + host + ':' + plan.managementPort;
+}
+
 export function makePlan(input, catalog) {
+  const verifier = input.setupVerifier || '';
+  if (verifier && !/^[0-9a-f]{64}$/.test(verifier)) throw new Error('Invalid setup fingerprint');
   const mode = String(input.mode || 'lan-http');
   if (!MODES.has(mode)) throw new Error('Choose a supported network mode');
   const image = String(input.image || '').trim();
@@ -125,7 +138,7 @@ ${network}    restart: unless-stopped
     environment:
       <<: *emuhub-environment
       SERVER_MODE: management
-      MANAGEMENT_PORT: "3000"
+      MANAGEMENT_PORT: "3000"${verifier ? `\n      EMUHUB_FIRST_ADMIN_SHA256: "${verifier}"` : ''}
 ${managementPorts}    volumes: *emuhub-volumes
 ${network}    restart: unless-stopped
 ${publicProxy ? `
