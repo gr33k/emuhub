@@ -658,6 +658,39 @@ export default function EmulatorPlayer() {
     message: 'Preparing game…',
   });
   const [manualInputArmed, setManualInputArmed] = useState(false);
+  const [setup, setSetup] = useState<{ step: number; detail: string; seconds: number } | null>(null);
+  const waitingForRuntime = loading && !error && !!playerSrc && loadingProgress.percent <= 30;
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    setSetup(null);
+    if (!waitingForRuntime) return;
+    const controller = new AbortController();
+    let timer: number;
+    let started = performance.now();
+    const tick = window.setInterval(() => setElapsed(Math.floor((performance.now() - started) / 1000)), 1000);
+    async function checkSetup() {
+      try {
+        const res = await fetch('/api/player-setup', { cache: 'no-store', signal: controller.signal });
+        const status = res.ok ? await res.json() : null;
+        if (controller.signal.aborted) return;
+        if (Number.isFinite(status?.seconds)) started = Math.min(started, performance.now() - status.seconds * 1000);
+        setSetup(status?.step >= 1 && status.step <= 4 ? status : null);
+      } catch {
+        // Setup feedback must not interrupt gameplay on an older or offline host.
+        if (controller.signal.aborted) return;
+        setSetup(null);
+      }
+      timer = window.setTimeout(checkSetup, 1000);
+    }
+    timer = window.setTimeout(checkSetup, 1100);
+    return () => {
+      controller.abort();
+      window.clearInterval(tick);
+      window.clearTimeout(timer);
+    };
+  }, [waitingForRuntime, playerSrc]);
+  const installing = waitingForRuntime && setup;
+  const setupLabel = installing && ['Preparing player files', 'Downloading player assets', 'Installing emulator files', 'Finishing setup'][installing.step - 1];
   const [mouseCapturePreferred, setMouseCapturePreferred] = useState(() => {
     try {
       const initialSystemId = canonicalSystemId(String(routeSystemId || '').toLowerCase());
@@ -2854,7 +2887,7 @@ export default function EmulatorPlayer() {
           ? data.message
           : 'Preparing game…';
         let nextPercent = Math.max(0, Math.min(97, Number.isFinite(data.progress) ? Math.round(data.progress) : 8));
-        let nextMessage = rawMessage;
+        let nextMessage = rawMessage.replace(/\s+-\d+%$/, '');
         if (systemId === 'quake') {
           if (/^loading emulator/i.test(rawMessage)) {
             nextPercent = Math.min(nextPercent, 89);
@@ -3444,14 +3477,26 @@ export default function EmulatorPlayer() {
               </LogoReadabilityHalo>
             ) : null}
             <div className={`flex w-full flex-col items-center ${webosTvClient ? 'max-w-4xl gap-5' : 'max-w-xl gap-3'}`}>
-              <div className="flex items-end gap-3">
+              {installing ? (
+                <div className="flex items-center gap-3 font-semibold text-2xl text-white">
+                  First-time setup
+                  <span className="text-base tabular-nums text-cyan-300">{installing.step} / 4</span>
+                </div>
+              ) : <div className="flex items-end gap-3">
                 <span className={`${webosTvClient ? 'text-7xl' : 'text-4xl md:text-5xl'} font-semibold tabular-nums text-white`}>
                   {loadingProgress.percent}
                 </span>
                 <span className={`${webosTvClient ? 'pb-2 text-lg' : 'pb-1 text-sm'} font-medium uppercase tracking-[0.34em] text-cyan-300/80`}>
                   Percent
                 </span>
-              </div>
+              </div>}
+              {installing ? (
+                <div className="flex w-full gap-2" aria-hidden="true">
+                  {[1, 2, 3, 4].map(step => (
+                    <div key={step} className={`h-2 flex-1 rounded-full ${step < installing.step ? 'bg-cyan-400' : step === installing.step ? 'bg-cyan-300 motion-safe:animate-pulse' : 'bg-white/15'}`} />
+                  ))}
+                </div>
+              ) : (
               <div className={`relative w-full overflow-hidden rounded-full bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ${webosTvClient ? 'h-5' : 'h-3'}`}>
                 <div
                   className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,rgba(34,211,238,0.92),rgba(59,130,246,0.95)_45%,rgba(244,114,182,0.88))] shadow-[0_0_22px_rgba(59,130,246,0.35)] transition-[width] duration-300 ease-out"
@@ -3462,8 +3507,9 @@ export default function EmulatorPlayer() {
                   style={{ width: `${Math.max(4, loadingProgress.percent)}%` }}
                 />
               </div>
-              <p className={`${webosTvClient ? 'text-lg tracking-[0.3em]' : 'text-[0.68rem] tracking-[0.4em]'} uppercase text-white/35`}>
-                Preparing launch sequence
+              )}
+              <p role="status" className={`${webosTvClient ? 'text-lg tracking-[0.3em]' : 'text-[0.68rem] tracking-[0.4em]'} uppercase text-white/70`}>
+                {setupLabel || 'Preparing launch sequence'}
               </p>
             </div>
             <div className={`flex flex-col items-center ${webosTvClient ? 'gap-4' : 'gap-2'}`}>
@@ -3472,7 +3518,9 @@ export default function EmulatorPlayer() {
                   {launchArt.title}
                 </p>
               )}
-              <p className={`${webosTvClient ? 'text-2xl' : 'text-sm'} font-medium text-white/68`}>{loadingProgress.message}</p>
+              <p className={`${webosTvClient ? 'text-2xl' : 'text-sm'} font-medium text-white/80 tabular-nums`}>
+                {installing ? [installing.detail, `${Math.max(elapsed, installing.seconds)}s elapsed`].filter(Boolean).join(' · ') : loadingProgress.message}
+              </p>
             </div>
               {!hideHostExitChrome && (
               <p className="text-muted-foreground/50 text-xs">

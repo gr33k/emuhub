@@ -62,13 +62,31 @@ export function publishThemeMediaRevision(revision = String(Date.now()), options
   return revision;
 }
 
-export async function clearFrontendRuntimeCaches() {
+let catalogGeneration = 0;
+let scanRevision: string | undefined;
+export const getCatalogGeneration = () => catalogGeneration;
+export async function checkLibraryScan(signal: AbortSignal) {
+  if (IS_PREVIEW_MODE || getClientRuntimeProfile().family !== 'web') return;
+  const res = await fetch(apiUrl('/api/library-revision'), { cache: 'no-store', signal });
+  if (!res.ok) return;
+  const { revision } = await res.json();
+  if (signal.aborted || typeof revision !== 'string') return;
+  if (scanRevision !== undefined && scanRevision !== revision) clearLibraryCaches();
+  scanRevision = revision;
+}
+
+function clearLibraryCaches() {
+  catalogGeneration++;
   systemsPromise = null;
   systemsCache = null;
   systemConfigPromises.clear();
   systemConfigCache.clear();
   searchIndexPromise = null;
   searchIndexCache = null;
+}
+
+export async function clearFrontendRuntimeCaches() {
+  clearLibraryCaches();
   try {
     localStorage.removeItem(THEME_MEDIA_VERSION_KEY);
     localStorage.removeItem(LAYOUTS_VERSION_KEY);
@@ -213,6 +231,7 @@ export async function fetchSystems(): Promise<SystemListItem[]> {
     return systemsCache.systems;
   }
   if (systemsPromise) return systemsPromise;
+  const generation = catalogGeneration;
   const webPreview = getClientRuntimeProfile().family === 'web' ? '?webPreview=1' : '';
   systemsPromise = fetch(apiUrl(`/api/systems${webPreview}`), { cache: 'no-store' })
     .then(async (res) => {
@@ -225,11 +244,11 @@ export async function fetchSystems(): Promise<SystemListItem[]> {
       }));
     })
     .then((systems) => {
-      systemsCache = { systems, cachedAt: Date.now() };
+      if (generation === catalogGeneration) systemsCache = { systems, cachedAt: Date.now() };
       return systems;
     })
     .finally(() => {
-      systemsPromise = null;
+      if (generation === catalogGeneration) systemsPromise = null;
     });
   return systemsPromise;
 }
@@ -245,6 +264,7 @@ export async function fetchSearchIndex(): Promise<SearchIndexItem[]> {
     return searchIndexCache.index;
   }
   if (searchIndexPromise) return searchIndexPromise;
+  const generation = catalogGeneration;
   // Revalidate the catalog after its in-memory TTL; force-cache can keep a
   // pre-release index indefinitely even when new systems are live.
   searchIndexPromise = fetch(apiUrl('/api/search-index'), { cache: 'no-cache' })
@@ -259,11 +279,11 @@ export async function fetchSearchIndex(): Promise<SearchIndexItem[]> {
         : [];
     })
     .then((index) => {
-      searchIndexCache = { index, cachedAt: Date.now() };
+      if (generation === catalogGeneration) searchIndexCache = { index, cachedAt: Date.now() };
       return index;
     })
     .finally(() => {
-      searchIndexPromise = null;
+      if (generation === catalogGeneration) searchIndexPromise = null;
     });
   return searchIndexPromise;
 }
@@ -302,6 +322,7 @@ export function preserveEmptyWebSwitch2Catalog(systemId: string, family: string,
 export async function fetchSystemConfig(systemId: string, options?: { forceRefresh?: boolean }): Promise<SystemConfig> {
   if (IS_PREVIEW_MODE) return getMockConfig(systemId);
   const forceRefresh = !!options?.forceRefresh;
+  const generation = catalogGeneration;
   const cached = systemConfigCache.get(systemId);
   if (!forceRefresh && cached && Date.now() - cached.cachedAt < SYSTEM_CONFIG_CACHE_TTL_MS) {
     return cached.config;
@@ -314,17 +335,17 @@ export async function fetchSystemConfig(systemId: string, options?: { forceRefre
   if (forceRefresh) params.set('_', String(Date.now()));
   const query = params.size ? `?${params.toString()}` : '';
   const requestUrl = apiUrl(`/api/config/${systemId}${query}`);
-  const promise = fetch(requestUrl, { cache: forceRefresh ? 'no-store' : 'default' })
+  const promise = fetch(requestUrl, { cache: forceRefresh || generation ? 'no-store' : 'default' })
     .then(async (res) => {
       if (!res.ok) throw new Error(`Failed to fetch config for ${systemId}`);
       const data = await res.json();
       // A pending Switch 2 profile can contain only media defaults, not a game catalog.
       const config = preserveEmptyWebSwitch2Catalog(systemId, getClientRuntimeProfile().family, data);
-      systemConfigCache.set(systemId, { config, cachedAt: Date.now() });
+      if (generation === catalogGeneration) systemConfigCache.set(systemId, { config, cachedAt: Date.now() });
       return config;
     })
     .finally(() => {
-      systemConfigPromises.delete(inflightKey);
+      if (generation === catalogGeneration) systemConfigPromises.delete(inflightKey);
     });
   systemConfigPromises.set(inflightKey, promise);
   return promise;

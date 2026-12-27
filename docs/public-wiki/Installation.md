@@ -1,6 +1,6 @@
 # Install EmuHub with Docker
 
-**[Open Setup Builder](https://emuhub.tv/setup/)**, choose your systems, then select **Generate Compose** and **Download**. Leave that tab open. For a NAS, enter its private IP before generating the file.
+**[Open Setup Builder](https://emuhub.tv/setup/)**, choose your systems, then select **Generate Compose** and **Download**. Leave that tab open. Keep **This computer** for a local install. For a separate server, choose **NAS or another computer** and enter its private IP before generating the file.
 
 Both containers use `gr33k420/emuhub:beta` from Docker Hub. Linux AMD64 is the tested host. No source checkout, build or Docker Hub login required.
 

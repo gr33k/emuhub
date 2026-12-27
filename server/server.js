@@ -11980,6 +11980,7 @@ const EMULATORJS_REQUIRED_RUNTIME_FILES = [
   path.join('compression', 'extractzip-modern.js'),
 ];
 let emulatorJsBootstrapPromise = null;
+let playerSetup = null;
 
 function ensureEmulatorCssAlias(log = () => {}) {
   const minCssPath = path.join(EMULATORJS_DIR, 'emulator.min.css');
@@ -12305,7 +12306,17 @@ async function ensureEmulatorJsRuntimeAvailable(reason = 'runtime request') {
         emulatorJsBootstrapPromise = (async () => {
           console.log(`[EmuHub] EmulatorJS runtime missing or invalid, bootstrapping (${reason}) using ${channel} channel...`);
           try {
-            await downloadEmulatorJsRuntime(() => {}, channel);
+            const started = Date.now();
+            const stage = (step, detail = '') => { playerSetup = { started, step, detail }; };
+            stage(1);
+            await downloadEmulatorJsRuntime(() => {}, channel, {
+              onSetupStep: stage,
+              onTransferProgress: ({ receivedBytes, totalBytes }) => {
+                const mb = n => (n / 1e6).toFixed(1);
+                stage(2, mb(receivedBytes) + (totalBytes ? ' / ' + mb(totalBytes) : '') + ' MB');
+              },
+              onCoreProgress: ({ current, total }) => stage(3, current + ' / ' + total),
+            });
             // Repair immediately after download
             if (typeof repairEmulatorJsRuntime === 'function') {
               repairEmulatorJsRuntime((msg) => console.log(`  [post-download-repair] ${msg}`));
@@ -12316,6 +12327,7 @@ async function ensureEmulatorJsRuntimeAvailable(reason = 'runtime request') {
               .then(() => invalidateRetroAchievementsRuntimeStatusCache())
               .catch((error) => serverLog('warn', 'retroachievements', error.message));
           } finally {
+            playerSetup = null;
             emulatorJsBootstrapPromise = null;
           }
         })();
@@ -13466,6 +13478,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
   }
 
   let retroArchAssets = null;
+  options.onSetupStep?.(2);
   try {
     retroArchAssets = await ensureRetroArchAssetsAvailable(log, forceCoreRefresh, {
       onProgress: options.onTransferProgress,
@@ -13531,6 +13544,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
 
   ensureDirectory(path.join(EMULATORJS_DIR, 'cores', 'reports'));
 
+  options.onSetupStep?.(3);
   const coreWorkTotal = uniqueCores.length * 2;
   const emitCoreProgress = (current, stage, core) => {
     if (!onCoreProgress) return;
@@ -13743,6 +13757,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
 
   // 6. (buildbot cores removed — now handled via Extra Cores from thec0de.com)
 
+  options.onSetupStep?.(4);
   // 7. Repair emulator.min.js only for stale appended patches/trailing footers.
   repairEmulatorJsRuntime(log);
   const finalRuntimeValidation = validateEmulatorJsRuntime();
@@ -22288,6 +22303,36 @@ function refreshConfigEntriesInBackground() {
   }).finally(() => { _configEntriesRefreshPromise = null; });
 }
 
+// Admin and Player run in separate processes. A completed scan publishes
+// scan-results.json on their shared volume, even for an empty library.
+let lastScanRevision;
+let checkingScan;
+function currentScanRevision() {
+  if (checkingScan) return checkingScan;
+  checkingScan = (async () => {
+    let revision = 'empty';
+    try {
+      const stat = await fs.promises.stat(path.join(CONFIG_DIR, 'scan-results.json'), { bigint: true });
+      revision = String(stat.mtimeNs);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    if (revision !== lastScanRevision) {
+      if (_configEntriesRefreshPromise) await _configEntriesRefreshPromise;
+      if (_configEntriesCache) {
+        refreshConfigEntriesInBackground();
+        await _configEntriesRefreshPromise;
+      }
+      _configEntriesCacheGeneration++;
+      _searchIndexCache = null;
+      _searchIndexCacheTime = 0;
+      lastScanRevision = revision;
+    }
+    return revision;
+  })().finally(() => { checkingScan = null; });
+  return checkingScan;
+}
+
 function listConfigEntries() {
   const now = Date.now();
   if (_configEntriesCache) {
@@ -27078,7 +27123,21 @@ function mountDataRoutes(server, { includeAdminDiagnostics = false } = {}) {
     res.setHeader('Cache-Control', 'private, max-age=3600');
     return res.sendFile(result.filePath);
   });
+  // Never expose maintenance logs, filenames or URLs through the player.
+  server.get('/api/player-setup', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(playerSetup ? {
+      step: playerSetup.step, detail: playerSetup.detail,
+      seconds: Math.max(0, Math.floor((Date.now() - playerSetup.started) / 1000)),
+    } : null);
+  });
+  server.get('/api/library-revision', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try { res.json({ revision: await currentScanRevision() }); }
+    catch { res.sendStatus(503); }
+  });
   server.get('/api/systems', async (req, res) => {
+    await currentScanRevision().catch(() => {});
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.setHeader('Vary', 'User-Agent, X-EmuHub-Client, X-EmuHub-iOS-Distribution');
     return handleGetSystems(req, res);
