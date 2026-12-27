@@ -27,9 +27,8 @@
 - [Controls](Controls.md) · [Game menu](Player-Menu.md)
 - [Accounts and saves](Saves-and-Accounts.md)
 - [Achievements](Achievements-and-Cheats.md) · [44 systems](Web-Achievements.md)
-- [Native clients & downloads](https://emuhub.tv/clients/)
 - [Choose a player](Clients.md)
-- [PS5 native beta](PS5-Client.md)
+- [All clients & downloads](https://emuhub.tv/clients/)
 
 **Compatibility**
 

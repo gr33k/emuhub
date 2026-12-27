@@ -291,6 +291,54 @@ function visibleDashboardSystems(systems: SystemSummary[]): SystemSummary[] {
   return systems.filter((system) => system.id !== 'neogeo');
 }
 
+type ImageUpdate = { status: 'available'; installed: string; latest: string };
+
+function ImageUpdateNotice() {
+  const [update, setUpdate] = useState<ImageUpdate | null>(null);
+  useEffect(() => {
+    let active = true;
+    async function check() {
+      if (document.hidden) return;
+      try {
+        const result = await fetchJson<ImageUpdate | { status: 'current' | 'unknown' | 'unversioned' }>('/api/admin/image-update');
+        if (active && result.status !== 'unknown') setUpdate(result.status === 'available' ? result : null);
+      } catch {
+        // A release check must never block the library or replace a known update with an error.
+      }
+    }
+    void check();
+    const timer = window.setInterval(check, 60 * 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+
+  if (!update) return null;
+  return (
+    <section aria-label="EmuHub update" className="rounded-lg border border-primary/35 bg-primary/5 px-4 py-3 text-[13px]">
+      <details>
+        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 group">
+          <span role="status" className="flex items-center gap-2 font-semibold text-primary">
+            <Download className="size-4" /> EmuHub update available
+          </span>
+          <span className="break-all text-slate-300">{update.installed} → {update.latest}</span>
+          <span className="ml-auto flex items-center gap-1 font-medium">How to update <ChevronDown className="size-4 group-open:rotate-180" /></span>
+        </summary>
+        <div className="mt-3 space-y-2 border-t border-primary/20 pt-3 text-slate-300 select-text">
+          <p>Finish games, scans and transfers first. On your server, open the folder with your Compose file.</p>
+          <p><strong>Using the Linux helper?</strong> Run <code>sh emuhub.sh update</code>. It backs up your installation before switching versions.</p>
+          <p><strong>Using Docker Compose with <code>gr33k420/emuhub:beta</code>?</strong> Back up your settings and data, then run each line in order. Stop if the pull fails.</p>
+          <pre className="overflow-x-auto rounded bg-black/40 p-3 text-xs text-slate-100">{'docker compose pull frontend management\ndocker compose up -d frontend management'}</pre>
+          <p>Nothing installs automatically. <a className="text-primary underline" href="https://github.com/gr33k/emuhub/wiki/Backup-and-Upgrades" target="_blank" rel="noopener noreferrer">Backup and update guide</a></p>
+        </div>
+      </details>
+    </section>
+  );
+}
+
 export default function AdminDashboard() {
   const [systems, setSystems] = useState<SystemSummary[]>(visibleDashboardSystems(dashboardCache?.systems || []));
   const [archiveOnlySystems, setArchiveOnlySystems] = useState<ArchiveOnlySystem[]>(dashboardCache?.archiveOnlySystems || []);
@@ -902,14 +950,14 @@ export default function AdminDashboard() {
   const updateActionLabel = coreRefreshRunning
     ? 'Updating…'
     : updateCheckState === 'loading'
-      ? 'Checking updates…'
+      ? 'Checking core updates…'
       : updateCheckState === 'error'
-        ? 'Retry update check'
+        ? 'Retry core check'
         : updateCheckState === 'idle'
-          ? 'Check updates'
+          ? 'Check core updates'
         : totalUpdateCount > 0
-          ? 'Install updates'
-          : 'Check updates';
+          ? 'Install core updates'
+          : 'Check core updates';
   const handlePrimaryUpdateAction = updateCheckState === 'idle' || updateCheckState === 'error' || totalUpdateCount === 0
     ? refreshUpdateAvailability
     : refreshCores;
@@ -950,6 +998,8 @@ export default function AdminDashboard() {
           </Button>
         </div>
       </header>
+
+      <ImageUpdateNotice />
 
       {dashboardLoadError && (
         <Alert variant="destructive" role="status">
@@ -1067,7 +1117,7 @@ export default function AdminDashboard() {
                     <StepIcon status={step.status} />
                     <span className="text-slate-300">{step.step}{step.detail ? ' · ' + step.detail : ''}</span>
                   </div>
-                )) : <p className="py-4 text-center text-[11px] text-muted-foreground">No recent activity. Check updates or run Check setup to see a live log.</p>}
+                )) : <p className="py-4 text-center text-[11px] text-muted-foreground">No recent activity. Check core updates or run Check setup to see a live log.</p>}
               </div>
             </div>
             {!setupRunning && !coreRefreshRunning && hasCheckResults && (

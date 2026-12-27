@@ -13,11 +13,15 @@ Open your server in a desktop browser. The Docker image includes the [Web Player
 
 [All 78 systems and default emulators](Systems.md) · [Search by game system or core](https://emuhub.tv/systems/)
 
-## Native beta
+## Native clients
 
-The [PS5 app](PS5-Client.md) is in private beta for jailbroken consoles on firmware 4.03. It runs games on the console and connects to the same library. Native apps are separate from the Docker image.
+[Compare devices](Clients.md) · [Find a download](https://emuhub.tv/clients/)
 
-These games have launched on the PS5. Some reached a menu or title screen, so check compatibility for the games you want to play. For GameCube, we recommend native play.
+The library is shared, but each device runs its own emulators. A game that launches on one client won’t necessarily run on another. Native apps are separate from Docker.
+
+### Games tested on PlayStation 5
+
+These examples are from a [jailbroken PS5](PS5-Client.md) on firmware 4.03. Some games reached only a menu or title screen. The results don’t apply to Windows, macOS, iOS, Android, Fire TV or LG webOS.
 
 | System | In a browser | Example launched on PS5 |
 | --- | --- | --- |

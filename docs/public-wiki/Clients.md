@@ -1,30 +1,28 @@
 # Choose a player
 
-**[Native clients & downloads](https://emuhub.tv/clients/)** · Check which apps are available and where to get them.
+[**Client directory and downloads**](https://emuhub.tv/clients/) · [Game compatibility](Client-Core-Matrix.md) · [Pair a browser](Pair-a-Device.md)
 
-Use the **[Web Player](Frontend.md)** to play in a desktop browser. A **native app** connects to the same library and runs games directly on your console, PC, phone or TV.
+The Web Player comes with your server. Native apps connect to the same library but run games on the device you’re holding or sitting in front of. You don’t need a second server.
 
-[See where each system plays](Client-Core-Matrix.md) · [Pair another browser](Pair-a-Device.md)
+| Player | Where to play | Availability |
+| --- | --- | --- |
+| [Web Player](Frontend.md) | Open your server in a desktop browser. | [Included with EmuHub](https://emuhub.tv/clients/#web) |
+| [Windows](Windows-Desktop.md) | Desktop PCs and laptops. The player is separate from Windows Server. | [Windows releases](https://emuhub.tv/clients/#windows) |
+| macOS | Mac desktops and MacBooks. Use the Web Player while a native app is under consideration. | [Mac status](https://emuhub.tv/clients/#macos) |
+| iPhone & iPad | The planned iOS app will have touch layouts for both screen sizes. | [iOS releases](https://emuhub.tv/clients/#ios) |
+| Android | Phones and tablets. Choose the Android app rather than the Fire TV package. | [Android releases](https://emuhub.tv/clients/#android) |
+| Fire TV | Fire TV devices and streaming sticks. | [Fire TV releases](https://emuhub.tv/clients/#firetv) |
+| LG webOS | LG smart TVs running webOS. | [LG webOS releases](https://emuhub.tv/clients/#webos) |
+| [PlayStation 5](PS5-Client.md) | A jailbroken PS5 is required. Tested on firmware 4.03. Other versions may work but haven’t been confirmed. | [PS5 releases](https://emuhub.tv/clients/#ps5) |
 
-## Native apps
+## Find an installer
 
-| Device | Availability |
-| --- | --- |
-| [PlayStation 5](PS5-Client.md) | First native beta, currently private. Requires a jailbroken PS5. Tested on firmware 4.03. |
-| [Windows desktop](Windows-Desktop.md), iPhone and iPad | Next after PS5. Windows Server is a separate edition for hosting your library. |
-| Android, Fire TV and LG webOS | Native apps planned. |
-| Mac | Play in a browser today. A native app is under consideration. |
+The [directory](https://emuhub.tv/clients/) checks GitHub every ten minutes. Each device has its own release schedule. If you see a status without a download, there’s no public installer listed for that device. A beta is an early release. If both versions are offered, choose the stable release for everyday play.
 
-[Switch 2 games](System-switch2.md) run through the PS5 beta. An [app for the Switch 2 console](Switch-2-Client.md) is a separate project.
+Already running EmuHub? Go to **Admin → Clients → Check releases**. Select a version to read its release notes. For a beta, follow the release link. Admin reserves direct downloads for stable packages.
 
-## Find a release
+Updating Docker updates the Web Player and Admin, not the apps installed on your devices. See [Back up or update EmuHub](Backup-and-Upgrades.md).
 
-Go to **Admin → Clients → Check releases**. Choose **Releases** beside a device to open its GitHub page. Preview versions are listed separately from stable installers. Private repositories require access.
+## Can I play every system on every device?
 
-## For developers
-
-The client repositories are private. The following **public PS5 projects** cover individual emulators, not the EmuHub app. See each project for build instructions and technical details.
-
-- [RetroArch for PS5](https://github.com/gr33k/EmuHub-PS5-RetroArch)
-- [PS5SX2](https://github.com/gr33k/EmuHub-PS5SX2)
-- [Vita3K for PS5](https://github.com/gr33k/EmuHub-Vita3K-PS5)
+No. The wheel can show games that the current player can’t launch. Check [where each system plays](Client-Core-Matrix.md) before choosing a device. For example, [Switch 2 games](System-switch2.md) in your library are different from [running EmuHub on a Switch 2](Switch-2-Client.md).
