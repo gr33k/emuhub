@@ -1,20 +1,20 @@
 # Reverse proxy and HTTPS
 
-You do **not** need a reverse proxy for an initial LAN-only EmuHub installation. Use the [LAN example](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.yml) first. For public access, give the frontend a trusted HTTPS address. In the supplied proxy stack, Management and proxy administration bind to the Docker host’s loopback interface, not its LAN address. Forward only the player through the proxy.
+You do **not** need a reverse proxy for an initial LAN-only EmuHub installation. Use the [LAN example](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.yml) first. For public access, give the frontend a trusted HTTPS address. In the supplied proxy stack, Management and proxy administration bind to the Docker host’s loopback interface, not its LAN address. Forward only the player through the proxy.
 
 ## Nginx Proxy Manager in the same stack
 
-Choose the [all-system stack](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.proxy-manager.all.yml), [two-system starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.proxy-manager.yml) or [setup builder](Setup-Builder.md). If you already run a reverse proxy on ports 80 and 443, do not start a second one.
+Choose the [all-system stack](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.proxy-manager.all.yml), [two-system starter](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.proxy-manager.yml) or [copy-paste example](Setup-Builder.md). If you already run a reverse proxy on ports 80 and 443, do not start a second one.
 
-1. Save the downloaded template as `compose.yml`. Next to it create a private `.env` as below. Set your domain and email, and generate a unique long password. See the [release notes](Release-Status.md) to pin the image by digest. Use an unused private Docker subnet and a fixed address inside it, distinct from your LAN, VPN and other Docker networks. The setup builder supplies a matching pair. Never commit this file. Docker administrators can see the initial proxy password.
+1. Save the downloaded template as `compose.yml`. Next to it create a private `.env` as below. Set your domain and email, and generate a unique long password. See the [release notes](Release-Status.md) to pin the image by digest. Use an unused private Docker subnet and a fixed address inside it, distinct from your LAN, VPN and other Docker networks. The example below uses a matching pair. Never commit this file. Docker administrators can see the initial proxy password.
 
    ```dotenv
    EMUHUB_IMAGE=gr33k420/emuhub:beta
    EMUHUB_DOMAIN=games.example.com
    NPM_ADMIN_EMAIL=owner@example.com
    NPM_ADMIN_PASSWORD=
-   EMUHUB_PROXY_SUBNET=
-   EMUHUB_PROXY_IP=
+   EMUHUB_PROXY_SUBNET=10.203.241.0/24
+   EMUHUB_PROXY_IP=10.203.241.11
    ```
 
 2. Review the [ROM paths](Installation.md), then run the commands below. Complete the [first admin setup](Installation.md#first-run) at `http://localhost:3000` before opening access. For a remote Docker host, run `ssh -L 3000:127.0.0.1:3000 -L 8181:127.0.0.1:81 user@docker-host` on your computer and use local ports 3000 and 8181.

@@ -2,6 +2,12 @@
 
 Choose the computer that runs EmuHub. Neither method needs Python. The `:beta` tag points to the current build. An existing installation only changes when you pull and apply an update.
 
+**Used the one-file LAN stack?** Before your first update, create `.env` next to `compose.yml` with this line. If you already have a `.env`, keep it.
+
+```dotenv
+EMUHUB_IMAGE=gr33k420/emuhub:beta
+```
+
 <details>
 <summary><strong>Windows or Mac:</strong> Update with Docker Desktop</summary>
 

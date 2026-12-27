@@ -49,12 +49,13 @@ export function makePlan(input, catalog) {
   if (!MODES.has(mode)) throw new Error('Choose a supported network mode');
   const image = String(input.image || '').trim();
   if (!TOKEN.test(image) || image.includes('//')) throw new Error('Enter an image tag or digest you are authorized to use');
-  const lanHost = safeHost(input.lanHost, 'LAN host');
+  const lanHost = safeHost(input.lanHost || (mode === 'lan-https' ? '' : 'localhost'), 'LAN host');
   const frontendPort = port(input.frontendPort || 8080, 'Frontend port');
   const managementPort = port(input.managementPort || 3000, 'Management port');
   if (frontendPort === managementPort) throw new Error('Frontend and management ports must differ');
   const selected = new Set(input.systemIds || []);
   if (!Array.isArray(input.systemIds)) throw new Error('System selection must be a list');
+  if (!selected.size) throw new Error('Select at least one system');
   const known = new Map(catalog.systems.map(system => [system.id, system]));
   for (const id of selected) if (!known.has(id)) throw new Error(`Unknown system: ${id}`);
   const systems = [...selected].map(id => known.get(id)).sort((a, b) => a.id.localeCompare(b.id));
@@ -100,7 +101,9 @@ export function makePlan(input, catalog) {
   const frontendPorts = publicProxy ? '' : `    ports:\n      - "${frontendPort}:80"${https ? '\n      - "8443:8443"' : ''}\n`;
   const managementPorts = `    ports:\n      - "${publicProxy ? '127.0.0.1:' : ''}${managementPort}:3000"${https ? '\n      - "3443:3443"' : ''}\n`;
   const network = publicProxy ? '    networks: [emuhub]\n' : '';
-  const compose = `# Generated EmuHub starter stack. Review the image and paths before use.
+  const needsEnv = publicProxy || image !== 'gr33k420/emuhub:beta';
+  const imageRef = needsEnv ? '${EMUHUB_IMAGE:?Set EMUHUB_IMAGE in .env}' : '${EMUHUB_IMAGE:-gr33k420/emuhub:beta}';
+  const compose = `# Edit the game folders on the left.
 x-emuhub-volumes: &emuhub-volumes
 ${volumes}
 
@@ -109,7 +112,7 @@ ${sharedEnvironment}
 
 services:
   frontend:
-    image: \${EMUHUB_IMAGE:?Set EMUHUB_IMAGE in .env}
+    image: ${imageRef}
     environment:
       <<: *emuhub-environment
       SERVER_MODE: frontend
@@ -118,7 +121,7 @@ ${frontendPorts}    volumes: *emuhub-volumes
 ${network}    restart: unless-stopped
 
   management:
-    image: \${EMUHUB_IMAGE:?Set EMUHUB_IMAGE in .env}
+    image: ${imageRef}
     environment:
       <<: *emuhub-environment
       SERVER_MODE: management
@@ -154,11 +157,10 @@ networks:
     ...(publicProxy ? [`EMUHUB_DOMAIN=${domain}`, `NPM_ADMIN_EMAIL=${email}`, `NPM_ADMIN_PASSWORD=${password}`, `EMUHUB_PROXY_SUBNET=${proxy.subnet}`, `EMUHUB_PROXY_IP=${proxy.ip}`] : []),
   ].join('\n') + '\n';
   const warnings = [
-    ...(mode === 'lan-http' ? ['HTTP on another LAN device is not a browser secure context; some threaded/browser features require trusted HTTPS. Never forward these ports to the internet.'] : []),
+    ...(mode === 'lan-http' ? ['Keep both ports private. Some games need HTTPS.'] : []),
     ...(https ? ['The built-in certificate is self-signed. Each browser/device must trust it once; no software can remove a browser trust warning without a trusted certificate.'] : []),
     ...(publicProxy ? ['The proxy is installed but its host and certificate still require first-run setup. Keep its admin port and EmuHub management private; only forward ports 80/443. Check that your chosen Docker subnet does not overlap your LAN or VPN.'] : []),
-    'Selected systems add ROM mounts only. Enable/download optional cores in EmuHub Settings after startup; Compose cannot install or qualify them.',
   ];
   const folders = ['config', 'data', ...systems.map(s => `roms/${s.id}`), ...(publicProxy ? ['proxy/data', 'proxy/letsencrypt'] : [])];
-  return { compose, env, warnings, folders, mode, lanHost, frontendPort, managementPort, domain };
+  return { compose, env, needsEnv, warnings, folders, mode, lanHost, frontendPort, managementPort, domain };
 }

@@ -6,22 +6,15 @@ Already running EmuHub? Use [Backups and upgrades](Backup-and-Upgrades.md) inste
 
 ## 1. Make an empty folder
 
-[Download the starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.yml) and save it as **compose.yml**. In the same folder make a plain-text file named **.env** with this single line:
-
-```dotenv
-EMUHUB_IMAGE=gr33k420/emuhub:beta
-```
-
-On Windows, show file extensions so neither filename ends in `.txt`. Don’t use `:latest`.
+[Copy the home stack](Setup-Builder.md) or [download it](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.yml). Save it as **compose.yml**. The default ports are `3000` for Admin and `8080` for the Web Player. If a port is taken, change only the number before the colon.
 
 ## 2. Add a game
 
-Create these folders next to the two files. Put one NES game in `roms/nes` or one SNES game in `roms/snes`. Start with an uncompressed `.nes` or `.sfc` file.
+Create these folders next to `compose.yml`. Put one NES game in `roms/nes` or one SNES game in `roms/snes`. Start with an uncompressed `.nes` or `.sfc` file.
 
 ```text
 emuhub/
   compose.yml
-  .env
   config/
   data/
   roms/
@@ -48,7 +41,7 @@ Look for **frontend** and **management**. The first startup can take longer whil
 
 Open `http://localhost:3000` on the server, or replace `localhost` with the server’s LAN address from another computer. Don’t forward this port to the internet.
 
-For a fresh install, read the one-time setup token privately from the same terminal:
+Wait for the setup form to appear. It creates the token. Read the one-time setup token privately from the same terminal:
 
 ```sh
 docker compose exec -T management cat /config/secrets/account-bootstrap.token

@@ -5,7 +5,7 @@
 <h1 align="center">EmuHub</h1>
 <p align="center"><strong>Configure it once, play anywhere.</strong></p>
 <p align="center">
-  <a href="docs/public-wiki/Installation.md"><strong>Install with Docker</strong></a> &nbsp;·&nbsp;
+  <a href="docs/public-wiki/Setup-Builder.md"><strong>Install with Docker</strong></a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Systems.md">Systems</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Controls.md">Controls</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Home.md">Player &amp; Admin guide</a> &nbsp;·&nbsp;
@@ -41,18 +41,20 @@ Both services use the same Linux AMD64 Docker image. A Windows Server edition is
 
 ## Start with one game
 
-The starter includes folders for NES and SNES. If you already have a collection, choose a full template below.
+**[Copy the Docker stack](docs/public-wiki/Setup-Builder.md)** and save it as `compose.yml`. [Have a bigger library? Use the 78-system file](docs/public-wiki/examples/compose.lan.all.yml) and remove any folders you don't need.
 
-1. **Choose a template** and follow the [Docker setup guide](docs/public-wiki/Installation.md). Start with the LAN version if you're playing at home.
-2. **Add a game you own.** For the starter template, put an NES game in `roms/nes` or an SNES game in `roms/snes`. Open Admin, create the first administrator account and run **ROM Scanner**.
-3. **Play.** Open Web Player, choose the system and select your game. Press **Enter** to launch.
+1. Change the paths on the left to your game folders. Keep `/roms/nes:ro` and the other container paths as they are.
+2. Keep the default ports or change the first number in `8080:80` and `3000:3000`.
+3. Run these commands in the same folder:
 
-| Docker Compose | NES & SNES starter | All 78 system folders |
-| --- | --- | --- |
-| Home network | [LAN starter](docs/public-wiki/examples/compose.lan.yml) | [LAN full](docs/public-wiki/examples/compose.lan.all.yml) |
-| Nginx Proxy Manager | [HTTPS starter](docs/public-wiki/examples/compose.proxy-manager.yml) | [HTTPS full](docs/public-wiki/examples/compose.proxy-manager.all.yml) |
+```sh
+docker compose pull
+docker compose up -d
+```
 
-Already have folders on a NAS? [Build a Compose file with your own paths](docs/public-wiki/Setup-Builder.md). For remote play, [set up HTTPS](docs/public-wiki/Reverse-Proxy.md) for **Web Player only**.
+Open **Admin** at `http://localhost:3000` and [set up your first account](docs/public-wiki/First-Game.md). Run **ROM Scanner**, then visit **Web Player** at `http://localhost:8080`. From another device, use your server's LAN address instead of `localhost`.
+
+[Installation guide](docs/public-wiki/Installation.md) · [Optional HTTPS with Nginx Proxy Manager](docs/public-wiki/Reverse-Proxy.md)
 
 ## At the wheel
 

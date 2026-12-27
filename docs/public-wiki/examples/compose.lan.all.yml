@@ -1,4 +1,4 @@
-# All registered systems. Set EMUHUB_IMAGE in .env and remove unused mounts. Trusted LAN only.
+# Home network. Change the game folders on the left. Remove systems you do not use.
 x-emuhub-volumes: &emuhub-volumes
   - ./config:/config
   - ./data:/data
@@ -83,7 +83,7 @@ x-emuhub-volumes: &emuhub-volumes
 
 services:
   frontend:
-    image: ${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    image: ${EMUHUB_IMAGE:-gr33k420/emuhub:beta}
     environment:
       SERVER_MODE: frontend
       FRONTEND_PORT: "80"
@@ -94,7 +94,7 @@ services:
     restart: unless-stopped
 
   management:
-    image: ${EMUHUB_IMAGE:?Set an authorized reviewed image}
+    image: ${EMUHUB_IMAGE:-gr33k420/emuhub:beta}
     environment:
       SERVER_MODE: management
       MANAGEMENT_PORT: "3000"
