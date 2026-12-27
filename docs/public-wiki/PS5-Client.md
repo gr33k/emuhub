@@ -6,6 +6,12 @@ The PS5 client requires a jailbroken console. We’ve tested firmware **4.03** w
 
 Browse the same wheel you use in your browser, pick a game with your DualSense and play it on the console. Your server hosts the library. The PS5 runs the game.
 
+## First setup
+
+Enable LAN HTTPS on the server and pair the console directly on your local network. Sign in with a player allowed on that console. For games that need system files, check [BIOS and firmware](BIOS-and-Firmware.md) in Admin before launching.
+
+Seeing games on the wheel confirms that the client can read your library. It does not mean the console has the files its emulator needs. The nightly server can report BIOS availability to compatible clients, but the console still checks its own setup.
+
 ## Games we’ve launched on PS5
 
 We’ve used the same console for *1941: Counter Attack* on SuperGrafx and the games below. These are examples of games that have started on hardware. Some reached the title screen or menu; performance and controls vary by game.
