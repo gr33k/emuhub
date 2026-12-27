@@ -82,7 +82,7 @@ export function makePlan(input, catalog) {
   const volumes = [
     '  - ./config:/config',
     '  - ./data:/data',
-    ...systems.map(s => `  - ./roms/${s.id}:${s.romPath}:ro`),
+    ...systems.map(s => `  - /mnt/games/${s.id}:${s.romPath}:ro`),
   ].join('\n');
   const https = mode === 'lan-https';
   const publicProxy = mode === 'public-npm';
@@ -103,7 +103,7 @@ export function makePlan(input, catalog) {
   const network = publicProxy ? '    networks: [emuhub]\n' : '';
   const needsEnv = publicProxy || image !== 'gr33k420/emuhub:beta';
   const imageRef = needsEnv ? '${EMUHUB_IMAGE:?Set EMUHUB_IMAGE in .env}' : '${EMUHUB_IMAGE:-gr33k420/emuhub:beta}';
-  const compose = `# Edit the game folders on the left.
+  const compose = `# Replace /mnt/games/... on the left with full paths on your Docker host.
 x-emuhub-volumes: &emuhub-volumes
 ${volumes}
 
@@ -161,6 +161,6 @@ networks:
     ...(https ? ['The built-in certificate is self-signed. Each browser/device must trust it once; no software can remove a browser trust warning without a trusted certificate.'] : []),
     ...(publicProxy ? ['The proxy is installed but its host and certificate still require first-run setup. Keep its admin port and EmuHub management private; only forward ports 80/443. Check that your chosen Docker subnet does not overlap your LAN or VPN.'] : []),
   ];
-  const folders = ['config', 'data', ...systems.map(s => `roms/${s.id}`), ...(publicProxy ? ['proxy/data', 'proxy/letsencrypt'] : [])];
+  const folders = ['config', 'data', ...systems.map(s => `/mnt/games/${s.id}`), ...(publicProxy ? ['proxy/data', 'proxy/letsencrypt'] : [])];
   return { compose, env, needsEnv, warnings, folders, mode, lanHost, frontendPort, managementPort, domain };
 }

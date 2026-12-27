@@ -10,19 +10,16 @@ Already running EmuHub? Use [Backups and upgrades](Backup-and-Upgrades.md) inste
 
 ## 2. Add a game
 
-Create these folders next to `compose.yml`. Put one NES game in `roms/nes` or one SNES game in `roms/snes`. Start with an uncompressed `.nes` or `.sfc` file.
+Use an existing game folder on your Docker host. For example, if your games are in `/mnt/games/nes` and `/mnt/games/snes`, your two ROM lines will look like this:
 
-```text
-emuhub/
-  compose.yml
-  config/
-  data/
-  roms/
-    nes/
-    snes/
+```yaml
+  - /mnt/games/nes:/roms/nes:ro
+  - /mnt/games/snes:/roms/snes:ro
 ```
 
-The two containers read the games but write settings and media to `config` and `data`. Keep both folders when you update.
+Replace the path before the first colon with your **full folder path**. Delete the line for any system you don't use. Start with one uncompressed `.nes` or `.sfc` file.
+
+Keep `./config` and `./data` beside `compose.yml`. Those folders hold your settings, saves and artwork.
 
 ## 3. Start EmuHub
 

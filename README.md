@@ -41,9 +41,16 @@ Both services use the same Linux AMD64 Docker image. A Windows Server edition is
 
 ## Start with one game
 
-**[Copy the Docker stack](docs/public-wiki/Setup-Builder.md)** and save it as `compose.yml`. [Have a bigger library? Use the 78-system file](docs/public-wiki/examples/compose.lan.all.yml) and remove any folders you don't need.
+**[Copy the Docker stack](docs/public-wiki/Setup-Builder.md)** and save it as `compose.yml`, or download one of these files. For public access, follow the [proxy setup guide](docs/public-wiki/Reverse-Proxy.md).
 
-1. Change the paths on the left to your game folders. Keep `/roms/nes:ro` and the other container paths as they are.
+| Stack | NES & SNES | All 78 systems |
+| --- | --- | --- |
+| **Home network** · Admin + Web Player, no proxy | [LAN starter](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.yml) | [All systems, no proxy](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.all.yml) |
+| **Public Web Player** · Admin + Web Player + Nginx Proxy Manager | [Proxy starter](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.proxy-manager.yml) | [Full stack, all systems](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.proxy-manager.all.yml) |
+
+For a home network:
+
+1. Replace `/mnt/games/nes` and `/mnt/games/snes` on the left with full paths to your game folders. Keep `/roms/nes:ro` and the other container paths as they are.
 2. Keep the default ports or change the first number in `8080:80` and `3000:3000`.
 3. Run these commands in the same folder:
 

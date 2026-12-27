@@ -2,7 +2,10 @@
 x-volumes: &volumes
   - ./config:/config
   - ./data:/data
-  - ./roms/nes:/roms/nes:ro
+
+  # ROM folders: replace /mnt/games/... with full paths on your Docker host.
+  # Keep the /roms/...:ro side unchanged. Delete any unused lines.
+  - /mnt/games/nes:/roms/nes:ro
 
 x-environment: &environment
   LAN_HTTPS_ENABLED: "false"
