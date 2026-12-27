@@ -6,11 +6,31 @@ const latest = 'v1.0.0-beta.10';
 const list = [installed,latest].map((tag,i) => tag+' sha256:'+String(i).repeat(64)).join('\n');
 
 test('respect channel order, numeric versions, pinned versions and stable promotion', () => {
-  assert.deepEqual(checkList(installed,list),{status:'available',installed,latest});
+  assert.deepEqual(checkList(installed,list),{status:'available',installed,latest,digest:'sha256:'+'1'.repeat(64)});
   assert.equal(checkList(latest,list).status,'current');
   assert.equal(checkList('v1.0.0-beta.8',list).status,'unknown');
   assert.equal(checkList(latest,list.split('\n').reverse().join('\n')).status,'unknown');
   assert.equal(checkList(installed,list.replace(latest,'v1.0.0')).status,'available');
+});
+
+test('admin confirmation must match the offer and helper session', async () => {
+  const { offer, confirm } = require('./image-update.cjs');
+  const update = checkList(installed, list);
+  const challenge = 'a'.repeat(48);
+  const calls = [];
+  const send = async data => {
+    calls.push(data);
+    if (data === 'check') return challenge;
+    return data === [challenge, installed, latest, update.digest].join(' ') ? 'accepted' : '';
+  };
+  assert.equal(await offer(update, async () => ''), update);
+  const body = { ...await offer(update, send), confirmed: true };
+  for (const change of [{confirmed:false}, {digest:'other'}, {latest:'other'}, {installed:latest}, {challenge:'bad'}]) {
+    assert.equal(await confirm(update, {...body,...change}, send),false);
+  }
+  assert.deepEqual(calls,['check']);
+  assert.equal(await confirm(update,{...body,challenge:'b'.repeat(48)},send),false);
+  assert.equal(await confirm(update,body,send),true);
 });
 
 test('skip unversioned builds, share in-flight checks and expire the cache',async () => {

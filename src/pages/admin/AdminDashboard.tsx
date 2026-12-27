@@ -291,30 +291,67 @@ function visibleDashboardSystems(systems: SystemSummary[]): SystemSummary[] {
   return systems.filter((system) => system.id !== 'neogeo');
 }
 
-type ImageUpdate = { status: 'available'; installed: string; latest: string };
+type ImageUpdate = { status: 'available'; installed: string; latest: string; digest: string; challenge?: string };
 
 function ImageUpdateNotice() {
   const [update, setUpdate] = useState<ImageUpdate | null>(null);
+  const [requested, setRequested] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  async function install(release: ImageUpdate) {
+    if (requested || !release.challenge || !window.confirm(
+      `Back up and install ${release.latest}?\n\nMake sure everyone has finished playing, scanning and transferring games. Both services will pause while the backup is made and verified. Allow space for a full copy of config and data.`
+    )) return;
+    setMessage('');
+    setRequested(release.latest);
+    try {
+      const fresh = await fetchJson<ImageUpdate>('/api/admin/image-update');
+      if (!fresh.challenge || fresh.installed !== release.installed || fresh.latest !== release.latest ||
+          fresh.digest !== release.digest) {
+        setMessage('The update or helper changed. Refresh this page before trying again.');
+        setRequested(null);
+        return;
+      }
+      const response = await fetch(`${API_BASE}/api/admin/image-update`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-EmuHub-Update': 'confirm' },
+        body: JSON.stringify({ ...fresh, confirmed: true }),
+      });
+      if (response.status === 202) return;
+      setMessage(response.status === 423 ? 'A library task is running. Try again when it finishes.' :
+        'Update not accepted. Check the server helper, then refresh this page.');
+      setRequested(null);
+    } catch {
+      setMessage('Connection interrupted. Check the server helper before retrying.');
+    }
+  }
   useEffect(() => {
     let active = true;
+    const started = Date.now();
     async function check() {
       if (document.hidden) return;
+      if (requested && Date.now() - started > 30 * 60000) {
+        setMessage('Still waiting for confirmation. Check the server helper and refresh this page.');
+        return;
+      }
       try {
-        const result = await fetchJson<ImageUpdate | { status: 'current' | 'unknown' | 'unversioned' }>('/api/admin/image-update');
+        const result = await fetchJson<ImageUpdate | { status: 'current' | 'unknown' | 'unversioned'; installed?: string }>('/api/admin/image-update');
+        if (requested) {
+          if (active && result.installed === requested) window.location.reload();
+          return;
+        }
         if (active && result.status !== 'unknown') setUpdate(result.status === 'available' ? result : null);
       } catch {
         // A release check must never block the library or replace a known update with an error.
       }
     }
     void check();
-    const timer = window.setInterval(check, 60 * 60 * 1000);
+    const timer = window.setInterval(check, requested ? 10000 : 60 * 60 * 1000);
     document.addEventListener('visibilitychange', check);
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, []);
+  }, [requested]);
 
   if (!update) return null;
   return (
@@ -325,13 +362,23 @@ function ImageUpdateNotice() {
             <Download className="size-4" /> EmuHub update available
           </span>
           <span className="break-all text-slate-300">{update.installed} → {update.latest}</span>
-          <span className="ml-auto flex items-center gap-1 font-medium">How to update <ChevronDown className="size-4 group-open:rotate-180" /></span>
+          <span className="ml-auto flex items-center gap-1 font-medium">{update.challenge ? 'Review update' : 'How to update'} <ChevronDown className="size-4 group-open:rotate-180" /></span>
         </summary>
         <div className="mt-3 space-y-2 border-t border-primary/20 pt-3 text-slate-300 select-text">
+          {update.challenge ? <>
+            <p>Finish games, scans and transfers first. Both services pause for a verified backup before switching versions.</p>
+            <button type="button" disabled={!!requested} onClick={() => void install(update)}
+              className="rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-60">
+              {requested ? 'Waiting for the server…' : 'Back up and update'}
+            </button>
+            <p role="status">{message || (requested && 'This page will reload when the new version responds. Check the helper on your server for progress.')}</p>
+          </> : <>
           <p>Finish games, scans and transfers first. On your server, open the folder with your Compose file.</p>
+          <p>To update here, start <code>sh emuhub.sh listen</code> on your Linux server, then refresh this page.</p>
           <p><strong>Using the Linux helper?</strong> Run <code>sh emuhub.sh update</code>. It backs up your installation before switching versions.</p>
           <p><strong>Using Docker Compose with <code>gr33k420/emuhub:beta</code>?</strong> Back up your settings and data, then run each line in order. Stop if the pull fails.</p>
           <pre className="overflow-x-auto rounded bg-black/40 p-3 text-xs text-slate-100">{'docker compose pull frontend management\ndocker compose up -d frontend management'}</pre>
+          </>}
           <p>Nothing installs automatically. <a className="text-primary underline" href="https://github.com/gr33k/emuhub/wiki/Backup-and-Upgrades" target="_blank" rel="noopener noreferrer">Backup and update guide</a></p>
         </div>
       </details>

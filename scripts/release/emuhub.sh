@@ -9,8 +9,8 @@ action=${1:-check}
 die() { echo "EmuHub: $*" >&2; exit 1; }
 compose() { docker compose --env-file .env -f compose.yml "$@"; }
 case "$action" in
-  start|backup|check|update) ;;
-  *) die 'Use: sh emuhub.sh [start [server-ip]|check|backup|update]' ;;
+  start|backup|check|update|listen|wait-for-admin) ;;
+  *) die 'Use: sh emuhub.sh [start [server-ip]|check|backup|update|listen]' ;;
 esac
 
 [ -z "${DOCKER_HOST-}${EMUHUB_IMAGE-}${COMPOSE_FILE-}${COMPOSE_PROJECT_NAME-}${COMPOSE_ENV_FILES-}" ] ||
@@ -41,6 +41,51 @@ done
 for f in *compose.override.y*ml; do
   [ ! -e "$f" ] || die 'Custom Compose overrides need a manual backup and update.'
 done
+# A foreground listener holds no maintenance lock. Each request gets a fresh
+# process, which rechecks the running stack and the official digest list.
+confirmed=
+if [ "$action" = listen ]; then
+  echo 'Waiting for confirmation in Admin. No automatic installs. Ctrl+C to stop.'
+  while :; do
+    if ! sh "$0" wait-for-admin; then
+      echo 'Helper disconnected or update failed. Check the log before retrying.' >&2
+      sleep 10
+    fi
+  done
+fi
+if [ "$action" = wait-for-admin ]; then
+  listener=$(compose ps -q management)
+  [ -n "$listener" ] || die 'Start Admin first.'
+  # Linux abstract socket: no published port, file, shared volume or queued
+  # requests. Bind once in Admin's network namespace, then exit on acceptance.
+  confirmed=$(docker exec "$listener" node -e '
+    const net = require("node:net");
+    const key = require("node:crypto").randomBytes(24).toString("hex");
+    let accepted = false;
+    const server = net.createServer({allowHalfOpen:true}, socket => {
+      let line = "";
+      socket.on("error", () => {}).setTimeout(2500, () => socket.destroy());
+      socket.on("data", buf => {
+        line += buf.toString();
+        if (line.length > 240) socket.destroy();
+      });
+      socket.on("end", () => {
+        if (accepted) return socket.destroy();
+        if (line === "check") return socket.end(key);
+        const [token, ...fields] = line.split(" ");
+        if (token !== key || fields.length !== 3) return socket.destroy();
+        accepted = true;
+        server.close();
+        socket.end("accepted");
+        console.log(fields.join(" "));
+      });
+    });
+    server.listen("\0emuhub-update-v1");
+    setTimeout(() => process.exit(0), 300000).unref();
+  ') || die 'Cannot connect to Admin. Check for another listener.'
+  [ -n "$confirmed" ] || exit 0
+  action=update
+fi
 lock=.emuhub-maintenance
 mkdir "$lock" || die 'Another operation may be running. Check before removing the lock.'
 resume=no
@@ -135,6 +180,11 @@ if [ "$action" != backup ]; then
     {if (repo "@" $2 == old && (ref==old || ref==repo ":beta" || repo ":" $1 == ref)) found=1}
     END {if (bad || !found) exit 1; print $1, $2}
   ' "$lock/releases") || die 'Unknown release or invalid release list. Nothing stopped.'
+  if [ -n "$confirmed" ]; then
+    current=$(awk -v old="$old" -v repo="$repo" 'repo "@" $2 == old {print $1}' "$lock/releases")
+    [ "$admin" = "$listener" ] && [ "$confirmed" = "$current $pair" ] ||
+      die 'The running stack or release changed. Refresh Admin and confirm again.'
+  fi
   target=$repo@${pair#* }
   echo "Available: ${pair%% *}"
   if [ "$target" = "$old" ]; then
@@ -150,9 +200,11 @@ fi
 
 echo 'Finish games, transfers and scans first. Both services will pause for a full backup.'
 echo 'Keep the backups folder private. It includes credentials, artwork and saves.'
-printf 'Continue? [y/N] '
-read -r answer || answer=
-case "$answer" in y|Y|yes|YES) ;; *) echo 'Cancelled.'; exit 0 ;; esac
+if [ -z "$confirmed" ]; then
+  printf 'Continue? [y/N] '
+  read -r answer || answer=
+  case "$answer" in y|Y|yes|YES) ;; *) echo 'Cancelled.'; exit 0 ;; esac
+fi
 [ ! -L backups ] || die 'Use a local backups folder, not a link.'
 mkdir -p backups
 dest=$(mktemp -d "backups/$(date -u +%Y%m%d-%H%M%S)-XXXXXX")
