@@ -41,7 +41,9 @@ Both services use the same Linux AMD64 Docker image. A Windows Server edition is
 
 ## Start with one game
 
-**[Copy the Docker stack](docs/public-wiki/Setup-Builder.md)** and save it as `compose.yml`, or download one of these files. For public access, follow the [proxy setup guide](docs/public-wiki/Reverse-Proxy.md).
+**[Open Setup Builder](https://emuhub.tv/setup/)**, choose your systems and download `compose.yml`. Leave that tab open to create your account. For a NAS, enter its private IP before generating the file.
+
+Prefer a standard file? **[Copy the Docker stack](docs/public-wiki/Setup-Builder.md)** and save it as `compose.yml`, or download one of these files. For public access, follow the [proxy setup guide](docs/public-wiki/Reverse-Proxy.md).
 
 | Stack | NES & SNES | All 78 systems |
 | --- | --- | --- |
@@ -58,7 +60,9 @@ For a home network:
 docker compose up -d
 ```
 
-Open **Admin** at `http://localhost:3000` and [set up your first account](docs/public-wiki/First-Game.md). Run **ROM Scanner**, then visit **Web Player** at `http://localhost:8080`. From another device, use your server's LAN address instead of `localhost`.
+Return to the Builder and click **Open Admin** within an hour. Choose a username and password. Using a standard file instead? Save [emuhub.sh](https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/release/emuhub.sh) beside `compose.yml` and run `sh emuhub.sh start` on Linux to start both services and print a private 15-minute link. [First sign-in help](docs/public-wiki/Installation.md#first-sign-in-only).
+
+Run **ROM Scanner**, then visit **Web Player** at `http://localhost:8080`. From another device, use your server's LAN address instead of `localhost`.
 
 [Installation guide](docs/public-wiki/Installation.md) · [Optional HTTPS with Nginx Proxy Manager](docs/public-wiki/Reverse-Proxy.md)
 

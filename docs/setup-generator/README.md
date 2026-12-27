@@ -1,8 +1,12 @@
-# Optional system picker
+# Setup Builder
 
-**Just want to run EmuHub?** [Copy the Docker stack](../public-wiki/Setup-Builder.md), fill in your paths and ports, and start it. Docker pulls the published image. No build or extra tools required.
+[Open the Builder](https://emuhub.tv/setup/) on the computer you'll use to access Admin. For a NAS, enter its private IPv4 address. Select your systems, generate and download `compose.yml`. Keep the tab open. Edit the game paths, run `docker compose up -d` on the Docker host and click **Open Admin** within an hour.
 
-To choose systems from a list instead, extract the [source archive](https://github.com/gr33k/emuhub/archive/refs/heads/main.zip). From the folder containing `docs`, run:
+Your browser generates the private link. Only a fingerprint goes in the Admin service configuration. Generate a new file for each installation. Keep the link private; use a trusted network or local HTTPS. If you close the tab, [get a fresh terminal link](../public-wiki/Installation.md#first-sign-in-only).
+
+## Running the Builder locally (optional)
+
+Extract the [source archive](https://github.com/gr33k/emuhub/archive/refs/heads/main.zip). From the folder containing `docs`, run:
 
 ```sh
 python3 -m http.server 8765 --bind 127.0.0.1 --directory docs

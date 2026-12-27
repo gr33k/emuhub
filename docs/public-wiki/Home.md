@@ -2,7 +2,7 @@
 
 # EmuHub v1 Beta
 
-**[Copy the Docker stack](Setup-Builder.md) · [First game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [Release notes](Release-Status.md)**
+**[Setup Builder](https://emuhub.tv/setup/) · [Copy the Docker stack](Setup-Builder.md) · [First game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [Release notes](Release-Status.md)**
 
 Keep your collection on your own server, from Game Boy cartridges to PlayStation 3 and Nintendo Switch 2 games. Scan your folders once, then browse by system, search by title or jump straight to your favorites.
 

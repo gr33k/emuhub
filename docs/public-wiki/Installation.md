@@ -1,8 +1,10 @@
 # Install EmuHub with Docker
 
-**[Copy the home network stack](Setup-Builder.md)** or [download compose.yml](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.yml). Already have a collection? [Get all 78 system paths](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.all.yml) and delete the lines you don't need.
+**[Open Setup Builder](https://emuhub.tv/setup/)**, choose your systems, then select **Generate Compose** and **Download**. Leave that tab open. For a NAS, enter its private IP before generating the file.
 
 Both containers use `gr33k420/emuhub:beta` from Docker Hub. Linux AMD64 is the tested host. No source checkout, build or Docker Hub login required.
+
+Prefer to copy a file? [View all four stacks](Setup-Builder.md) and use the terminal option below for first sign-in.
 
 1. Save the file as `compose.yml` in a new folder.
 2. Edit the **left side** of your ROM mappings and ports. For example, use `"/games/Super Nintendo:/roms/snes:ro"` or change `"8080:80"` to `"8090:80"`. Leave the right side alone.
@@ -23,14 +25,27 @@ From another device, use the Docker host's LAN address instead of `localhost`. K
 
 ### First sign-in only
 
-1. Open **Admin** on port **3000**. Wait for the setup form. If you already have an account, sign in instead.
-2. On the Docker host, open `config/secrets/account-bootstrap.token` inside your EmuHub folder as an administrator. Copy the single line of text.
-3. Paste it into the form and create your account. Keep the code private. EmuHub removes the file after setup.
+**Using the Builder?** Return to the tab that generated your file and choose **Open Admin** within one hour. Enter a username, choose a password of at least 10 characters and select **Create administrator**. Keep the link private. Once an account exists, EmuHub only offers sign-in.
 
 <details>
-<summary>Can't open the file? Show the terminal command</summary>
+<summary>Using a standard Compose file, or closed the Builder? Get a private link from the terminal</summary>
 
-From the folder containing `compose.yml`, run this once after opening Admin. It just shows your setup code.
+Save [emuhub.sh](https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/release/emuhub.sh) beside `compose.yml`. On your Linux Docker host, run this **instead of** `docker compose up -d` or after startup:
+
+```sh
+sh emuhub.sh start
+```
+
+Open the link it prints within 15 minutes. If you use a NAS, run `sh emuhub.sh start 192.168.1.50` with your server's private IPv4 address instead. A local-only Admin port stays local. Don't share the link or terminal output. Run the same command again if it expires.
+
+</details>
+
+<details>
+<summary>Manual setup without the Builder or script</summary>
+
+Open Admin on port 3000. On the Docker host, open `config/secrets/account-bootstrap.token` in the installation folder as an administrator. Paste the code into the form. EmuHub removes the file after setup.
+
+If you can't open the file, run this from the folder containing `compose.yml` after opening Admin:
 
 ```sh
 docker compose exec -T management cat /config/secrets/account-bootstrap.token
