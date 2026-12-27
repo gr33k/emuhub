@@ -36,6 +36,7 @@ interface UpdateResponse {
 }
 
 interface FetchOptions {
+  imageUpdate?: Record<string, string>;
   systems?: TestSystem[];
   archiveOnlySystems?: Array<{ id: string; archiveCount: number }>;
   mediaFiles?: Record<string, Record<'logos' | 'backgrounds' | 'corners' | 'videos', number>>;
@@ -56,6 +57,7 @@ function createFetch(options: FetchOptions = {}) {
   let updateCheckIndex = 0;
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = requestPath(input);
+    if (path === '/api/admin/image-update') return jsonResponse(options.imageUpdate ?? { status: 'current' });
     if (path === '/api/admin/dashboard-bootstrap') {
       return jsonResponse({
         systems,
@@ -139,6 +141,25 @@ afterEach(() => {
 });
 
 describe('AdminDashboard approved overview', () => {
+  it('shows image instructions without installing anything or polling core updates', async () => {
+    const fetchMock = createFetch({ imageUpdate: {status:'available', installed:'v1.0.0-beta.9', latest:'v1.0.0-beta.10'} });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
+    const notice = await screen.findByRole('region', { name: 'EmuHub update' });
+    expect(notice).toHaveTextContent('v1.0.0-beta.9 → v1.0.0-beta.10');
+    fireEvent.click(within(notice).getByText('How to update'));
+    expect(notice).toHaveTextContent('sh emuhub.sh update');
+    expect(notice).toHaveTextContent('docker compose pull frontend management');
+    expect(within(notice).queryByRole('button')).toBeNull();
+    expect(fetchMock.mock.calls.every(([url, init]) => !requestPath(url).includes('/update-cores') && (!init?.method || init.method === 'GET'))).toBe(true);
+  });
+
+  it.each(['unknown','current','unversioned'])('does not advertise an update for %s', async status => {
+    vi.stubGlobal('fetch', createFetch({ imageUpdate: { status } }));
+    render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
+    await screen.findByRole('heading', {name:'Emulator operations'});
+    expect(screen.queryByText('EmuHub update available')).toBeNull();
+  });
   it('keeps native-only achievement systems out of the Web readiness card', async () => {
     vi.stubGlobal('fetch', createFetch({
       retroAchievements: {
@@ -348,7 +369,7 @@ describe('AdminDashboard approved overview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Emulator operations' })).toBeInTheDocument();
     expect(screen.getByText('2 checks passed')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Check updates' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check core updates' })).toBeInTheDocument();
   });
 
   it('renders every detected system at the compact density and keeps sanitized player data', async () => {
@@ -447,14 +468,14 @@ describe('AdminDashboard approved overview', () => {
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(defaultSystems.length + 1));
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(screen.getByText('Players')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Check updates' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check core updates' })).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([input]) => requestPath(input) === '/api/admin/extra-cores/check-updates')).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Check updates' }));
-    expect(screen.getByRole('button', { name: 'Checking updates…' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Check core updates' }));
+    expect(screen.getByRole('button', { name: 'Checking core updates…' })).toBeInTheDocument();
     resolveUpdateCheck?.();
     expect(await screen.findByText('Up to date')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Check updates' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check core updates' })).toBeInTheDocument();
   });
 
   it('derives Web readiness from legacy per-system status without counting standalone clients', async () => {
@@ -500,7 +521,7 @@ describe('AdminDashboard approved overview', () => {
     }));
 
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Check updates' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Check core updates' }));
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
 
     expect(await screen.findByText(/Extra core updates \(8\)/)).toBeInTheDocument();
@@ -554,11 +575,11 @@ describe('AdminDashboard approved overview', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Check updates' }));
-    expect(await screen.findByRole('button', { name: 'Retry update check' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry update check' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Check core updates' }));
+    expect(await screen.findByRole('button', { name: 'Retry core check' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry core check' }));
     expect(await screen.findByText('Up to date')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Check updates' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check core updates' }));
     await waitFor(() => expect(fetchMock.mock.calls.filter(([input]) => (
       requestPath(input) === '/api/admin/extra-cores/check-updates'
     ))).toHaveLength(3));
@@ -581,8 +602,8 @@ describe('AdminDashboard approved overview', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Check updates' }));
-    const updateButton = await screen.findByRole('button', { name: 'Install updates' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Check core updates' }));
+    const updateButton = await screen.findByRole('button', { name: 'Install core updates' });
     fireEvent.click(updateButton);
     await waitFor(() => expect(fetchMock.mock.calls.some(([input, init]) => (
       requestPath(input) === '/api/admin/update-cores' && init?.method === 'POST'

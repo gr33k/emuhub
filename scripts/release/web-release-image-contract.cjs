@@ -13,6 +13,7 @@ const PACKAGED_FILES = Object.freeze({
   'server/bundled-core-archives/dosbox_pure/dosbox_pure-red-alert-9747e4c2fec951bd-thread-legacy-wasm.data':
     'server/bundled-core-archives/dosbox_pure/dosbox_pure-red-alert-9747e4c2fec951bd-thread-legacy-wasm.data',
   'server/server.js': 'server/server.js',
+  'server/image-update.cjs': 'server/image-update.cjs',
   'server/web-achievement-pack.js': 'server/web-achievement-pack.js',
   'server/web-achievement-pins.json': 'server/web-achievement-pins.json',
   'server/game-launches.js': 'server/game-launches.js',

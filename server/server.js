@@ -39912,6 +39912,13 @@ mgmt.get('/api/admin/accounts/audit', (req, res) => {
   }
 });
 
+const checkImageUpdate = require('./image-update.cjs').createImageCheck();
+mgmt.get('/api/admin/image-update', async (req, res) => {
+  if (!requireAdminAccount(req, res)) return;
+  res.setHeader('Cache-Control', 'private, no-store');
+  return res.json(await checkImageUpdate());
+});
+
 mgmt.get('/api/admin/client-releases', async (req, res) => {
   const auth = requireAdminAccount(req, res);
   if (!auth) return;

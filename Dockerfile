@@ -158,6 +158,12 @@ RUN command -v convert && command -v identify && \
     mkdir -p /data /roms /config && \
     chmod 777 /data /config
 
+# Official builds pass the same tag used in scripts/release/compose-releases.txt.
+# Leave source builds unversioned rather than comparing them to public images.
+ARG EMUHUB_RELEASE=""
+ENV EMUHUB_RELEASE=${EMUHUB_RELEASE}
+LABEL org.opencontainers.image.version="${EMUHUB_RELEASE}"
+
 EXPOSE 80
 EXPOSE 3000
 EXPOSE 8443
