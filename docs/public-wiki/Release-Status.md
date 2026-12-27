@@ -14,10 +14,10 @@
 | --- | --- | --- |
 | **[Web Player](Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS and more | Play in a desktop browser with the included Web Player. |
 | **Web beta** | [Dreamcast](System-dreamcast.md) and [PSP](System-psp.md) | Play in your browser. Performance varies by game and device. |
-| **[Native beta](PS5-Client.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Playing requires a native app. The PS5 beta is private. |
+| **[Native beta](Clients.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Play with a compatible native app. Support varies by device. |
 | **Native beta / experimental Web** | [GameCube](System-gamecube.md) | Native beta recommended. Browser play is experimental. |
 
-[Browse all 78 systems](Systems.md) · [Upcoming native apps](Clients.md) · [Browser compatibility history](Web-Qualification.md)
+[Browse all 78 systems](Systems.md) · [Choose a player](Clients.md) · [Browser compatibility history](Web-Qualification.md)
 
 ## Install or update
 

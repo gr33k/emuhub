@@ -24,12 +24,12 @@ EmuHub puts your games on one wheel, from the Atari 2600 to Nintendo Switch 2. H
 | --- | --- | --- |
 | **[Web Player](docs/public-wiki/Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS and more | Play in a desktop browser with the included Web Player. |
 | **Web beta** | [Dreamcast](docs/public-wiki/System-dreamcast.md) and [PSP](docs/public-wiki/System-psp.md) | Play in your browser. Performance varies by game and device. |
-| **[Native beta](docs/public-wiki/PS5-Client.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Playing requires a native app. The PS5 beta is private. |
+| **[Native beta](docs/public-wiki/Clients.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Play with a compatible native app. Support varies by device. |
 | **Native beta / experimental Web** | [GameCube](docs/public-wiki/System-gamecube.md) | Native beta recommended. Browser play is experimental. |
 
 [Explore all 78 systems](docs/public-wiki/Systems.md) · [Tour the Web Player](https://emuhub.tv/experience/) · [Check native client availability](https://emuhub.tv/clients/)
 
-On a jailbroken PS5 running firmware **4.03**, we’ve launched *Gravity Rush* for Vita, *Borderlands 2* for PS3 and *Splatoon Raiders* for Switch 2 from the same wheel. [PlayStation 5](docs/public-wiki/PS5-Client.md) is our first native client, with Windows desktop and iOS planned next. Native apps ship separately from Docker.
+[Choose a player](docs/public-wiki/Clients.md) for your computer, phone, TV or console. The directory covers Windows, macOS, iPhone and iPad, Android, Fire TV, LG webOS and PlayStation 5. Native apps ship separately from Docker.
 
 ## Running EmuHub
 

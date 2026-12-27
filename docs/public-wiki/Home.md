@@ -12,10 +12,10 @@ Keep your collection on your own server, from Game Boy cartridges to PlayStation
 | --- | --- | --- |
 | **[Web Player](Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS and more | Play in a desktop browser with the included Web Player. |
 | **Web beta** | [Dreamcast](System-dreamcast.md) and [PSP](System-psp.md) | Play in your browser. Performance varies by game and device. |
-| **[Native beta](PS5-Client.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Playing requires a native app. The PS5 beta is private. |
+| **[Native beta](Clients.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Play with a compatible native app. Support varies by device. |
 | **Native beta / experimental Web** | [GameCube](System-gamecube.md) | Native beta recommended. Browser play is experimental. |
 
-[All 78 systems](Systems.md) · [Find an emulator](Cores.md) · [Native clients & downloads](https://emuhub.tv/clients/)
+[All 78 systems](Systems.md) · [Find an emulator](Cores.md) · [Choose a player](Clients.md) · [Downloads](https://emuhub.tv/clients/)
 
 ## Running your server
 

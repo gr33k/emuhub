@@ -4,7 +4,7 @@
 | --- | --- |
 | Web Player | Play in a desktop browser. Some games require BIOS files or a particular emulator. |
 | Web beta | PSP and Dreamcast run in the browser, with performance depending on the game and device. |
-| Native beta | Play through the separate [PS5 app](PS5-Client.md), currently in private beta. GameCube also has experimental browser support. |
+| Native beta | Check [native client availability](Clients.md) and [compatibility](Client-Core-Matrix.md) for your device. GameCube also has experimental browser support. |
 | Native only | Browse on the web and play in a compatible native app. |
 | Default core | The emulator selected for a system unless you choose another in Admin. |
 | RetroAchievements | Use the listed core and a supported game version. See [Web achievements](Web-Achievements.md). |

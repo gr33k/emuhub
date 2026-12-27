@@ -1,8 +1,8 @@
 # EmuHub on PlayStation 5
 
-[Check availability and downloads](https://emuhub.tv/clients/)
+[Check availability and downloads](https://emuhub.tv/clients/#ps5)
 
-**Native beta · Coming soon for jailbroken PS5 consoles.** The current app runs on firmware **4.03**. There’s no public installer yet. The [Web Player](Frontend.md) is available today.
+The PS5 client requires a jailbroken console. We’ve tested firmware **4.03** with a DualSense controller. Other firmware versions may work, but we haven’t confirmed them.
 
 Browse the same wheel you use in your browser, pick a game with your DualSense and play it on the console. Your server hosts the library. The PS5 runs the game.
 
@@ -28,10 +28,12 @@ For *Skyward Sword* on Wii, the right stick moves the pointer. For Switch 2, see
 
 ## Do I need another server?
 
-No. The PS5 app connects to your EmuHub server over your home network. Keep Admin and console access on your LAN. You don't need to forward any ports to prepare for the beta.
+No. The PS5 app connects to your EmuHub server over your home network. Keep Admin and console access on your LAN. You don't need to forward any ports to connect on your home network.
 
-## Where will I find the beta?
+## Where do I get the app?
 
-Check this page and the [native client list](Clients.md) for availability. The public emulator projects linked there are individual components, not the EmuHub installer. The [Web Player and Admin release](Release-Status.md) has its own version number and update schedule.
+Check the [PS5 listing](https://emuhub.tv/clients/#ps5) for the latest public version and package. If there’s no download yet, the app isn’t publicly available. The [server](Release-Status.md) updates separately.
+
+These emulator projects are components, **not** the EmuHub installer: [RetroArch for PS5](https://github.com/gr33k/EmuHub-PS5-RetroArch), [PS5SX2](https://github.com/gr33k/EmuHub-PS5SX2) and [Vita3K for PS5](https://github.com/gr33k/EmuHub-Vita3K-PS5).
 
 [Other clients](Clients.md) · [System and core matrix](Client-Core-Matrix.md) · [Back to the guide](Home.md)

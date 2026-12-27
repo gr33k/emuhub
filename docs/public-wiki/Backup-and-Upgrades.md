@@ -2,6 +2,8 @@
 
 Choose the computer that runs EmuHub. Neither method needs Python. The `:beta` tag points to the current build. An existing installation only changes when you pull and apply an update.
 
+**Which update do I need?** An **EmuHub update available** notice on newer dashboards is for the Docker image. Choose **How to update** for instructions. Nothing installs automatically. Older dashboards can use the steps below without waiting for a notice. **Check core updates** (formerly **Check updates**) is for Web Player emulators. For apps installed on phones, computers, TVs or consoles, see [client downloads](https://emuhub.tv/clients/).
+
 **Used the one-file LAN stack?** Before your first update, create `.env` next to `compose.yml` with this line. If you already have a `.env`, keep it.
 
 ```dotenv
