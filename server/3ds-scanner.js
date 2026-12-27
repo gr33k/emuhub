@@ -42,4 +42,19 @@ function scan3DSGameEntries(root) {
   return { entries, warnings };
 }
 
-module.exports = { scan3DSGameEntries };
+function saved3DSGames(file) {
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+  return Object.entries(config?.items || {}).map(([gameKey, item]) => ({
+    gameKey,
+    title: String(item?.title || gameKey),
+    sourceFile: String(item?.source_file || ''),
+  }));
+}
+
+module.exports = { scan3DSGameEntries, saved3DSGames };

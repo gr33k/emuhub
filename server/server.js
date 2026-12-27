@@ -356,7 +356,7 @@ const { mountSwitchPs5Preflight } = require('./switch-ps5-preflight');
 const { createPs5IsoSourceHash } = require('./ps5-iso-source-hash');
 const { readCatalog: readPs5Xbox360ScannerCatalog } = require('./ps5-xbox360-scanner-catalog');
 const { countXbox360Archives, scanXbox360LaunchEntries } = require('./xbox360-scanner');
-const { scan3DSGameEntries } = require('./3ds-scanner');
+const { scan3DSGameEntries, saved3DSGames } = require('./3ds-scanner');
 const { preflight: preflightFBNeo } = require('./ps5-fbneo-romset');
 const fbneoManifest = require('./fbneo-6bb3167.json');
 
@@ -38376,12 +38376,7 @@ mgmt.get('/api/admin/scan-results', (req, res) => {
 // Keep 3DS conversion separate from ROM scanning: the scanner retains the
 // original source_file and key, while verified output lives under /config.
 function scanned3DSGames() {
-  const config = readJson(getConfigPath('3ds'));
-  return Object.entries(config?.items || {}).map(([gameKey, item]) => ({
-    gameKey,
-    title: String(item?.title || gameKey),
-    sourceFile: String(item?.source_file || ''),
-  }));
+  return saved3DSGames(getConfigPath('3ds'));
 }
 
 mgmt.get('/api/admin/3ds-decryption', (req, res) => {

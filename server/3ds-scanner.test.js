@@ -5,7 +5,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { scan3DSGameEntries } = require('./3ds-scanner');
+const { scan3DSGameEntries, saved3DSGames } = require('./3ds-scanner');
+
+test('3DS preparation before first scan is empty, not a server error', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emuhub-3ds-list-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, '3ds.json');
+  assert.deepEqual(saved3DSGames(file), []);
+  fs.writeFileSync(file, '{');
+  assert.throws(() => saved3DSGames(file), SyntaxError);
+  fs.writeFileSync(file, JSON.stringify({ items: { demo: { title: 'Demo', source_file: 'demo/game.3ds' } } }));
+  assert.deepEqual(saved3DSGames(file), [{ gameKey: 'demo', title: 'Demo', sourceFile: 'demo/game.3ds' }]);
+});
 
 test('3DS scan finds one-folder games, prefers a root duplicate, and ignores managed or unrelated files', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emuhub-3ds-scan-'));
