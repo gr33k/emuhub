@@ -2546,19 +2546,24 @@ function isSharedMt32Filename(filename) {
   return SCUMMVM_MT32_FILES.includes(normalized);
 }
 
-function getBiosCandidatePaths(systemId, filename) {
+function getBiosCandidatePaths(systemId, filename, { readOnly = false } = {}) {
   const paths = [getBiosFilePath(systemId, filename)];
   if (systemId === 'msx2') {
     paths.push(path.join(DATA_DIR, 'msx', 'bios', filename));
   }
   if ((systemId === 'dos' || systemId === 'scummvm') && isSharedMt32Filename(filename)) {
-    normalizeScummVMMT32Roms(path.join(DATA_DIR, 'scummvm', 'bios'));
+    const scummDir = path.join(DATA_DIR, 'scummvm', 'bios');
+    if (!readOnly) normalizeScummVMMT32Roms(scummDir);
     const sharedDirs = [
       path.join(DATA_DIR, 'dos', 'bios'),
       path.join(DATA_DIR, 'scummvm', 'bios'),
     ];
     for (const dir of sharedDirs) {
       paths.push(path.join(dir, filename));
+    }
+    if (readOnly) {
+      const existing = findCaseInsensitiveFile(scummDir, filename);
+      if (existing) paths.push(existing);
     }
   }
   return [...new Set(paths)];
@@ -35933,6 +35938,12 @@ function collectRawCdBundleFiles(srcPath) {
     authenticatePaired: authenticatePairedPs5,
     raw: express.raw,
     credentials: () => resolveScreenScraperCredentials(),
+  });
+  require('./ps5-bios-status.cjs').mountBiosStatus(server, {
+    authenticatePaired: authenticatePairedPs5,
+    systems: listBiosSystemIds(),
+    entries: getBiosList,
+    candidates: (id, name) => getBiosCandidatePaths(id, name, { readOnly: true }),
   });
 
   // Root NUP source detection for the signed native PS5 client. No Play assertion.
