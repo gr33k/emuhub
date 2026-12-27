@@ -7,7 +7,7 @@ Both containers use `gr33k420/emuhub:beta` from Docker Hub. Linux AMD64 is the t
 Prefer to copy a file? [View all four stacks](Setup-Builder.md) and use the terminal option below for first sign-in.
 
 1. Save the file as `compose.yml` in a new folder.
-2. Edit the **left side** of your ROM mappings and ports. For example, use `"/games/Super Nintendo:/roms/snes:ro"` or change `"8080:80"` to `"8090:80"`. Leave the right side alone.
+2. Edit the **left side** of your ROM mappings, for example `"/games/Super Nintendo:/roms/snes:ro"`. Keep the default ports unless they’re in use. For a custom player port, use `"8090:80"` under `frontend` and `FRONTEND_PUBLIC_PORT: "8090"` under the LAN example’s `management` settings.
 3. In that folder run this one command. Docker downloads the image on first start:
 
 ```sh

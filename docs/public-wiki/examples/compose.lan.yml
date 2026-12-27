@@ -25,6 +25,7 @@ services:
     environment:
       SERVER_MODE: management
       MANAGEMENT_PORT: "3000"
+      FRONTEND_PUBLIC_PORT: "8080"
       LAN_HTTPS_ENABLED: "false"
     ports:
       - "3000:3000"

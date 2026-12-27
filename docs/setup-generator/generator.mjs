@@ -105,7 +105,8 @@ export function makePlan(input, catalog) {
       `  LAN_HTTPS_HOSTS: "${lanHost}"`,
       '  FRONTEND_HTTPS_PORT: "8443"',
       '  MANAGEMENT_HTTPS_PORT: "3443"',
-    ] : []),
+      `  FRONTEND_PUBLIC_URL: "https://${lanHost}:8443"`,
+    ] : publicProxy ? [] : [`  FRONTEND_PUBLIC_PORT: "${frontendPort}"`]),
     ...(publicProxy ? [
       '  FRONTEND_PUBLIC_URL: "https://${EMUHUB_DOMAIN}"',
       '  TRUSTED_PROXY_IPS: "${EMUHUB_PROXY_IP}"',

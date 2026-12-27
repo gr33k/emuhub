@@ -45,6 +45,7 @@ services:
     environment:
       SERVER_MODE: management
       MANAGEMENT_PORT: "3000"
+      FRONTEND_PUBLIC_PORT: "8080"
       LAN_HTTPS_ENABLED: "false"
     ports:
       - "3000:3000"
@@ -62,7 +63,7 @@ Change only the **left side** of each game line. Use the path on the machine run
 
 Keep `/roms/snes:ro` on the right. Check that the folder exists before starting or Docker may create an empty one. Both services read the same folder. Leave `./config` and `./data` in place for settings, saves and artwork.
 
-The default ports are **3000** for Admin and **8080** for the player. To use another port, change just the first number: `"8090:80"` puts the player on `8090`.
+The default ports are **3000** for Admin and **8080** for the player. The Builder sets both automatically. If you edit the file by hand, pair `"8090:80"` with `FRONTEND_PUBLIC_PORT: "8090"` under `management` so **Go to Frontend** opens the right port.
 
 ## 3. Start and play
 
