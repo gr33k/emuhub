@@ -52,10 +52,9 @@ For a home network:
 
 1. Replace `/mnt/games/nes` and `/mnt/games/snes` on the left with full paths to your game folders. Keep `/roms/nes:ro` and the other container paths as they are.
 2. Keep the default ports or change the first number in `8080:80` and `3000:3000`.
-3. Run these commands in the same folder:
+3. Start EmuHub in that folder. Docker pulls the image automatically:
 
 ```sh
-docker compose pull
 docker compose up -d
 ```
 

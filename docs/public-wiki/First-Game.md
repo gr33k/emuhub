@@ -23,28 +23,32 @@ Keep `./config` and `./data` beside `compose.yml`. Those folders hold your setti
 
 ## 3. Start EmuHub
 
-Open a terminal **in that folder**. Run these commands in order. If a command fails, stop and fix that error before continuing.
+Open a terminal **in that folder** and run:
 
 ```sh
-docker compose config --quiet
-docker compose pull
 docker compose up -d
-docker compose ps
 ```
 
-Look for **frontend** and **management**. The first startup can take longer while runtime files download. If either keeps restarting, see [Troubleshooting](Troubleshooting.md).
+Docker downloads the image the first time. Open `http://localhost:3000` on the server. From another computer, replace `localhost` with the server’s LAN address. Keep Admin on your home network.
 
 ## 4. Create the administrator
 
-Open `http://localhost:3000` on the server, or replace `localhost` with the server’s LAN address from another computer. Don’t forward this port to the internet.
+1. Open **Admin** on port **3000**. Wait for the setup form. If you already have an account, sign in instead.
+2. On the Docker host, open `config/secrets/account-bootstrap.token` inside your EmuHub folder as an administrator. Copy the single line of text.
+3. Paste it into the form and create your account. Keep the code private. EmuHub removes the file after setup.
 
-Wait for the setup form to appear. It creates the token. Read the one-time setup token privately from the same terminal:
+<details>
+<summary>Can't open the file? Show the terminal command</summary>
+
+From the folder containing `compose.yml`, run this once after opening Admin. It just shows your setup code.
 
 ```sh
 docker compose exec -T management cat /config/secrets/account-bootstrap.token
 ```
 
-Paste the token into **Admin**, then create the first administrator. This is not a Docker token. Don’t share it. Once setup is complete the file is removed. If the sign-in screen is already showing, use your existing account.
+Don't change the file permissions or share the output.
+
+</details>
 
 ## 5. Scan and play
 
@@ -53,6 +57,11 @@ Paste the token into **Admin**, then create the first administrator. This is not
 3. Open `http://localhost:8080` using the same host as before. Sign in, select the system and game, then press **Enter**.
 4. Check the game responds. Open **Help → System controls** if the buttons aren’t what you expect. Use **Exit** to return to the wheel.
 
-**No games?** Run `docker compose exec -T management ls /roms/nes` (or use `/roms/snes`). If the file is missing, fix the host folder on the left of the [volume mapping](Configuration-and-Paths.md) and run `docker compose up -d` again.
+<details>
+<summary>No games after scanning?</summary>
+
+Run `docker compose exec -T management ls /roms/nes` (or use `/roms/snes`). If the file is missing, fix the host folder on the left of the [volume mapping](Configuration-and-Paths.md) and run `docker compose up -d` again.
+
+</details>
 
 [Add artwork](Library-and-Media.md) · [Add another system](Systems.md) · [Test a save](Saves-and-Accounts.md) · [Set up HTTPS](Reverse-Proxy.md)

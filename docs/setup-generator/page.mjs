@@ -60,7 +60,7 @@ function showPlan(plan) {
   byId('status').textContent = plan.needsEnv ? 'Save compose.yml and .env together.' : 'Save as compose.yml in a new folder.';
   byId('steps').replaceChildren();
   addStep('Replace /mnt/games/... on the left with your full game folder paths.');
-  addStep('In that folder, run docker compose pull and then docker compose up -d.');
+  addStep('In that folder, run docker compose up -d. Docker downloads the image automatically.');
   if (plan.mode === 'public-npm') {
     addStep(`Point ${plan.domain} DNS at your public address. Forward only TCP 80/443 to this host. Open http://localhost:81 on the Docker host and sign in with the generated proxy credentials.`);
     addStep(`In Nginx Proxy Manager create a Proxy Host for ${plan.domain}: forward to frontend port 80, enable Websockets, request a Let's Encrypt certificate, and force SSL. Do not proxy management.`);
@@ -70,7 +70,7 @@ function showPlan(plan) {
   } else {
     addStep(`Open Admin at http://${plan.lanHost}:${plan.managementPort} and the player at http://${plan.lanHost}:${plan.frontendPort}. On another device, use your server address.`);
   }
-  addStep('Open Admin first. Get the setup token with docker compose exec -T management cat /config/secrets/account-bootstrap.token, create your account and run ROM Scanner.');
+  addStep('For the first account, open Admin, then read config/secrets/account-bootstrap.token on the Docker host as an administrator. Paste the code into the setup form and run ROM Scanner.');
   byId('warnings').replaceChildren();
   for (const warning of plan.warnings) {
     const li = document.createElement('li');
