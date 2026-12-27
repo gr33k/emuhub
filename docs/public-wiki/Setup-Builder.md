@@ -65,17 +65,31 @@ The default ports are **3000** for Admin and **8080** for the player. To use ano
 In the folder containing `compose.yml`, run:
 
 ```sh
-docker compose pull
 docker compose up -d
 ```
 
-Open **Admin** at [localhost:3000](http://localhost:3000). Wait for the first-account form, then get your private setup token:
+Docker pulls the image automatically on first start.
+
+### First sign-in only
+
+1. Open **Admin** on port **3000**. Wait for the setup form. If you already have an account, sign in instead.
+2. On the Docker host, open `config/secrets/account-bootstrap.token` inside your EmuHub folder as an administrator. Copy the single line of text.
+3. Paste it into the form and create your account. Keep the code private. EmuHub removes the file after setup.
+
+<details>
+<summary>Can't open the file? Show the terminal command</summary>
+
+From the folder containing `compose.yml`, run this once after opening Admin. It just shows your setup code.
 
 ```sh
 docker compose exec -T management cat /config/secrets/account-bootstrap.token
 ```
 
-Paste it into Admin, create your account and run **ROM Scanner**. Open **Web Player** at [localhost:8080](http://localhost:8080) and pick a game.
+Don't change the file permissions or share the output.
+
+</details>
+
+Run **ROM Scanner** in Admin. Open **Web Player** at [localhost:8080](http://localhost:8080) and pick a game.
 
 On another device, replace `localhost` with your server's LAN address. Keep both ports on your home network. Some games need [HTTPS](https://github.com/gr33k/emuhub/wiki/Installation#lan-first-no-reverse-proxy).
 

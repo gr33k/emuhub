@@ -6,10 +6,9 @@ Both containers use `gr33k420/emuhub:beta` from Docker Hub. Linux AMD64 is the t
 
 1. Save the file as `compose.yml` in a new folder.
 2. Edit the **left side** of your ROM mappings and ports. For example, use `"/games/Super Nintendo:/roms/snes:ro"` or change `"8080:80"` to `"8090:80"`. Leave the right side alone.
-3. In that folder run:
+3. In that folder run this one command. Docker downloads the image on first start:
 
 ```sh
-docker compose pull
 docker compose up -d
 ```
 
@@ -22,24 +21,31 @@ From another device, use the Docker host's LAN address instead of `localhost`. K
 
 ## First run
 
-On an empty installation the frontend can open before the emulator finishes downloading. Give it time to finish. If the first game cannot start, check `docker compose logs --tail 60 frontend` for download errors before restarting. Keep the same data and configuration folders when you update.
+### First sign-in only
 
-Wait until Admin shows the first-account form. Opening it creates the one-time token. Keep it private.
+1. Open **Admin** on port **3000**. Wait for the setup form. If you already have an account, sign in instead.
+2. On the Docker host, open `config/secrets/account-bootstrap.token` inside your EmuHub folder as an administrator. Copy the single line of text.
+3. Paste it into the form and create your account. Keep the code private. EmuHub removes the file after setup.
 
-1. Open **Management** first. For a brand-new installation, get the one-time setup token from your server:
+<details>
+<summary>Can't open the file? Show the terminal command</summary>
 
-   ```sh
-   docker compose exec -T management cat /config/secrets/account-bootstrap.token
-   ```
+From the folder containing `compose.yml`, run this once after opening Admin. It just shows your setup code.
 
-   Paste it into Management and create your administrator account. The file is removed after setup. If you already have an account, sign in instead. Do not delete your configuration to regenerate the token.
-2. In **ROM Scanner**, select a system, set its container path, and scan one small library.
-3. In **BIOS**, add the files required by that system/core.
-4. For artwork, add your ScreenScraper account in **Settings → Credentials** and run **Media Scraper**. You can skip this and play first.
-5. Open the frontend, launch one known-good game, check sound and controls, then exit and verify its save.
-6. Back up the persistent folders before a larger import.
+```sh
+docker compose exec -T management cat /config/secrets/account-bootstrap.token
+```
 
-## Check the installation
+Don't change the file permissions or share the output.
+
+</details>
+
+In **ROM Scanner**, select a system, scan its folder and open the Web Player. Some games require [BIOS files](BIOS-and-Firmware.md). You can add artwork later.
+
+<details>
+<summary>Advanced: check the installation or troubleshoot missing games</summary>
+
+If a game doesn't start, give the first runtime download time to finish. Check `docker compose logs --tail 60 frontend` for errors.
 
 Once you have exited the game and no scans are running, run `docker compose restart frontend management`. Wait for both pages to respond, then check that your game and settings are still there.
 
@@ -53,6 +59,8 @@ Once you have exited the game and no scans are running, run `docker compose rest
 For another browser, use the player URL and [sign in with a player account](Pair-a-Device.md). No native installer is included.
 
 Optional cores are installed and enabled in **Settings > Emulators** after the server starts. Adding a ROM mount does not install a core or prove a game is playable. Check the [client/core matrix](Client-Core-Matrix.md) and your system's page for current routing and test limits.
+
+</details>
 
 ## LAN first: no reverse proxy
 
