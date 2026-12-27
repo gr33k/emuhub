@@ -1,12 +1,10 @@
 # Browser tests
 
-## Beta: public Docker Hub install
+## First public Docker release
 
-With fresh settings, four games started and the library survived a restart. See [what we checked](Release-Status.md) for the exact screens reached.
+On Linux AMD64 with a new library, Super Mario Bros. reached the World 1-1 intro, Tetris displayed its copyright screen, Super Mario World reached the title screen and Sonic the Hedgehog showed the SEGA logo. All four games remained in the library after restart. These are launch checks, not full playthroughs.
 
-## First public build
-
-The [public Docker Hub install](Release-Status.md) started with empty settings. Super Mario Bros. reached World 1-1, Tetris showed its copyright screen, and Super Mario World and Sonic the Hedgehog reached title screens. All four entries survived a restart. This check did not exercise every game, save transfer or achievement.
+For current browser and native availability, see the [player guide](Client-Core-Matrix.md). For installation and updates, see [release notes](Release-Status.md).
 
 ## Earlier builds, for reference only
 

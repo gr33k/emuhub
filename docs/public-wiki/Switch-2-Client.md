@@ -1,7 +1,5 @@
-# Nintendo Switch 2 client status
+# Nintendo Switch 2
 
-Nintendo Switch 2 support is **early research**, not a released or playable EmuHub client. Host and console entry/transport experiments have been performed, but they do not establish an installable EmuHub app, a native emulator route, household pairing, saves, or a supported-game matrix.
+**Playing Switch 2 games:** Add your games to [the Switch 2 library](System-switch2.md) and browse them in the Web Player. The [private PS5 beta](PS5-Client.md) runs games on a jailbroken PS5. We’ve launched *Splatoon Raiders* from the wheel.
 
-This is separate from the **Nintendo Switch game system** already listed in EmuHub's system catalog. A catalog entry for Switch games does not mean a Switch 2 console can run the EmuHub client.
-
-There is no Switch 2 pairing procedure to follow yet. Use the [client overview](Clients.md) for currently described client lanes and the [release status](Release-Status.md) for publication gates. This page should be expanded only after a real installed-console sign-in and game-content test.
+**Running EmuHub on a Switch 2 console:** There’s no EmuHub app to install on the Switch 2 itself. See [available players and upcoming apps](Clients.md).

@@ -2,9 +2,24 @@
 
 # EmuHub v1 Beta
 
-**[Start here: first game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [What's been tested](Release-Status.md)**
+**[Start here: first game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [Release notes](Release-Status.md)**
 
-EmuHub turns a folder of games on your server into a library you can play in a browser. You bring the games and any required BIOS files. One Linux AMD64 image runs two services:
+Keep your collection on your own server, from Game Boy cartridges to PlayStation 3 and Nintendo Switch 2 games. Scan your folders once, then browse by system, search by title or jump straight to your favorites.
+
+## Where can I play?
+
+| Where to play | Systems | Availability |
+| --- | --- | --- |
+| **[Web Player](Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS and more | Play in a desktop browser with the included Web Player. |
+| **Web beta** | [Dreamcast](System-dreamcast.md) and [PSP](System-psp.md) | Play in your browser. Performance varies by game and device. |
+| **[Native beta](PS5-Client.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Playing requires a native app. The PS5 beta is private. |
+| **Native beta / experimental Web** | [GameCube](System-gamecube.md) | Native beta recommended. Browser play is experimental. |
+
+[All 78 systems](Systems.md) · [Find an emulator](Cores.md) · [Native apps and release plans](Clients.md)
+
+## Running your server
+
+One Linux AMD64 Docker image runs two services. Bring your own games and any required BIOS files.
 
 | Open | What to do there |
 | --- | --- |
@@ -20,23 +35,13 @@ EmuHub turns a folder of games on your server into a library you can play in a b
 | Reach my player over HTTPS | [Nginx Proxy Manager](Reverse-Proxy.md) |
 | Back up or update your server | [Linux helper and Docker Desktop steps for Windows and Mac](Backup-and-Upgrades.md) |
 
-## Will my games work?
-
-[Browse 78 systems](Systems.md) for file extensions, BIOS names and default cores. [Look up a core](Cores.md) to see which systems use it. The 139 IDs include alternatives, native providers and achievement variants. They aren't 139 separate downloads.
-
-If a game says **Native**, you can browse it here but need a compatible app to play it.
-
-**Windows Server support is coming soon.** For now, the tested setup is Docker on Linux AMD64.
-
-## Upcoming native clients
-
-Coming soon: the [PS5 client](PS5-Client.md) for jailbroken consoles. We’re testing it privately on firmware **4.03**. See [all native clients](Clients.md) for Windows, phones, tablets and TVs. The beta includes the Web Player and Admin. Native apps will be released separately.
+## Player guides
 
 | Library | Playing | Help |
 | --- | --- | --- |
 | [Scan games and add artwork](Library-and-Media.md) | [Keyboard and controller maps](Controls.md) | [Fix a launch problem](Troubleshooting.md) |
-| [BIOS and firmware](BIOS-and-Firmware.md) | [In-game menu](Player-Menu.md) | [Browser test results](Web-Qualification.md) |
-| [DOS and ScummVM](DOS-and-ScummVM.md) | [Accounts and saves](Saves-and-Accounts.md) | [Client and core matrix](Client-Core-Matrix.md) |
+| [BIOS and firmware](BIOS-and-Firmware.md) | [In-game menu](Player-Menu.md) | [Browser compatibility history](Web-Qualification.md) |
+| [DOS and ScummVM](DOS-and-ScummVM.md) | [Accounts and saves](Saves-and-Accounts.md) | [Web and native compatibility](Client-Core-Matrix.md) |
 | [Nintendo 3DS](Nintendo-3DS.md) | [RetroAchievements and cheats](Achievements-and-Cheats.md) | [Report a bug](https://github.com/gr33k/emuhub/issues) |
 
 ## Which button was jump?

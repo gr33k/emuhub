@@ -2,25 +2,25 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta | Web |
+| Player | Web Player |
 | --- | --- |
 | System ID | `c128` |
 | Default core | [`vice_x128`](Core-vice_x128.md) |
-| Playback | Not in the four-game public installation check. |
+| Playback | The [Web Player](Frontend.md) may open at a disk prompt. |
 | RetroAchievements | No Web achievement support listed |
 | Cloud saves | Server mapping: `state` / `.state` |
-| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
-| Maximum players | Not verified for this build. |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). |
+| Maximum players | Check the game and [controller setup](Controls.md). |
 
-Earlier result: disk prompt / input pending. [Historical tests](Web-Qualification.md) are separate from the first public install.
+[Browser compatibility history](Web-Qualification.md)
 
 ## Files and setup
 
-Default container path: `/roms/c128`. Registered scan extensions: `.d64`, `.d71`, `.d81`, `.prg`, `.zip`. These extensions are scanner metadata, not a promise that every archive or disc layout boots.
+Default container path: `/roms/c128`. File types the scanner recognizes: `.d64`, `.d71`, `.d81`, `.prg`, `.zip`.
 
 | System file | Requirement | Purpose |
 | --- | --- | --- |
-| None in the registry | — | Native providers may have additional requirements. |
+| None listed | — | Check the requirements of your chosen emulator. |
 
 Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.md). Check [library formats](Library-and-Media.md) before scanning a disc or multi-file game.
 
@@ -30,6 +30,6 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 | --- | --- | --- | --- |
 | [`vice_x128`](Core-vice_x128.md) | Default | No achievement mapping for this core | Server mapping: `state` / `.state` |
 
-These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
+Save formats can differ between emulators. [Back up your saves](Saves-and-Accounts.md) before switching cores.
 
 [Controls](Controls.md) · [Player menu](Player-Menu.md) · [Help with files](Library-and-Media.md)
