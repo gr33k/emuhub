@@ -18,6 +18,8 @@
 
 EmuHub puts your games on one wheel, from the Atari 2600 to Nintendo Switch 2. Host the library on your PC or NAS, add artwork and gameplay previews, then pick a game from your favorites. Sign in to sync saves and earn [RetroAchievements](docs/public-wiki/Achievements-and-Cheats.md) in supported games.
 
+Use `gr33k420/emuhub:beta` in Compose. A plain `docker pull gr33k420/emuhub` gets the same image via `:latest`. Choose `:nightly` only if you want to test upcoming changes.
+
 ## Where can I play?
 
 | Where to play | Systems | Availability |

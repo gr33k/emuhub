@@ -10,7 +10,7 @@ const beta = 'v0.1.0-beta.11 ' + previous;
 const nightly = beta + '\n' + version + ' ' + digest;
 const opts = {target:'beta', version, digest, previous, beta, nightly};
 function registry(extra={}) {
-  const tags = {':beta':'old', ':nightly':source, ['@'+digest]:source, ...extra};
+  const tags = {':beta':'old', ':latest':'old', ':nightly':source, ['@'+digest]:source, ...extra};
   const writes = [];
   function read(ref) {
     if (!(ref in tags)) throw Object.assign(Error(), {stderr:'manifest unknown '+ref});
@@ -35,10 +35,16 @@ test('preview never writes; promotion copies the registered digest without rebui
   publish(p,false,r.docker,r.read);
   assert.deepEqual(r.writes,[]);
   publish(p,true,r.docker,r.read);
-  assert.deepEqual(r.writes,[':'+version,':beta']);
+  assert.deepEqual(r.writes,[':'+version,':beta',':latest']);
   assert.equal(hash(r.read(':beta')),digest);
+  assert.equal(hash(r.read(':latest')),digest);
 });
-test('nightly never publishes beta or numbered releases',()=>{
+test('resume only the missing latest tag after an interrupted beta promotion',()=>{
+  const r=registry({':beta':source,[':'+version]:source});
+  publish(plan(opts),true,r.docker,r.read);
+  assert.deepEqual(r.writes,[':latest']);
+});
+test('nightly never publishes beta, latest or numbered releases',()=>{
   const r=registry({':nightly':'old'});
   publish(plan({...opts,target:'nightly',nightly:beta}),true,r.docker,r.read);
   assert.deepEqual(r.writes,[':nightly']);
@@ -49,7 +55,8 @@ test('reject unregistered, mismatched, invalid and reused candidates',()=>{
     assert.throws(()=>plan({...opts,...change}));
 });
 test('fail closed on registry drift, changed manifest, or numbered tag collision',()=>{
-  for (const extra of [{':beta':'moved'},{['@'+digest]:'changed'},{[':'+version]:'collision'}]) {
+  for (const extra of [{':beta':'moved'},{['@'+digest]:'changed'},{[':'+version]:'collision'},
+    {':latest':'moved'},{':beta':source},{':beta':source,[':'+version]:source,':latest':'moved'}]) {
     const r=registry(extra);
     assert.throws(()=>publish(plan(opts),true,r.docker,r.read));
     assert.deepEqual(r.writes,[]);
