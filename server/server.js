@@ -35905,7 +35905,9 @@ function collectRawCdBundleFiles(srcPath) {
 
   server.get('/api/ps5-iso-source-hash', (req, res) => {
     if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) return res.sendStatus(403);
-    const service = selectedPs5IsoHash();
+    let service;
+    try { service = selectedPs5IsoHash(); }
+    catch { return res.status(503).type('text/plain').send('source_unavailable'); }
     const result = req.query.cancel === '1'
       ? service.cancel(req.query.route, req.query.token)
       : service.request(req.query.route, req.query.token);
@@ -35927,7 +35929,8 @@ function collectRawCdBundleFiles(srcPath) {
       res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
       res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
       res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-      const ps5IsoDigest = selectedPs5IsoHash().headerFor(filePath);
+      // Non-PS5 downloads must not initialize the optional ISO service.
+      const ps5IsoDigest = ps5IsoSourceHash?.headerFor(filePath);
       if (ps5IsoDigest) res.setHeader('X-Content-SHA256', ps5IsoDigest);
       const relativeRomPath = path.relative(ROMS_DIR, filePath);
       const romSystemId = relativeRomPath.split(path.sep)[0]?.toLowerCase();

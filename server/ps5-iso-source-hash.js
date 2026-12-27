@@ -39,7 +39,16 @@ function parseRoute(raw) {
 function createPs5IsoSourceHash({ romsDir, chunkDelayMs = 2, maxMillis = 20 * 60 * 1000, idleMillis = 15000, ps2ReceiptDir = null }) {
   const mount = path.resolve(romsDir);
   const root = fs.realpathSync(romsDir);
-  const ps2Receipts = ps2ReceiptDir ? createPs2SourceReceipt({ romsDir, receiptDir: ps2ReceiptDir }) : null;
+  // PS2 is an optional mount. A missing receipt cache is never a reason
+  // to fail a download, and must not affect unrelated libraries.
+  function ps2Receipt(route) {
+    if (!ps2ReceiptDir) return null;
+    try {
+      return createPs2SourceReceipt({ romsDir, receiptDir: ps2ReceiptDir }).lookup(route);
+    } catch {
+      return null;
+    }
+  }
   const ready = new Map();
   const failures = new Map();
   let active = null;
@@ -96,14 +105,13 @@ function createPs5IsoSourceHash({ romsDir, chunkDelayMs = 2, maxMillis = 20 * 60
   }
   function request(raw, token) {
     const parts = parseRoute(raw);
-    const ps2Parts = parts;
     if (!parts || (parts[0] === 'xbox360' && !validToken(token)))
       return { status: 'invalid' };
     let source;
     try { source = resolveRoute(raw); } catch { return { status: 'invalid' }; }
     const { real: file, id, stat } = source;
-    if (ps2Parts?.[0] === 'ps2' && ps2Receipts) {
-      const sealed = ps2Receipts.lookup(raw);
+    if (parts[0] === 'ps2') {
+      const sealed = ps2Receipt(raw);
       if (sealed && sealed.identity === id && sealed.real === file &&
           sealed.bytes === String(stat.size))
         return { status: 'ready', sha256: sealed.sha256, bytes: sealed.bytes };
@@ -148,14 +156,14 @@ function createPs5IsoSourceHash({ romsDir, chunkDelayMs = 2, maxMillis = 20 * 60
     return { status: 'cancelled' };
   }
   function headerFor(file) {
-    if (!ready.size && !ps2Receipts) return null;
+    if (!ready.size && !ps2ReceiptDir) return null;
     const relative = path.relative(mount, file);
     if (!relative || relative === '..' || relative.startsWith('..' + path.sep) ||
         path.isAbsolute(relative)) return null;
     const key = path.join(root, relative);
-    if (ps2Receipts && relative.startsWith('ps2' + path.sep)) {
+    if (ps2ReceiptDir && relative.startsWith('ps2' + path.sep)) {
       const route = '/roms/' + relative.split(path.sep).map(encodeURIComponent).join('/');
-      const sealed = ps2Receipts.lookup(route);
+      const sealed = ps2Receipt(route);
       try { if (sealed && sealed.real === fs.realpathSync(file)) return sealed.sha256; }
       catch {}
     }
