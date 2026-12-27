@@ -37449,10 +37449,9 @@ app.get('/play/dreamcast/:gameId', (req, res, next) => {
   return res.redirect(302, `/dreamcast-player.html?${params.toString()}`);
 });
 
-const { isFrontendDeniedAdminAsset } = require('./frontend-admin-assets');
-app.get('/assets/:assetName', (req, res, next) => {
-  const assetName = String(req.params.assetName || '');
-  if (isFrontendDeniedAdminAsset(assetName)) {
+const { isFrontendDeniedAdminAsset, isFrontendDeniedDotPath } = require('./frontend-admin-assets');
+app.use((req, res, next) => {
+  if (isFrontendDeniedAdminAsset(req.path)) {
     return res.status(404).json({ error: 'Not found' });
   }
   return next();
@@ -37641,6 +37640,9 @@ app.get('/api/extra-core-diagnostics', (req, res) => {
 });
 
 app.get('*', (req, res) => {
+  if (isFrontendDeniedDotPath(req.path)) {
+    return res.status(404).type('text/plain').send('Not found');
+  }
   if (req.path === '/admin' || req.path.startsWith('/admin/')) {
     return res.status(404).send('Management console is not served by the frontend container.');
   }

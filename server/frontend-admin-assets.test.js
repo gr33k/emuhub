@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { isFrontendDeniedAdminAsset } = require('./frontend-admin-assets');
+const { isFrontendDeniedAdminAsset, isFrontendDeniedDotPath } = require('./frontend-admin-assets');
 
 test('frontend denies unhashed and Vite-hashed admin chunks', () => {
   for (const asset of [
@@ -16,6 +16,10 @@ test('frontend denies unhashed and Vite-hashed admin chunks', () => {
     'MediaScraper-Ntp0EZCr.js',
     'RomScanner-BITGkIMX.js',
     'ThemeManager-DOF12FsR.js',
+    'admin-auth-context-v2.js',
+    '/assets/RomScanner-abcd.css',
+    '/assets/AdminLayout-Bad.js',
+    '../AdminLayout-Bad.js',
   ]) assert.equal(isFrontendDeniedAdminAsset(asset), true, asset);
 });
 
@@ -25,6 +29,12 @@ test('frontend keeps player chunks available', () => {
     'wheelSettings-DavbI_3e.js',
     'index-DzI9ul6e.js',
     'AdminLayout.css',
-    '../AdminLayout-Bad.js',
+    '/assets/AccountButton-DMAKaYZJ.js',
   ]) assert.equal(isFrontendDeniedAdminAsset(asset), false, asset);
+});
+
+test('hidden paths do not fall through to the player shell', () => {
+  assert.equal(isFrontendDeniedDotPath('/assets/.hidden'), true);
+  assert.equal(isFrontendDeniedDotPath('/play/nes/super-mario-bros.'), false);
+  assert.equal(isFrontendDeniedDotPath('/help'), false);
 });
