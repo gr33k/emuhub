@@ -1,0 +1,14 @@
+# Publish once, promote by digest
+
+Beta is the default. Nightly is opt-in. Publishing is manual, not a timer or a side effect of merging a pull request. Use one publisher at a time. Never push a running container or a private working tree.
+
+1. Merge the reviewed source to main. Build the Linux amd64 image once from that revision. Use a unique, increasing build ID (such as `v0.1.0-beta.12`) in both EMUHUB_RELEASE and the OCI version label, plus the full commit in the OCI revision label. This ID does not publish a beta. Verify the source inputs, cores, backup/update and fresh install. Push only a unique `gr33k420/emuhub:nightly-<commit>` tag. Pull it back and test it.
+2. From an up-to-date checkout, get the candidate manifest digest from that push and the previous digest from the last line of nightly-releases.txt. Run the preview below. Check the candidate revision against the merged source and the test record. Repeat with `--publish` only when ready. Submit the printed row to nightly-releases.txt via PR. Verify the Admin check.
+3. After testing nightly, use the same registered build ID and digest with the **beta** command and the last digest from compose-releases.txt. Preview first. Explicit publication copies the existing manifest to its numbered tag and beta, without building. Submit the printed row to compose-releases.txt via PR. Never add unpromoted builds to that file.
+
+```sh
+node scripts/release/channel.cjs nightly "$BUILD_ID" "$DIGEST" "$PREVIOUS_NIGHTLY"
+node scripts/release/channel.cjs beta "$BUILD_ID" "$DIGEST" "$PREVIOUS_BETA"
+```
+
+The preview pulls the image and checks its metadata and exact manifest bytes with Docker Buildx. A moving tag and a Git commit are not atomic. If interrupted, compare the remote tag digest with both recorded digests before retrying. If it already moved, verify the pull and finish the missing list PR. Never overwrite a numbered tag. On failure, pin the previous digest and restore the matching backup if needed. There is no stable channel yet.

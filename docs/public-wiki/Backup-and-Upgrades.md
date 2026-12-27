@@ -10,6 +10,14 @@ The `:beta` tag points to the current build. EmuHub checks for updates but never
 EMUHUB_IMAGE=gr33k420/emuhub:beta
 ```
 
+## Optional: try nightly
+
+Stick with `:beta` for regular updates. Nightly lets you try upcoming changes without waiting for the next beta. It does not install automatically.
+
+For a separate test stack, use `EMUHUB_IMAGE=gr33k420/emuhub:nightly` in `.env` and set `EMUHUB_UPDATE_CHANNEL: "nightly"` under the existing `environment:` section of each service in Compose. Both services must use the same image. Use separate data folders and ports. Start with `docker compose up -d`. Use the latest update helper below. Nightly keeps checking nightly even after the helper pins an image digest.
+
+To switch an existing stack, back up first. Return to beta when the tested build reaches beta, or restore a compatible backup. Change the image back to `gr33k420/emuhub:beta`, remove the channel settings and run `docker compose pull` then `docker compose up -d`.
+
 ## Update from Admin on Linux
 
 For the standard Compose setup, [download the latest helper](https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/release/emuhub.sh) as `emuhub.sh` next to `compose.yml` and `.env`. Run this in that folder as the user who normally runs Compose:

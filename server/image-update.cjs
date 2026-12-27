@@ -29,9 +29,10 @@ function checkList(installed, text) {
 
 const contents = 'https://api.github.com/repos/gr33k/emuhub/contents/scripts/release/compose-releases.txt?ref=main';
 
-async function readChannel(request) {
+async function readChannel(request, track) {
   // Retry a failed transfer, never a complete but invalid manifest.
-  for (const url of [channel, contents]) {
+  for (const base of [channel, contents]) {
+    const url = track === 'nightly' ? base.replace('compose-releases', 'nightly-releases') : base;
     let text = '';
     try {
       const response = await request(url, {
@@ -55,11 +56,13 @@ async function readChannel(request) {
   throw new Error('Unavailable');
 }
 
-function createImageCheck({ installed = process.env.EMUHUB_RELEASE, request = globalThis.fetch, now = Date.now } = {}) {
+function createImageCheck({ installed = process.env.EMUHUB_RELEASE, track = process.env.EMUHUB_UPDATE_CHANNEL ?? 'beta',
+  request = globalThis.fetch, now = Date.now } = {}) {
   let pending, cached, expires = 0;
   async function refresh() {
     try {
-      cached = checkList(installed, await readChannel(request));
+      cached = checkList(installed, await readChannel(request, track));
+      if (track === 'nightly') cached = { ...cached, channel: track };
     } catch {
       cached = { status: 'unknown' };
     }
@@ -68,6 +71,7 @@ function createImageCheck({ installed = process.env.EMUHUB_RELEASE, request = gl
   }
   return async () => {
     if (!valid(installed)) return { status: 'unversioned' };
+    if (track !== 'nightly' && track !== 'beta') return { status: 'unknown' };
     if (cached && now() < expires) return cached;
     pending ??= refresh().finally(() => { pending = null; });
     return pending;

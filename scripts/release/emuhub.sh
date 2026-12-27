@@ -4,7 +4,6 @@ set -eu
 umask 077
 export LC_ALL=C
 repo=gr33k420/emuhub
-channel=https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/release/compose-releases.txt
 action=${1:-check}
 die() { echo "EmuHub: $*" >&2; exit 1; }
 compose() { docker compose --env-file .env -f compose.yml "$@"; }
@@ -110,7 +109,7 @@ ref=$(awk '/^[[:space:]]*(export[[:space:]]+)?EMUHUB_IMAGE[[:space:]]*=/ {
   n++; sub(/\r$/, ""); if (sub(/^EMUHUB_IMAGE=/,"")) print
 } END { if(n!=1) exit 1 }' .env) || die 'Expected one EMUHUB_IMAGE line in .env.'
 case "$ref" in
-  "$repo":beta|"$repo":v*|"$repo"@sha256:*) ;;
+  "$repo":beta|"$repo":nightly|"$repo":v*|"$repo"@sha256:*) ;;
   *) die 'Expected a released EmuHub tag or digest in .env.' ;;
 esac
 inspect() { docker inspect --format "$2" "$1"; }
@@ -170,16 +169,27 @@ ready() {
 }
 
 if [ "$action" != backup ]; then
+  # The image digest changes after an update. Keep the track in Compose
+  # instead of guessing it from the current tag or its version number.
+  track=$(inspect "$admin" '{{range .Config.Env}}{{println .}}{{end}}' |
+    awk -F= '$1=="EMUHUB_UPDATE_CHANNEL" {n++; if (NF!=2 || ($2!="beta" && $2!="nightly")) exit 1; print $2}
+      END {if(n>1) exit 1; if(!n) print "beta"}') || die 'Invalid Admin update channel.'
+  case "$ref:$track" in
+    "$repo":beta:nightly|"$repo":nightly:beta) die 'The image tag and Admin update channel must match.' ;;
+  esac
+  list=compose-releases.txt
+  if [ "$track" = nightly ]; then list=nightly-releases.txt; fi
+  channel="https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/release/$list"
   # The only online input is a list of version/digest pairs, never executable code.
   curl -q -fsS --max-time 15 --max-filesize 65536 "$channel" -o "$lock/releases" ||
     curl -q -fsS --max-time 15 --max-filesize 65536 -H 'Accept: application/vnd.github.raw+json' \
-      'https://api.github.com/repos/gr33k/emuhub/contents/scripts/release/compose-releases.txt?ref=main' -o "$lock/releases" ||
+      "https://api.github.com/repos/gr33k/emuhub/contents/scripts/release/$list?ref=main" -o "$lock/releases" ||
     die 'Could not check the release list. Nothing stopped.'
-  pair=$(awk -v old="$old" -v ref="$ref" -v repo="$repo" '
+  pair=$(awk -v old="$old" -v ref="$ref" -v repo="$repo" -v track="$track" '
     NF!=2 || $1 !~ /^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$/ ||
     $2 !~ /^sha256:[0-9a-f]+$/ || length($2)!=71 || tags[$1]++ || digests[$2]++ {bad=1; exit}
-    # A moving beta tag is trusted only when the running digest is in this list.
-    {if (repo "@" $2 == old && (ref==old || ref==repo ":beta" || repo ":" $1 == ref)) found=1}
+    # A moving tag is trusted only when the running digest is on this track.
+    {if (repo "@" $2 == old && (ref==old || ref==repo ":" track || repo ":" $1 == ref)) found=1}
     END {if (bad || !found) exit 1; print $1, $2}
   ' "$lock/releases") || die 'Unknown release or invalid release list. Nothing stopped.'
   if [ -n "$confirmed" ]; then

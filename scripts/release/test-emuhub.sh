@@ -19,6 +19,7 @@ touch compose.yml
 cat >bin/curl <<'CURL'
 #!/bin/sh
 for arg do out=$arg; done
+echo "$*" >>feeds
 cp releases "$out"
 CURL
 cat >bin/docker <<'DOCKER'
@@ -38,6 +39,7 @@ case "$1" in
     esac ;;
   inspect)
     case "$3" in
+      *Config.Env*) if [ -n "${track-}" ]; then echo "EMUHUB_UPDATE_CHANNEL=$track"; fi ;;
       *State.Running*) echo "true old $repo:${installed_tag-v1.0.0}" ;;
       *config-hash*) echo hash ;;
       *config_files*) echo "$PWD/compose.yml" ;;
@@ -120,6 +122,18 @@ run_case beta_update
 cmp expected .env
 test -f switched
 grep -Fxq "pull $repo@$next" calls
+export installed_tag=nightly
+printf 'EMUHUB_IMAGE=%s:nightly\r\nKEEP=1\r\n' "$repo" >original
+must_fail channel_mismatch
+unchanged
+export track=nightly
+run_case nightly_update
+cmp expected .env
+tail -1 feeds |grep -q 'nightly-releases.txt'
+export track=other
+must_fail invalid_track
+unchanged
+unset track
 export installed_tag=latest
 printf 'EMUHUB_IMAGE=%s:latest\n' "$repo" >original
 must_fail unapproved_tag
