@@ -79,7 +79,13 @@ Optional cores are installed and enabled in **Settings > Emulators** after the s
 
 ## LAN first: no reverse proxy
 
-Use the defaults for home play. Some browser features need HTTPS. For local HTTPS without a proxy, use the [advanced setup options](Setup-Builder.md) and trust the local certificate on each device.
+For a first game on the same computer, use the defaults. For another device on your network, some Web Player cores need HTTPS. You don't need a reverse proxy:
+
+1. In [Setup Builder](Setup-Builder.md), select **LAN / HTTPS** under Advanced. Enter the Docker host's stable LAN address, not a container address.
+2. Start the stack. Both services share one certificate in the config folder. Copy only `tls/emuhub-local.crt` from that folder to each device that needs it. Never share the `.key` file.
+3. Verify the certificate against the copy on the server before trusting it on the device. Open `https://YOUR-SERVER:8443` for the Web Player or `https://YOUR-SERVER:3443` for Admin. Use the address you entered in setup and the ports you published. Check that the browser shows no certificate warning.
+
+Keep the config folder when updating. A change to the server address can require a new certificate. Native clients that use device pairing need direct LAN HTTPS and their own trust check; trusting a browser doesn't pair a console.
 
 <details>
 <summary>Other hosts and remote access</summary>

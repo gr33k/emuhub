@@ -542,32 +542,49 @@ function isActiveRemoteRefreshToken(record, at = Date.now()) {
   );
 }
 
-function createRemoteDevice(configDir, {
+function createRemoteDeviceInState(state, {
   deviceName = 'Remote Device',
   platform = 'web',
   clientId = 'web',
   userAgent = '',
   userId = 'owner',
 } = {}) {
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const identity = normalizeRemoteDeviceIdentity({
+    deviceName,
+    platform,
+    clientId,
+    userAgent,
+    userId,
+  });
+  state.devices[id] = {
+    id,
+    ...identity,
+    createdAt: now,
+    lastSeenAt: now,
+    revokedAt: '',
+  };
+  return state.devices[id];
+}
+
+function createRemoteDevice(configDir, identity = {}) {
   return mutateRemoteState(configDir, (state, markChanged) => {
-    const id = crypto.randomUUID();
-    const now = new Date().toISOString();
-    const identity = normalizeRemoteDeviceIdentity({
-      deviceName,
-      platform,
-      clientId,
-      userAgent,
-      userId,
-    });
-    state.devices[id] = {
-      id,
-      ...identity,
-      createdAt: now,
-      lastSeenAt: now,
-      revokedAt: '',
-    };
+    const device = createRemoteDeviceInState(state, identity);
     markChanged();
-    return state.devices[id];
+    return device;
+  });
+}
+
+// Household login already checked LAN, pairing grant and profile authorization.
+// Keep creation + token issuance inside one existing cross-process transaction.
+// No reuse: a device name/user-agent is not an authenticated device identity.
+function createRemoteDeviceWithAuthTokens(configDir, remoteSettings, identity = {}, user = {}, authContext = {}) {
+  return mutateRemoteState(configDir, (state, markChanged) => {
+    const device = createRemoteDeviceInState(state, identity);
+    const tokens = issueRemoteAuthTokensInState(state, remoteSettings, device, user, authContext);
+    markChanged();
+    return { device: state.devices[device.id], tokens };
   });
 }
 
@@ -752,7 +769,7 @@ function revokeRemoteDevicesByClientIds(configDir, clientIds, { exceptDeviceIds 
   });
 }
 
-function issueRemoteAuthTokensInState(state, remoteSettings, device, user = {}) {
+function issueRemoteAuthTokensInState(state, remoteSettings, device, user = {}, authContext = {}) {
   const storedDevice = state.devices[String(device?.id || '').trim()];
   if (!storedDevice || storedDevice.revokedAt) {
     throw remoteStateError('Cannot issue tokens for an unknown or revoked device', 'REMOTE_DEVICE_INVALID');
@@ -767,6 +784,11 @@ function issueRemoteAuthTokensInState(state, remoteSettings, device, user = {}) 
   const userId = String(user.id || storedDevice.userId || 'owner').trim().slice(0, 80) || 'owner';
   const username = String(user.username || '').trim().slice(0, 80);
   const role = user.role === 'admin' ? 'admin' : 'player';
+  const authOrigin = authContext.authOrigin === 'lan_pair' ? 'lan_pair' : 'password';
+  const pairId = authOrigin === 'lan_pair' ? String(authContext.pairId || '') : '';
+  if (authOrigin === 'lan_pair' && !pairId) {
+    throw remoteStateError('LAN pairing identity is required', 'REMOTE_PAIRING_INVALID');
+  }
   const accessPayload = {
     type: 'access',
     sub: userId,
@@ -775,6 +797,8 @@ function issueRemoteAuthTokensInState(state, remoteSettings, device, user = {}) 
     role,
     clientId: storedDevice.clientId,
     platform: storedDevice.platform,
+    authOrigin,
+    pairId,
     exp: accessExp,
   };
   const accessToken = signToken(state.secret, accessPayload);
@@ -788,6 +812,8 @@ function issueRemoteAuthTokensInState(state, remoteSettings, device, user = {}) 
     username,
     role,
     clientId: storedDevice.clientId,
+    authOrigin,
+    pairId,
     createdAt: new Date(now).toISOString(),
     expiresAt: new Date(refreshExp).toISOString(),
     revokedAt: '',
@@ -808,6 +834,8 @@ function issueRemoteAuthTokensInState(state, remoteSettings, device, user = {}) 
 
 function issueRemoteAuthTokens(configDir, remoteSettings, device, user = {}, {
   replaceExistingForDevice = false,
+  authOrigin = 'password',
+  pairId = '',
 } = {}) {
   return mutateRemoteState(configDir, (state, markChanged) => {
     if (replaceExistingForDevice) {
@@ -818,13 +846,30 @@ function issueRemoteAuthTokens(configDir, remoteSettings, device, user = {}, {
         }
       }
     }
-    const tokens = issueRemoteAuthTokensInState(state, remoteSettings, device, user);
+    const tokens = issueRemoteAuthTokensInState(state, remoteSettings, device, user, { authOrigin, pairId });
     markChanged();
     return tokens;
   });
 }
 
-function refreshRemoteAuthTokens(configDir, remoteSettings, refreshToken) {
+function inspectRemoteRefreshToken(configDir, refreshToken) {
+  const state = loadRemoteState(configDir);
+  const tokenHash = hashToken(state.secret, refreshToken);
+  const record = Object.values(state.refreshTokens).find((entry) => (
+    entry?.tokenHash === tokenHash
+    && !entry.revokedAt
+    && Date.parse(entry.expiresAt || '') > Date.now()
+  ));
+  if (!record || !state.devices[record.deviceId] || state.devices[record.deviceId].revokedAt) return null;
+  return {
+    authOrigin: record.authOrigin === 'lan_pair' ? 'lan_pair' : 'password',
+    pairId: String(record.pairId || ''),
+    userId: String(record.userId || ''),
+    clientId: String(record.clientId || ''),
+  };
+}
+
+function refreshRemoteAuthTokens(configDir, remoteSettings, refreshToken, { allowLanPair = false } = {}) {
   return mutateRemoteState(configDir, (state, markChanged) => {
     const tokenHash = hashToken(state.secret, refreshToken);
     const match = Object.values(state.refreshTokens).find((record) => (
@@ -833,6 +878,7 @@ function refreshRemoteAuthTokens(configDir, remoteSettings, refreshToken) {
       && Date.parse(record.expiresAt || '') > Date.now()
     ));
     if (!match) return null;
+    if (match.authOrigin === 'lan_pair' && !allowLanPair) return null;
     const device = state.devices[match.deviceId];
     if (!device || device.revokedAt) return null;
     if (!isRemoteClientAllowed(remoteSettings, device.clientId)) {
@@ -845,8 +891,10 @@ function refreshRemoteAuthTokens(configDir, remoteSettings, refreshToken) {
       id: String(match.userId || device.userId || 'owner'),
       username: String(match.username || ''),
       role: match.role === 'admin' ? 'admin' : 'player',
+      authOrigin: match.authOrigin === 'lan_pair' ? 'lan_pair' : 'password',
+      pairId: String(match.pairId || ''),
     };
-    const tokens = issueRemoteAuthTokensInState(state, remoteSettings, device, user);
+    const tokens = issueRemoteAuthTokensInState(state, remoteSettings, device, user, user);
     markChanged();
     return {
       device: state.devices[device.id],
@@ -898,6 +946,8 @@ function createRemoteLaunchSession(configDir, remoteSettings, {
   orientationHint,
   clientId,
   effectivePreferences = null,
+  authOrigin = 'password',
+  pairId = '',
 } = {}) {
   return mutateRemoteState(configDir, (state, markChanged) => {
     const storedDevice = state.devices[String(deviceId || '').trim()];
@@ -920,6 +970,8 @@ function createRemoteLaunchSession(configDir, remoteSettings, {
       sessionId,
       deviceId,
       userId: String(userId || ''),
+      authOrigin: authOrigin === 'lan_pair' ? 'lan_pair' : 'password',
+      pairId: authOrigin === 'lan_pair' ? String(pairId || '') : '',
       systemId,
       gameKey,
       exp,
@@ -928,6 +980,8 @@ function createRemoteLaunchSession(configDir, remoteSettings, {
       id: sessionId,
       deviceId,
       userId: String(userId || ''),
+      authOrigin: authOrigin === 'lan_pair' ? 'lan_pair' : 'password',
+      pairId: authOrigin === 'lan_pair' ? String(pairId || '') : '',
       clientId: normalizedClientId,
       systemId: String(systemId || ''),
       gameKey: String(gameKey || ''),
@@ -1161,6 +1215,7 @@ module.exports = {
   sanitizeRemoteAccessForAdmin,
   sanitizeRemoteAccessForPublic,
   createRemoteDevice,
+  createRemoteDeviceWithAuthTokens,
   getRemoteDevice,
   touchRemoteDevice,
   listRemoteDevices,
@@ -1170,6 +1225,7 @@ module.exports = {
   revokeRemoteDeviceSessionGroup,
   revokeRemoteDevicesByClientIds,
   issueRemoteAuthTokens,
+  inspectRemoteRefreshToken,
   refreshRemoteAuthTokens,
   revokeRemoteRefreshToken,
   verifyRemoteOwnerPassword,

@@ -8,10 +8,10 @@ function createPreparedDiscOnDemand({ dataRoot, configRoot, romsRoot,
   const jobs = new Map();
   let active = null;
   function valid(system, source) {
-    return (system === 'pcfx' || system === 'pcecd') && typeof source === 'string' &&
+    return (system === 'pcfx' || system === 'pcecd' || system === 'segaSaturn') && typeof source === 'string' &&
       source.length > 0 && source.length <= 200 && !/[\\/\x00-\x1f\x7f]/.test(source) &&
       source !== '.' && source !== '..' &&
-      source.toLowerCase().endsWith(system === 'pcfx' ? '.rar' : '.cue');
+      source.toLowerCase().endsWith(system === 'pcfx' ? '.rar' : system === 'segaSaturn' ? '.zip' : '.cue');
   }
   function status(system, source) {
     if (!valid(system, source)) return 'UNSUPPORTED';

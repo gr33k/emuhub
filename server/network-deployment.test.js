@@ -17,6 +17,21 @@ test('normalizes, validates, sorts, and deduplicates trusted proxy peers', () =>
   );
 });
 
+test('Admin and Web share the same LAN names even when the container addresses change', () => {
+  const source = require('node:fs').readFileSync(require.resolve('./server.js'), 'utf8');
+  const start = source.indexOf('function getLocalCertificateAltNames()');
+  const end = source.indexOf('function existingCertificateCoversAltNames', start);
+  assert.ok(start >= 0 && end > start);
+  const hosts = 'player.example.test,192.168.1.12';
+  for (const address of ['172.28.1.2', '172.28.1.3', '172.29.2.8']) {
+    const result = require('node:vm').runInNewContext(source.slice(start, end) + 'getLocalCertificateAltNames()', {
+      LAN_HTTPS_HOSTS: hosts, buildCertificateAltNames,
+      os: { networkInterfaces: () => ({ eth0: [{ address, internal: false }] }) },
+    });
+    assert.deepEqual(result, buildCertificateAltNames(hosts));
+  }
+});
+
 test('accepts LAN IPs and FQDNs while rejecting unsafe certificate host input', () => {
   assert.deepEqual(
     normalizeLanHttpsHosts('192.168.10.44, EmuHub.Example.com, https://games.example.com:8443/path, bad host'),

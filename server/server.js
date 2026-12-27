@@ -48,6 +48,9 @@ const { listVisibleCheatGames } = require('./cheat-library-index');
 const { createPs3ManifestService, Ps3ManifestError, isDirectLanRequest } = require('./ps5-ps3-manifest');
 const { isDirectNativeLanRequest } = require('./native-lan-guard');
 const { decorateSystems } = require('./system-order');
+const { isTrustedHouseholdRequest, isPairedSessionAllowed, effectivePairedUser } = require('./household-security');
+const { createNativeBetaCatalog } = require('./switch2-native-beta-catalog.cjs');
+const { buildDiscoveryDocument, buildPairingTrustDocument, readHouseholdSettings, writeAdvertisementSnapshot, updateHouseholdSettingsAndAdvertisement } = require('./household-discovery');
 const { mountPs2DiscMedia } = require('./ps2-disc-media');
 const { downloadGameLogo } = require('./screenscraper-game-logo');
 const { gameBezelCandidates, plausibleBezelDimensions } = require('./screenscraper-game-bezel');
@@ -148,6 +151,7 @@ const {
   sanitizeRemoteAccessForAdmin,
   sanitizeRemoteAccessForPublic,
   createRemoteDevice,
+  createRemoteDeviceWithAuthTokens,
   findReusableRemoteDevice,
   getRemoteDevice,
   touchRemoteDevice,
@@ -157,6 +161,7 @@ const {
   revokeRemoteDeviceSessionGroup,
   revokeRemoteDevicesByClientIds,
   issueRemoteAuthTokens,
+  inspectRemoteRefreshToken,
   refreshRemoteAuthTokens,
   revokeRemoteRefreshToken,
   verifyRemoteOwnerPassword,
@@ -342,13 +347,18 @@ const {
 const { inspect3DSContent } = require('./ios-3ds-content');
 const { inspectIOSWiiUWUA, isIOSWiiULeaseRequest } = require('./ios-wiiu-lease');
 const { create3DSManagedDecryption, inspectImage: inspectManaged3DSImage } = require('./3ds-managed-decryption');
+const { createPs5Managed3DSService, registerPs5Managed3DSRoutes } = require('./ps5-3ds-managed-content');
 const { resolve3DSWebGame } = require('./3ds-web-game');
 const { scanPS3LaunchEntries } = require('./ps3-scanner');
 const { scanNativeDesktopEntries } = require('./native-desktop-scanner');
 const { scanSwitchLaunchEntries } = require('./switch-native-scanner');
 const { mountSwitchPs5Preflight } = require('./switch-ps5-preflight');
+const { createPs5IsoSourceHash } = require('./ps5-iso-source-hash');
+const { readCatalog: readPs5Xbox360ScannerCatalog } = require('./ps5-xbox360-scanner-catalog');
 const { countXbox360Archives, scanXbox360LaunchEntries } = require('./xbox360-scanner');
 const { scan3DSGameEntries } = require('./3ds-scanner');
+const { preflight: preflightFBNeo } = require('./ps5-fbneo-romset');
+const fbneoManifest = require('./fbneo-6bb3167.json');
 
 // --- Configuration ---
 const FRONTEND_PORT = parseInt(process.env.FRONTEND_PORT || '80', 10);
@@ -372,8 +382,15 @@ function serveSystemFrame(req, res) {
 const ROMS_DIR = process.env.ROMS_DIR || '/roms';
 const SEGA_CD_EXTRACTED_DIR = process.env.SEGA_CD_EXTRACTED_DIR || '/roms/segaCD_extracted';
 const CONFIG_DIR = process.env.CONFIG_DIR || '/config';
+let ps5IsoSourceHash = null;
+function selectedPs5IsoHash() {
+  if (!ps5IsoSourceHash) ps5IsoSourceHash = createPs5IsoSourceHash({
+    romsDir: ROMS_DIR, ps2ReceiptDir: path.join(DATA_DIR, 'ps5-ps2-source-hash-v1') });
+  return ps5IsoSourceHash;
+}
 const ps5Ps3ManifestService = createPs3ManifestService({ romsDir: ROMS_DIR, configDir: CONFIG_DIR });
 const managed3DS = create3DSManagedDecryption({ romsDir: ROMS_DIR, configDir: CONFIG_DIR });
+const ps5Managed3DSService = createPs5Managed3DSService({ configDir: CONFIG_DIR, managed3DS });
 function resolveDesktopContentForGame(systemId, game) {
   const sourceFile = game?.source_file || game?.file || game?.filename || game?.path || '';
   if (systemId !== '3ds') return resolveDesktopNativeContent(ROMS_DIR, systemId, sourceFile);
@@ -508,6 +525,34 @@ try {
   saveSyncStore.setRetentionPerGame(saveSyncStore.retentionPerGame, { prune: true });
 } catch (error) {
   console.error('[EmuHub] Automatic save store failed to initialize; save sync is disabled:', error.message);
+}
+
+// Shared paired-player boundary for PS5 native launch and save tickets.
+// A bearer alone does not establish this console's approved device.
+function authenticatePs5NativeSaveRequest(req) {
+  if (!accountStoreReady || !getBearerToken(req) || !isTrustedHouseholdRequest(req)
+    || !isRemoteClientAllowed(getRemoteAccessSettings(), 'ps5-native')) return null;
+  const auth = authenticateRemoteRequest(req);
+  if (!auth || auth.authSource !== 'bearer' || auth.payload?.authOrigin !== 'lan_pair'
+    || auth.payload?.clientId !== 'ps5-native' || auth.user?.role !== 'player') return null;
+  let pair = null;
+  try {
+    pair = accountStore.authorizeHouseholdDevice(
+      req.get('X-EmuHub-Household-Device'),
+      req.get('X-EmuHub-Household-Secret'), 'ps5-native');
+  } catch {}
+  const user = accountStore.getUserById(auth.user.id);
+  if (!pair || pair.id !== auth.payload.pairId ||
+      !pair.allowedUserIds.includes(auth.user.id) || !user ||
+      user.status !== 'active' || user.mustChangePassword ||
+      !user.householdVisible) return null;
+  return {
+    userId: user.id, deviceId: pair.id, clientId: 'ps5-native',
+    authOrigin: 'lan_pair', effectiveRole: 'player', viaBearer: true,
+    deviceApproved: true, accountActive: true, directLanHttps: true,
+    cloudSaveEnabled: getCloudSavePolicy(user.id).enabled,
+    remoteAuth: auth,
+  };
 }
 
 let retroAchievementsBroker = null;
@@ -1072,6 +1117,20 @@ ensureLogsDir();
 rotateOldLogs();
 setInterval(rotateOldLogs, 6 * 3600000);
 
+if (SERVER_MODE === 'management' || SERVER_MODE === 'all') {
+  try {
+    const discoveryPort = Number(process.env.EMUHUB_DISCOVERY_PORT || 0);
+    const validPort = Number.isInteger(discoveryPort) && discoveryPort > 0 && discoveryPort <= 65535;
+    const directTlsReady = LAN_HTTPS_ENABLED && fs.existsSync(HTTPS_CERT_PATH)
+      && fs.existsSync(HTTPS_KEY_PATH) && Boolean(LAN_HTTPS_HOSTS) && validPort;
+    writeAdvertisementSnapshot(CONFIG_DIR, validPort ? discoveryPort : 0,
+      { forceDisabled: !directTlsReady });
+  } catch (error) {
+    serverLog('warn', 'household', 'LAN discovery snapshot could not be reconciled at startup',
+      { error: error.message });
+  }
+}
+
 function getOriginWithPort(origin, port) {
   try {
     const url = new URL(origin);
@@ -1321,6 +1380,29 @@ const remoteLoginThrottle = createLoginThrottle({
   windowMs: 10 * 60 * 1000,
   maxAttempts: 10,
   maxEntries: 4096,
+});
+
+const householdPairThrottle = createLoginThrottle({
+  windowMs: 10 * 60 * 1000,
+  maxAttempts: 5,
+  maxEntries: 2048,
+});
+// This also counts successful claims: an open LAN picker must not mint an
+// unbounded number of native device grants from one address.
+const nativeEasyClaimThrottle = createLoginThrottle({
+  windowMs: 10 * 60 * 1000,
+  maxAttempts: 3,
+  maxEntries: 2048,
+});
+const householdDeviceThrottle = createLoginThrottle({
+  windowMs: 10 * 60 * 1000,
+  maxAttempts: 12,
+  maxEntries: 2048,
+});
+const householdLoginThrottle = createLoginThrottle({
+  windowMs: 10 * 60 * 1000,
+  maxAttempts: 15,
+  maxEntries: 2048,
 });
 
 const retroAchievementsLinkThrottle = createLoginThrottle({
@@ -1822,15 +1904,9 @@ function isPrivateManagementHost(hostname) {
 }
 
 function getLocalCertificateAltNames() {
-  const interfaceAddresses = [];
-  try {
-    for (const entries of Object.values(os.networkInterfaces())) {
-      for (const entry of entries || []) {
-        if (!entry.internal) interfaceAddresses.push(entry.address);
-      }
-    }
-  } catch {}
-  return buildCertificateAltNames(LAN_HTTPS_HOSTS, interfaceAddresses);
+  // Docker interface addresses change per container; only configured LAN hosts
+  // should define the certificate shared by frontend and management.
+  return buildCertificateAltNames(LAN_HTTPS_HOSTS);
 }
 
 function existingCertificateCoversAltNames(requiredAltNames) {
@@ -10327,8 +10403,10 @@ function authenticateRemoteRequest(req, { allowAdminCookie = false, allowFronten
   if (accountStoreReady) {
     const user = getAccountUserForSubject(verified.payload.sub);
     if (!user) return null;
-    return { ...verified, user, authSource: bearerToken ? 'bearer' : 'cookie' };
+    if (verified.payload.authOrigin === 'lan_pair' && (!bearerToken || !isPairedSessionAllowed(req, verified.payload, accountStore, user))) return null;
+    return { ...verified, user: effectivePairedUser(user, verified.payload), authSource: bearerToken ? 'bearer' : 'cookie' };
   }
+  if (verified.payload.authOrigin === 'lan_pair') return null;
   return {
     ...verified,
     authSource: bearerToken ? 'bearer' : 'cookie',
@@ -10340,6 +10418,24 @@ function authenticateRemoteRequest(req, { allowAdminCookie = false, allowFronten
       status: 'active',
     },
   };
+}
+
+function verifyRemoteLaunchForRequest(req, token, sessionId = '') {
+  const verified = verifyRemoteLaunchToken(CONFIG_DIR, token, sessionId, getRemoteAccessSettings());
+  if (!verified) return null;
+  const session = verified.session;
+  const user = session.authOrigin === 'lan_pair' ? getAccountUserForSubject(session.userId) : null;
+  return isPairedSessionAllowed(req, session, accountStoreReady ? accountStore : null, user)
+    ? verified : null;
+}
+
+function verifyDesktopStreamForRequest(req, token, sessionId) {
+  const verified = verifyRemoteDesktopStreamToken(CONFIG_DIR, token, sessionId, getRemoteAccessSettings());
+  if (!verified) return null;
+  const session = verified.session;
+  const user = session.authOrigin === 'lan_pair' ? getAccountUserForSubject(session.userId) : null;
+  return isPairedSessionAllowed(req, session, accountStoreReady ? accountStore : null, user)
+    ? verified : null;
 }
 
 function setRetroAchievementsRuntimeCookie(res, launchToken, session) {
@@ -10361,7 +10457,7 @@ function authenticateRetroAchievementsRuntimeRequest(req) {
   if (accountAuth) return accountAuth;
   const launchToken = getRequestCookie(req, RETROACHIEVEMENTS_RUNTIME_COOKIE);
   if (!launchToken) return null;
-  const verified = verifyRemoteLaunchToken(CONFIG_DIR, launchToken, '', getRemoteAccessSettings());
+  const verified = verifyRemoteLaunchForRequest(req, launchToken, '');
   const userId = String(verified?.session?.userId || '').trim();
   const user = accountStoreReady && userId ? getAccountUserForSubject(userId) : null;
   if (!verified || !userId || !user) return null;
@@ -11084,6 +11180,18 @@ const AUTOMATIC_SAVE_WRAPPER_CORES = Object.freeze({
   dreamcast: new Set(['dreamcast', 'flycast']),
 });
 
+// Exact flat .srm surfaces observed in the PS5 RetroArch installation.
+// These are title-local core IDs, independent of desktop/web defaults.
+const PS5_NATIVE_FLAT_SAVE_CORES = Object.freeze({
+  snes: 'snes9x', gba: 'mgba', nes: 'fceumm',
+  segaGG: 'genesis_plus_gx', segaMS: 'genesis_plus_gx',
+  segaMD: 'genesis_plus_gx', n64: 'mupen64plus_next',
+  psx: 'mednafen_psx_hw', pce: 'mednafen_pce',
+  neocd: 'neocd', segaSaturn: 'mednafen_saturn',
+  vb: 'mednafen_vb', ws: 'mednafen_wswan',
+  jaguar: 'virtualjaguar',
+});
+
 function resolveConfiguredAutomaticSaveCore(runtimeGame) {
   const { systemId, game, defaults } = runtimeGame;
   const preferredCore = String(
@@ -11113,6 +11221,20 @@ function resolveConfiguredAutomaticSaveCore(runtimeGame) {
 
 function isAllowedAutomaticSaveCore(runtimeGame, requestedCoreId, launchSession = null) {
   const coreId = String(requestedCoreId || '').trim();
+  if (launchSession?.clientId === 'ps5-native') {
+    // RPCS3 requires a real verified per-game session, never the flat-save device shortcut.
+    if (runtimeGame.systemId === 'ps3') {
+      return coreId === 'rpcs3' && launchSession.status === 'active'
+        && launchSession.systemId === 'ps3' && launchSession.gameKey === runtimeGame.gameKey
+        && Boolean(launchSession.id && launchSession.deviceId && launchSession.userId);
+    }
+    if (PS5_NATIVE_FLAT_SAVE_CORES[runtimeGame.systemId] !== coreId)
+      return false;
+    try {
+      saveSyncStore?.describeTarget(runtimeGame.systemId, coreId);
+      return Boolean(saveSyncStore);
+    } catch { return false; }
+  }
   const configuredCoreId = resolveConfiguredAutomaticSaveCore(runtimeGame);
   const wrapperCores = AUTOMATIC_SAVE_WRAPPER_CORES[runtimeGame.systemId];
   const desktopNativeCore = {
@@ -32664,14 +32786,14 @@ function collectRawCdBundleFiles(srcPath) {
     return res.sendFile(selected.filePath);
   });
 
-  // A native PS5 selection can request one exact missing PC-FX/PCE-CD image.
+  // A native PS5 selection can request one exact missing PC-FX/PCE-CD/Saturn image.
   // Preparation runs outside the request socket; the existing CHD GET stays read-only.
   const { createPreparedDiscOnDemand } = require('./ps5-prepared-disc-on-demand');
   const preparedDiscOnDemand = createPreparedDiscOnDemand({
     dataRoot: DATA_DIR, configRoot: CONFIG_DIR, romsRoot: ROMS_DIR,
     enabled: process.env.EMUHUB_PS5_DISC_ON_DEMAND === '1',
   });
-  server.get(/^\/api\/ps5-prepared-disc-status\/(pcfx|pcecd)\/([^/]+)$/, (req, res) => {
+  server.get(/^\/api\/ps5-prepared-disc-status\/(pcfx|pcecd|segaSaturn)\/([^/]+)$/, (req, res) => {
     if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) {
       return res.status(404).end();
     }
@@ -32698,6 +32820,27 @@ function collectRawCdBundleFiles(srcPath) {
     return res.sendFile(selected.filePath);
   });
 
+  // Exact FBNeo game and parent admission; shared /roms paths stay unchanged.
+  server.get('/api/ps5-fbneo-romset/:systemId/:gameKey.zip', (req, res) => {
+    if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req)))
+      return res.status(404).json({ error: 'ROM set not found' });
+    const checked = preflightFBNeo({ manifest: fbneoManifest,
+      roots: { neogeoaes: path.join(ROMS_DIR, 'neogeoaes'),
+        fbneo_candidates: path.join(ROMS_DIR, 'fbneo-candidates'),
+        parent_bios: path.join(DATA_DIR, 'neogeoaes', 'bios') },
+      systemId: req.params.systemId, gameKey: req.params.gameKey,
+      sourceFile: req.params.gameKey + '.zip', coreSha256: String(req.query.core || ''),
+      includeBody: req.method !== 'HEAD' });
+    if (!checked.ok) return res.status(checked.reason === 'core_drift' ? 409 : 404)
+      .json({ error: checked.reason });
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Length', String(checked.selected.size));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-EmuHub-Source-SHA256', checked.selected.sha256);
+    res.setHeader('X-EmuHub-Parent-SHA256', checked.parent.sha256);
+    return res.end(checked.body);
+  });
+
   // A PS5 DeSmuME launch needs the single NDS member, not its RAR wrapper.
   server.get(/^\/api\/ps5-ds-rom\/([^/]+)$/, (req, res) => {
     if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) {
@@ -32715,11 +32858,11 @@ function collectRawCdBundleFiles(srcPath) {
   // PS5 RetroArch cores require the ROM inside these small single-ROM ZIPs.
   // Keep the shared archive library unchanged and stream only a validated
   // title-local PCE/MIN member. No file is extracted into the ROM directory.
-  server.get(/^\/api\/ps5-single-rom\/(supergrafx|pokemini|channelf|vectrex|doom|amstradcpc|msx|msx2)\/([^/]+)$/, (req, res) => {
+  server.get(/^\/api\/ps5-single-rom\/(supergrafx|pokemini|channelf|vectrex|doom|amstradcpc|msx|msx2|p2000|zx81|arduboy|pc88)\/([^/]+)$/, (req, res) => {
     if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) {
       return res.status(404).json({ error: 'ROM entry not found' });
     }
-    const { resolvePS5SingleRom } = require('./ps5-single-rom');
+    const { resolvePS5SingleRom, streamPS5SingleRom } = require('./ps5-single-rom');
     const selected = resolvePS5SingleRom(
       ROMS_DIR, req.params[0], safeDecodeURIComponent(req.params[1] || ''),
     );
@@ -32727,7 +32870,7 @@ function collectRawCdBundleFiles(srcPath) {
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Length', String(selected.size));
     res.setHeader('Cache-Control', 'private, no-store');
-    return streamScummVMArchiveEntry(selected.archivePath, selected.entryName, res);
+    return streamPS5SingleRom(selected, res);
   });
 
   server.get('/api/scummvm-archive-manifest/:gameKey', (req, res) => {
@@ -32865,6 +33008,268 @@ function collectRawCdBundleFiles(srcPath) {
   server.get('/api/remote/client-releases', async (_req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=60');
     return res.json(await clientReleaseCatalog.load());
+  });
+
+  server.get('/.well-known/emuhub', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(buildDiscoveryDocument({
+      configDir: CONFIG_DIR,
+      isLan: isTrustedHouseholdRequest(req),
+      lanOrigin: isTrustedHouseholdRequest(req) ? getRequestOrigin(req) : '',
+    }));
+  });
+
+  function authorizeHouseholdRequest(req, res) {
+    if (!accountStoreReady || !readHouseholdSettings(CONFIG_DIR).pickerEnabled) {
+      res.status(404).json({ error: 'Household sign-in is disabled' });
+      return null;
+    }
+    if (!isTrustedHouseholdRequest(req)) {
+      res.status(403).json({ error: 'Household sign-in requires direct LAN HTTPS' });
+      return null;
+    }
+    const clientId = normalizeClientId(req.get('X-EmuHub-Client'));
+    if (!clientId || clientId === 'web' || clientId === 'management'
+      || !isRemoteClientAllowed(getRemoteAccessSettings(), clientId)) {
+      res.status(403).json({ error: 'Native client is not allowed by policy' });
+      return null;
+    }
+    const throttle = buildLoginThrottleKeys(req, 'household-device');
+    const retry = householdDeviceThrottle.retryAfterSeconds(throttle.keys);
+    if (retry) {
+      res.setHeader('Retry-After', String(retry));
+      res.status(429).json({ error: 'Too many device sign-in attempts' });
+      return null;
+    }
+    let device = null;
+    try {
+      device = accountStore.authorizeHouseholdDevice(
+        req.get('X-EmuHub-Household-Device'),
+        req.get('X-EmuHub-Household-Secret'),
+        clientId,
+      );
+    } catch {}
+    if (!device) {
+      householdDeviceThrottle.noteFailure(throttle.keys);
+      serverLog('warn', 'household', 'Unapproved paired-device request rejected', { ip: throttle.ip });
+      res.status(401).json({ error: 'Paired device is not approved' });
+      return null;
+    }
+    householdDeviceThrottle.clear(throttle.keys);
+    return device;
+  }
+
+  server.post('/api/remote/household/easy-pair', express.json({ limit: '2kb' }), (req, res) => {
+    const settings = readHouseholdSettings(CONFIG_DIR);
+    if (!accountStoreReady || !settings.pickerEnabled) {
+      return res.status(404).json({ error: 'Native LAN easy login is disabled' });
+    }
+    if (!isTrustedHouseholdRequest(req)) {
+      return res.status(403).json({ error: 'Native easy login requires direct LAN HTTPS' });
+    }
+    const clientId = normalizeClientId(req.body?.clientId);
+    if (!clientId || clientId === 'web' || clientId === 'management'
+      || !isRemoteClientAllowed(getRemoteAccessSettings(), clientId)) {
+      return res.status(403).json({ error: 'Native client is not allowed by policy' });
+    }
+    const remoteSettings = getRemoteAccessSettings();
+    // Only PS5 currently has an installed native easy-login entry path.
+    // Enable each other client after its own picker, credential storage,
+    // revocation, and physical-device checks are in place.
+    const easyAllowed = clientId === 'ps5-native'
+      && !remoteSettings.ps5RequireLogin && settings.nativeLanEasyLogin;
+    if (!easyAllowed) {
+      return res.status(403).json({ error: 'Sign-in is required for this native client' });
+    }
+    const throttle = buildLoginThrottleKeys(req, `native-easy:${clientId}`);
+    const retry = nativeEasyClaimThrottle.retryAfterSeconds(throttle.keys);
+    if (retry) {
+      res.setHeader('Retry-After', String(retry));
+      return res.status(429).json({ error: 'Too many native device claims' });
+    }
+    const name = String(req.body?.deviceName || '').trim();
+    const platform = String(req.body?.platform || '').trim();
+    if (!name || name.length > 80 || !platform || platform.length > 40) {
+      return res.status(400).json({ error: 'Device name and platform are required' });
+    }
+    try {
+      const userIds = accountStore.listUsers()
+        .filter((user) => user.status === 'active' && user.householdVisible && !user.mustChangePassword)
+        .map((user) => user.id);
+      if (userIds.length === 0 || userIds.length > 16) {
+        return res.status(409).json({ error: 'Configure 1 to 16 visible Home players' });
+      }
+      // Reuse the existing atomic code redemption and hashed device secret.
+      // The ephemeral code stays inside this server process and is never
+      // displayed, returned to the client, or written to logs.
+      const pairing = accountStore.createHouseholdPairing(userIds);
+      const device = accountStore.redeemHouseholdPairing({
+        code: pairing.code, name, platform, clientId,
+      });
+      if (!device) throw new Error('Native device claim failed');
+      nativeEasyClaimThrottle.noteFailure(throttle.keys);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(201).json({
+        device: { id: device.id, name: device.name, platform: device.platform, clientId: device.clientId },
+        deviceSecret: device.secret,
+      });
+    } catch (error) {
+      return sendAccountStoreError(res, error);
+    }
+  });
+
+  server.post('/api/remote/household/password-pair', express.json({ limit: '4kb' }), (req, res) => {
+    if (!accountStoreReady || !readHouseholdSettings(CONFIG_DIR).pickerEnabled) {
+      return res.status(404).json({ error: 'Home Portal is disabled' });
+    }
+    if (!isTrustedHouseholdRequest(req)) {
+      return res.status(403).json({ error: 'Native sign-in requires direct LAN HTTPS' });
+    }
+    const clientId = normalizeClientId(req.body?.clientId);
+    if (!clientId || clientId === 'web' || clientId === 'management'
+      || !isRemoteClientAllowed(getRemoteAccessSettings(), clientId)) {
+      return res.status(403).json({ error: 'Native client is not allowed by policy' });
+    }
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+    const throttle = buildLoginThrottleKeys(req, `native-password:${username}`);
+    const retry = remoteLoginThrottle.retryAfterSeconds(throttle.keys);
+    if (retry) {
+      res.setHeader('Retry-After', String(retry));
+      return res.status(429).json({ error: 'Too many sign-in attempts' });
+    }
+    try {
+      const user = accountStore.authenticateUser(username, password);
+      if (!user || user.status !== 'active' || !user.householdVisible || user.mustChangePassword) {
+        remoteLoginThrottle.noteFailure(throttle.keys);
+        return res.status(401).json({ error: 'Invalid account or password' });
+      }
+      const pairing = accountStore.createHouseholdPairing([user.id]);
+      const device = accountStore.redeemHouseholdPairing({
+        code: pairing.code,
+        name: req.body?.deviceName,
+        platform: req.body?.platform,
+        clientId,
+      });
+      if (!device) throw new Error('Native password sign-in failed');
+      remoteLoginThrottle.clear(throttle.keys);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(201).json({
+        device: { id: device.id, name: device.name, platform: device.platform, clientId: device.clientId },
+        deviceSecret: device.secret,
+      });
+    } catch (error) {
+      remoteLoginThrottle.noteFailure(throttle.keys);
+      return sendAccountStoreError(res, error);
+    } finally {
+      if (req.body && typeof req.body === 'object') req.body.password = '';
+    }
+  });
+
+  server.post('/api/remote/household/pair', express.json({ limit: '4kb' }), (req, res) => {
+    if (!accountStoreReady || !readHouseholdSettings(CONFIG_DIR).pickerEnabled) {
+      return res.status(404).json({ error: 'Household sign-in is disabled' });
+    }
+    if (!isTrustedHouseholdRequest(req)) {
+      return res.status(403).json({ error: 'Pairing requires direct LAN HTTPS' });
+    }
+    const clientId = normalizeClientId(req.body?.clientId);
+    if (!clientId || clientId === 'web' || clientId === 'management'
+      || !isRemoteClientAllowed(getRemoteAccessSettings(), clientId)) {
+      return res.status(403).json({ error: 'Native client is not allowed by policy' });
+    }
+    const throttle = buildLoginThrottleKeys(req, 'household-pair');
+    const retry = householdPairThrottle.retryAfterSeconds(throttle.keys);
+    if (retry) {
+      res.setHeader('Retry-After', String(retry));
+      return res.status(429).json({ error: 'Too many pairing attempts' });
+    }
+    try {
+      const device = accountStore.redeemHouseholdPairing({
+        code: req.body?.code,
+        name: req.body?.deviceName,
+        platform: req.body?.platform,
+        clientId,
+      });
+      if (!device) {
+        householdPairThrottle.noteFailure(throttle.keys);
+        serverLog('warn', 'household', 'Invalid or expired pairing code rejected', { ip: throttle.ip });
+        return res.status(401).json({ error: 'Invalid or expired pairing code' });
+      }
+      householdPairThrottle.clear(throttle.keys);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(201).json({
+        device: { id: device.id, name: device.name, platform: device.platform, clientId: device.clientId },
+        deviceSecret: device.secret,
+      });
+    } catch (error) {
+      householdPairThrottle.noteFailure(throttle.keys);
+      return sendAccountStoreError(res, error);
+    }
+  });
+
+  server.get('/api/remote/household/profiles', (req, res) => {
+    const device = authorizeHouseholdRequest(req, res);
+    if (!device) return;
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ profiles: accountStore.listHouseholdProfiles(device).map((user) => ({
+      id: user.id,
+      username: user.username,
+      nickname: user.nickname,
+      avatarUrl: user.avatarPath ? `/api/remote/household/avatar/${encodeURIComponent(user.id)}` : '',
+    })) });
+  });
+
+  server.get('/api/remote/household/avatar/:userId', (req, res) => {
+    const device = authorizeHouseholdRequest(req, res);
+    if (!device) return;
+    const user = accountStore.listHouseholdProfiles(device).find((entry) => entry.id === req.params.userId);
+    if (!user?.avatarPath || user.avatarPath !== getAccountAvatarRelativePath(user.id)) return res.status(404).end();
+    const avatar = readAccountAvatar(user.id);
+    if (!avatar) return res.status(404).end();
+    res.set({ 'Cache-Control': 'private, no-cache', 'Content-Type': 'image/png', 'Cross-Origin-Resource-Policy': 'same-origin' });
+    return res.send(avatar);
+  });
+
+  server.post('/api/remote/household/login', express.json({ limit: '4kb' }), (req, res) => {
+    const pair = authorizeHouseholdRequest(req, res);
+    if (!pair) return;
+    const throttle = buildLoginThrottleKeys(req, `household-login:${pair.id}`);
+    const retry = householdLoginThrottle.retryAfterSeconds(throttle.keys);
+    if (retry) {
+      res.setHeader('Retry-After', String(retry));
+      return res.status(429).json({ error: 'Too many profile sign-in attempts' });
+    }
+    const user = accountStore.listHouseholdProfiles(pair).find((entry) => entry.id === req.body?.userId);
+    if (!user) {
+      householdLoginThrottle.noteFailure(throttle.keys);
+      serverLog('warn', 'household', 'Unapproved profile sign-in rejected', { ip: throttle.ip, deviceId: pair.id });
+      return res.status(403).json({ error: 'Profile is not available to this device' });
+    }
+    householdLoginThrottle.clear(throttle.keys);
+    const remoteSettings = getRemoteAccessSettings();
+    const player = effectivePairedUser(user, { authOrigin: 'lan_pair' });
+    const { device: remoteDevice, tokens } = createRemoteDeviceWithAuthTokens(CONFIG_DIR, remoteSettings, {
+      deviceName: pair.name,
+      platform: pair.platform,
+      clientId: pair.clientId,
+      userId: user.id,
+      userAgent: String(req.headers['user-agent'] || '').slice(0, 240),
+    }, player, { authOrigin: 'lan_pair', pairId: pair.id });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({
+      user: sanitizeAccountUser(player),
+      device: { id: remoteDevice.id, name: remoteDevice.name, platform: remoteDevice.platform, clientId: remoteDevice.clientId },
+      ...tokens,
+      sessionOrigin: 'lan_pair',
+    });
+  });
+
+  server.post('/api/remote/household/forget', express.json({ limit: '2kb' }), (req, res) => {
+    const device = authorizeHouseholdRequest(req, res);
+    if (!device) return;
+    accountStore.revokeHouseholdDevice(device.id);
+    return res.json({ success: true });
   });
 
   if (!includeAdminDiagnostics) {
@@ -33021,10 +33426,20 @@ function collectRawCdBundleFiles(srcPath) {
     if (cookieRefreshToken && !isSameOriginCookieMutation(req)) {
       return res.status(403).json({ error: 'Same-origin account request required', code: 'ACCOUNT_ORIGIN_REQUIRED' });
     }
+    const refreshToken = req.body?.refreshToken || cookieRefreshToken || '';
+    const previous = inspectRemoteRefreshToken(CONFIG_DIR, refreshToken);
+    if (previous?.authOrigin === 'lan_pair') {
+      const user = getAccountUserForSubject(previous.userId);
+      const payload = { authOrigin: 'lan_pair', pairId: previous.pairId, clientId: previous.clientId };
+      if (cookieRefreshToken || !isPairedSessionAllowed(req, payload, accountStoreReady ? accountStore : null, user)) {
+        return buildRemoteAuthError(res, 403, 'Paired sessions refresh only on their approved LAN');
+      }
+    }
     const refreshed = refreshRemoteAuthTokens(
       CONFIG_DIR,
       remoteSettings,
-      req.body?.refreshToken || cookieRefreshToken || '',
+      refreshToken,
+      { allowLanPair: previous?.authOrigin === 'lan_pair' },
     );
     if (!refreshed) {
       if (cookieRefreshToken) clearFrontendAuthCookies(req, res);
@@ -33041,7 +33456,7 @@ function collectRawCdBundleFiles(srcPath) {
       setFrontendDeviceCookie(req, res, refreshed.device.id);
     }
     return res.json({
-      user: sanitizeAccountUser(accountUser || refreshed.user),
+      user: sanitizeAccountUser(effectivePairedUser(accountUser || refreshed.user, previous)),
       device: {
         id: refreshed.device.id,
         name: refreshed.device.name,
@@ -33110,6 +33525,7 @@ function collectRawCdBundleFiles(srcPath) {
     return res.json({
       authenticated: true,
       user: sanitizeAccountUser(auth.user),
+      sessionOrigin: auth.payload?.authOrigin === 'lan_pair' ? 'lan_pair' : 'password',
       device: {
         id: auth.device.id,
         name: auth.device.name,
@@ -33438,11 +33854,18 @@ function collectRawCdBundleFiles(srcPath) {
       resolve: resolveAccountRuntimeGame,
     }));
   }
-
   server.post('/api/remote/saves/runtime/session', (req, res, next) => {
     const auth = authenticateRemoteRequest(req, { allowFrontendCookie: true });
     if (auth) {
-      req.automaticSaveAuth = auth;
+      if (auth.payload?.clientId === 'ps5-native') {
+        const paired = authenticatePs5NativeSaveRequest(req);
+        if (!paired) return buildRemoteAuthError(res, 403,
+          'Approved paired PS5 player and device required');
+        req.automaticSaveAuth = paired.remoteAuth;
+        req.automaticSaveLaunch = { clientId: 'ps5-native' };
+      } else {
+        req.automaticSaveAuth = auth;
+      }
       return next();
     }
     if (getBearerToken(req)) return buildRemoteAuthError(res, 401, 'Remote access token required');
@@ -33451,7 +33874,7 @@ function collectRawCdBundleFiles(srcPath) {
     const launchToken = String(req.get('X-EmuHub-Launch-Token') || '').trim();
     if (launchSessionId || launchToken) {
       const verified = launchSessionId && launchToken
-        ? verifyRemoteLaunchToken(CONFIG_DIR, launchToken, launchSessionId, getRemoteAccessSettings())
+        ? verifyRemoteLaunchForRequest(req, launchToken, launchSessionId)
         : null;
       const userId = String(verified?.session?.userId || '').trim();
       const user = accountStoreReady && userId ? accountStore.getUserById(userId) : null;
@@ -33495,7 +33918,8 @@ function collectRawCdBundleFiles(srcPath) {
         reason: 'Arcade score retention is disabled by the EmuHub administrator',
       });
     }
-    if (req.automaticSaveLaunch && (
+    if (req.automaticSaveLaunch && (req.automaticSaveLaunch.clientId !== 'ps5-native'
+      || req.automaticSaveLaunch.systemId === 'ps3' || game.systemId === 'ps3') && (
       String(req.automaticSaveLaunch.systemId || '').toLowerCase() !== String(game.systemId || '').toLowerCase()
       || String(req.automaticSaveLaunch.gameKey || '') !== String(game.gameKey || '')
     )) {
@@ -33994,7 +34418,7 @@ function collectRawCdBundleFiles(srcPath) {
       const launchToken = String(req.get('X-EmuHub-Launch-Token') || '').trim();
       if (launchSessionId || launchToken) {
         const verified = launchSessionId && launchToken
-          ? verifyRemoteLaunchToken(CONFIG_DIR, launchToken, launchSessionId, getRemoteAccessSettings())
+          ? verifyRemoteLaunchForRequest(req, launchToken, launchSessionId)
           : null;
         const userId = String(verified?.session?.userId || '').trim();
         const user = accountStoreReady && userId ? accountStore.getUserById(userId) : null;
@@ -34268,6 +34692,7 @@ function collectRawCdBundleFiles(srcPath) {
         const response = await retroAchievementsBroker.proxyConnectRequest(
           req.retroAchievementsAuth.user.id,
           req.body,
+          req.retroAchievementsAuth,
         );
         res.status(response.statusCode);
         res.set({
@@ -34598,6 +35023,8 @@ function collectRawCdBundleFiles(srcPath) {
         keyboardMode: control.keyboardMode,
         orientationHint: control.orientationHint,
         clientId,
+        authOrigin: auth?.payload?.authOrigin,
+        pairId: auth?.payload?.pairId,
         effectivePreferences,
       });
     } catch (error) {
@@ -34663,12 +35090,7 @@ function collectRawCdBundleFiles(srcPath) {
   server.get('/api/desktop-native/session/:sessionId/content', (req, res) => {
     const launchToken = String(req.get('X-EmuHub-Launch-Token') || '').trim();
     const verified = launchToken
-      ? verifyRemoteLaunchToken(
-        CONFIG_DIR,
-        launchToken,
-        req.params.sessionId,
-        getRemoteAccessSettings(),
-      )
+      ? verifyRemoteLaunchForRequest(req, launchToken, req.params.sessionId)
       : null;
     const clientId = normalizeClientId(verified?.session?.clientId);
     if (!verified || !['desktop-windows', 'desktop-macos'].includes(clientId)
@@ -34713,7 +35135,7 @@ function collectRawCdBundleFiles(srcPath) {
     if (!SWITCH_KEY_NAMES.includes(filename)) return res.status(404).json({ error: 'Key file not found' });
     const streamToken = String(req.get('X-EmuHub-Stream-Token') || '').trim();
     const verified = streamToken
-      ? verifyRemoteDesktopStreamToken(CONFIG_DIR, streamToken, req.params.sessionId, getRemoteAccessSettings())
+      ? verifyDesktopStreamForRequest(req, streamToken, req.params.sessionId)
       : null;
     if (!verified || normalizeClientId(verified.session?.clientId) !== 'desktop-windows'
       || verified.session.systemId !== 'switch' || !verified.session.userId || !accountStoreReady) {
@@ -34740,7 +35162,7 @@ function collectRawCdBundleFiles(srcPath) {
   server.get('/api/desktop-native/session/:sessionId/firmware/switch', async (req, res) => {
     const streamToken = String(req.get('X-EmuHub-Stream-Token') || '').trim();
     const verified = streamToken
-      ? verifyRemoteDesktopStreamToken(CONFIG_DIR, streamToken, req.params.sessionId, getRemoteAccessSettings())
+      ? verifyDesktopStreamForRequest(req, streamToken, req.params.sessionId)
       : null;
     if (!verified || normalizeClientId(verified.session?.clientId) !== 'desktop-windows'
       || verified.session.systemId !== 'switch' || !verified.session.userId || !accountStoreReady) {
@@ -34770,7 +35192,7 @@ function collectRawCdBundleFiles(srcPath) {
   server.get('/api/desktop-native/session/:sessionId/firmware/ps3', async (req, res) => {
     const streamToken = String(req.get('X-EmuHub-Stream-Token') || '').trim();
     const verified = streamToken
-      ? verifyRemoteDesktopStreamToken(CONFIG_DIR, streamToken, req.params.sessionId, getRemoteAccessSettings())
+      ? verifyDesktopStreamForRequest(req, streamToken, req.params.sessionId)
       : null;
     const clientId = normalizeClientId(verified?.session?.clientId);
     if (!verified || !['desktop-windows', 'desktop-macos'].includes(clientId)
@@ -34800,7 +35222,7 @@ function collectRawCdBundleFiles(srcPath) {
   server.get('/api/desktop-native/session/:sessionId/firmware/vita', async (req, res) => {
     const streamToken = String(req.get('X-EmuHub-Stream-Token') || '').trim();
     const verified = streamToken
-      ? verifyRemoteDesktopStreamToken(CONFIG_DIR, streamToken, req.params.sessionId, getRemoteAccessSettings())
+      ? verifyDesktopStreamForRequest(req, streamToken, req.params.sessionId)
       : null;
     if (!verified || normalizeClientId(verified.session?.clientId) !== 'desktop-windows'
       || verified.session.systemId !== 'vita' || !verified.session.userId || !accountStoreReady) {
@@ -34827,7 +35249,7 @@ function collectRawCdBundleFiles(srcPath) {
   server.get('/api/desktop-native/session/:sessionId/firmware/vita-font', async (req, res) => {
     const streamToken = String(req.get('X-EmuHub-Stream-Token') || '').trim();
     const verified = streamToken
-      ? verifyRemoteDesktopStreamToken(CONFIG_DIR, streamToken, req.params.sessionId, getRemoteAccessSettings())
+      ? verifyDesktopStreamForRequest(req, streamToken, req.params.sessionId)
       : null;
     if (!verified || normalizeClientId(verified.session?.clientId) !== 'desktop-windows'
       || verified.session.systemId !== 'vita' || !verified.session.userId || !accountStoreReady) {
@@ -34858,7 +35280,7 @@ function collectRawCdBundleFiles(srcPath) {
   server.get('/api/desktop-native/session/:sessionId/firmware/ps2', async (req, res) => {
     const streamToken = String(req.get('X-EmuHub-Stream-Token') || '').trim();
     const verified = streamToken
-      ? verifyRemoteDesktopStreamToken(CONFIG_DIR, streamToken, req.params.sessionId, getRemoteAccessSettings())
+      ? verifyDesktopStreamForRequest(req, streamToken, req.params.sessionId)
       : null;
     const clientId = normalizeClientId(verified?.session?.clientId);
     if (!verified || !['desktop-windows', 'desktop-macos'].includes(clientId)
@@ -34896,7 +35318,7 @@ function collectRawCdBundleFiles(srcPath) {
     }
     const streamToken = String(req.get('X-EmuHub-Stream-Token') || '').trim();
     const verified = streamToken
-      ? verifyRemoteDesktopStreamToken(CONFIG_DIR, streamToken, req.params.sessionId, getRemoteAccessSettings())
+      ? verifyDesktopStreamForRequest(req, streamToken, req.params.sessionId)
       : null;
     const clientId = normalizeClientId(verified?.session?.clientId);
     if (!verified || clientId !== 'desktop-windows' || verified.session.systemId !== 'xbox'
@@ -34929,12 +35351,7 @@ function collectRawCdBundleFiles(srcPath) {
   ], (req, res) => {
     const streamToken = String(req.get('X-EmuHub-Stream-Token') || '').trim();
     const verified = streamToken
-      ? verifyRemoteDesktopStreamToken(
-        CONFIG_DIR,
-        streamToken,
-        req.params.sessionId,
-        getRemoteAccessSettings(),
-      )
+      ? verifyDesktopStreamForRequest(req, streamToken, req.params.sessionId)
       : null;
     const clientId = normalizeClientId(verified?.session?.clientId);
     if (!verified || !['desktop-windows', 'desktop-macos'].includes(clientId)
@@ -34996,11 +35413,23 @@ function collectRawCdBundleFiles(srcPath) {
     if (!systemId || !requestedGameKey || systemId.includes('..') || systemId.includes('/')) {
       return res.status(400).json({ error: 'systemId and gameKey are required' });
     }
-    if (!isIOSBrowseOnlySystem(req, systemId) && !shouldExposeIOSPlayBetaSystem(req, systemId)) {
+    const auth = authenticateRemoteRequest(req);
+    // A paired PS5 may start a PS3 save session only for its own signed-in
+    // player. Leave other clients, anonymous users and media routes unchanged.
+    const ps3Owner = systemId === 'ps3' && req.body?.clientId === 'ps5-native'
+      ? authenticatePs5NativeSaveRequest(req) : null;
+    const nativePS3 = Boolean(ps3Owner?.deviceId && ps3Owner.cloudSaveEnabled)
+      && auth?.payload?.authOrigin === 'lan_pair' && auth.payload.pairId === ps3Owner.deviceId
+      && auth.user?.id === ps3Owner.userId
+      && auth?.authSource === 'bearer' && auth?.payload?.clientId === 'ps5-native'
+      && auth.device?.clientId === 'ps5-native' && auth.user?.status === 'active'
+      && Boolean(auth.user.id && auth.device.id)
+      && auth.user.id === auth.payload.sub && auth.device.id === auth.payload.deviceId
+      && auth.device.userId === auth.user.id;
+    if (!nativePS3 && !isIOSBrowseOnlySystem(req, systemId) && !shouldExposeIOSPlayBetaSystem(req, systemId)) {
       return res.status(404).json({ error: 'System config not found' });
     }
     const remoteSettings = getRemoteAccessSettings();
-    const auth = authenticateRemoteRequest(req);
     const presentedAccountCredential = Boolean(
       getBearerToken(req) || getRequestCookie(req, FRONTEND_ACCESS_COOKIE),
     );
@@ -35027,6 +35456,9 @@ function collectRawCdBundleFiles(srcPath) {
     const config = readJson(configPath);
     const items = config?.items && typeof config.items === 'object' ? config.items : {};
     let resolvedGameKey = '';
+    if (nativePS3 && !Object.prototype.hasOwnProperty.call(items, requestedGameKey)) {
+      return res.status(404).json({ error: 'Game not found' });
+    }
     if (items[requestedGameKey]) {
       resolvedGameKey = requestedGameKey;
     } else {
@@ -35077,6 +35509,8 @@ function collectRawCdBundleFiles(srcPath) {
         keyboardMode: control.keyboardMode,
         orientationHint: control.orientationHint,
         clientId: device.clientId,
+        authOrigin: auth?.payload?.authOrigin,
+        pairId: auth?.payload?.pairId,
         effectivePreferences,
       }));
     } catch (error) {
@@ -35120,7 +35554,10 @@ function collectRawCdBundleFiles(srcPath) {
         status: session.status,
       },
       device: {
-        id: device.id,
+        // For paired PS3 the console knows its household device id. Keep the
+        // ephemeral remote device bound to the server session and token.
+        id: nativePS3 ? ps3Owner.deviceId : device.id,
+        ...(nativePS3 ? { idScope: 'household', remoteDeviceId: device.id } : {}),
         name: device.name,
         platform: device.platform,
         clientId: device.clientId,
@@ -35163,7 +35600,7 @@ function collectRawCdBundleFiles(srcPath) {
         auth.user.id,
       );
     } else if (req.body?.launchToken) {
-      const verified = verifyRemoteLaunchToken(CONFIG_DIR, req.body.launchToken, req.params.sessionId, getRemoteAccessSettings());
+      const verified = verifyRemoteLaunchForRequest(req, req.body.launchToken, req.params.sessionId);
       if (verified) {
         renewal = renewRemoteLaunchSession(CONFIG_DIR, getRemoteAccessSettings(), verified.session.id);
       }
@@ -35188,12 +35625,10 @@ function collectRawCdBundleFiles(srcPath) {
     if (auth) {
       session = endRemoteSession(CONFIG_DIR, req.params.sessionId, 'ended', auth.user.id);
     } else if (req.body?.streamToken) {
-      const verified = verifyRemoteDesktopStreamToken(
-        CONFIG_DIR, req.body.streamToken, req.params.sessionId, getRemoteAccessSettings(),
-      );
+      const verified = verifyDesktopStreamForRequest(req, req.body.streamToken, req.params.sessionId);
       if (verified) session = endRemoteSession(CONFIG_DIR, verified.session.id, 'ended');
     } else if (req.body?.launchToken) {
-      const verified = verifyRemoteLaunchToken(CONFIG_DIR, req.body.launchToken, req.params.sessionId, getRemoteAccessSettings());
+      const verified = verifyRemoteLaunchForRequest(req, req.body.launchToken, req.params.sessionId);
       if (verified) {
         session = endRemoteSession(CONFIG_DIR, verified.session.id, 'ended');
       }
@@ -35211,7 +35646,7 @@ function collectRawCdBundleFiles(srcPath) {
 
   server.post('/api/remote/sessions/:sessionId/cheats/query', express.json({ limit: '128kb' }), async (req, res) => {
     const launchToken = String(req.body?.launchToken || '').trim();
-    const verified = verifyRemoteLaunchToken(CONFIG_DIR, launchToken, req.params.sessionId, getRemoteAccessSettings());
+    const verified = verifyRemoteLaunchForRequest(req, launchToken, req.params.sessionId);
     if (!verified) {
       return buildRemoteAuthError(res, 401, 'A valid launch token is required to load cheats for this session');
     }
@@ -35236,7 +35671,7 @@ function collectRawCdBundleFiles(srcPath) {
     const auth = authenticateRemoteRequest(req);
     if (!auth) return buildRemoteAuthError(res, 401, 'Remote access token required');
     const launchToken = String(req.body?.launchToken || '').trim();
-    const verified = verifyRemoteLaunchToken(CONFIG_DIR, launchToken, req.params.sessionId, getRemoteAccessSettings());
+    const verified = verifyRemoteLaunchForRequest(req, launchToken, req.params.sessionId);
     if (!verified) {
       return buildRemoteAuthError(res, 401, 'A valid launch token is required to add cheats for this session');
     }
@@ -35270,7 +35705,7 @@ function collectRawCdBundleFiles(srcPath) {
 
   server.post('/api/remote/sessions/:sessionId/cheats/search', express.json({ limit: '128kb' }), async (req, res) => {
     const launchToken = String(req.body?.launchToken || '').trim();
-    const verified = verifyRemoteLaunchToken(CONFIG_DIR, launchToken, req.params.sessionId, getRemoteAccessSettings());
+    const verified = verifyRemoteLaunchForRequest(req, launchToken, req.params.sessionId);
     if (!verified) {
       return buildRemoteAuthError(res, 401, 'A valid launch token is required to search cheats for this session');
     }
@@ -35293,7 +35728,7 @@ function collectRawCdBundleFiles(srcPath) {
 
   server.post('/api/remote/sessions/:sessionId/cheats/search/game', express.json({ limit: '128kb' }), async (req, res) => {
     const launchToken = String(req.body?.launchToken || '').trim();
-    const verified = verifyRemoteLaunchToken(CONFIG_DIR, launchToken, req.params.sessionId, getRemoteAccessSettings());
+    const verified = verifyRemoteLaunchForRequest(req, launchToken, req.params.sessionId);
     if (!verified) {
       return buildRemoteAuthError(res, 401, 'A valid launch token is required to load online cheats for this session');
     }
@@ -35317,7 +35752,7 @@ function collectRawCdBundleFiles(srcPath) {
     const auth = authenticateRemoteRequest(req);
     if (!auth) return buildRemoteAuthError(res, 401, 'Remote access token required');
     const launchToken = String(req.body?.launchToken || '').trim();
-    const verified = verifyRemoteLaunchToken(CONFIG_DIR, launchToken, req.params.sessionId, getRemoteAccessSettings());
+    const verified = verifyRemoteLaunchForRequest(req, launchToken, req.params.sessionId);
     if (!verified) {
       return buildRemoteAuthError(res, 401, 'A valid launch token is required to import cheats for this session');
     }
@@ -35430,6 +35865,61 @@ function collectRawCdBundleFiles(srcPath) {
     return next();
   });
 
+  require('./ps5-switch-catalog.cjs').mountPs5SwitchCatalog(server, {
+    configDir: CONFIG_DIR,
+    authenticatePaired(req) {
+      const auth = authenticateRemoteRequest(req);
+      return auth?.authSource === 'bearer' && auth.payload?.authOrigin === 'lan_pair'
+        && auth.payload.clientId === 'ps5-native' ? auth : null;
+    },
+  });
+
+  // Root NUP source detection for the signed native PS5 client. No Play assertion.
+  // Keep this adjacent to the existing PS5 scanner route and use its same LAN gate.
+  server.get('/api/ps5-switch2-scanner-catalog', (req, res) => {
+    if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) return res.sendStatus(403);
+    res.set('Cache-Control', 'private, no-store');
+    try {
+      const body = createNativeBetaCatalog({romsDir: ROMS_DIR}).body();
+      res.set('Content-Length', String(Buffer.byteLength(body, 'utf8')));
+      return res.type('text/plain').status(200).send(body);
+    } catch (error) {
+      serverLog('warn', 'ps5-switch2-catalog', String(error?.message || error));
+      return res.status(503).type('text/plain').send('scanner_catalog_unavailable');
+    }
+  });
+
+  server.get('/api/ps5-xbox360-scanner-catalog', (req, res) => {
+    if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) return res.sendStatus(403);
+    res.set('Cache-Control', 'no-store');
+    try {
+      const body = readPs5Xbox360ScannerCatalog(
+        path.join(CONFIG_DIR, 'xbox360.json'),
+        path.join(CONFIG_DIR, 'scan-results.json'), loadHiddenGames('xbox360'));
+      return res.type('text/plain').status(200).send(body);
+    } catch (error) {
+      serverLog('warn', 'ps5-xbox360-catalog', String(error?.message || error));
+      return res.status(503).type('text/plain').send('scanner_catalog_unavailable');
+    }
+  });
+
+  server.get('/api/ps5-iso-source-hash', (req, res) => {
+    if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) return res.sendStatus(403);
+    const service = selectedPs5IsoHash();
+    const result = req.query.cancel === '1'
+      ? service.cancel(req.query.route, req.query.token)
+      : service.request(req.query.route, req.query.token);
+    res.set('Cache-Control', 'no-store');
+    res.type('text/plain');
+    const body = `EHISOHASH1\nstatus=${result.status}\n` +
+      (result.status === 'ready' ?
+        `sha256=${result.sha256}\nbytes=${result.bytes}\n` :
+       result.status === 'pending' && Number.isSafeInteger(result.done) &&
+       Number.isSafeInteger(result.total) && result.done <= result.total ?
+        `done=${result.done}\nbytes=${result.total}\n` : '');
+    return res.status(result.status === 'invalid' ? 400 : 200).send(body);
+  });
+
   server.use('/roms', express.static(ROMS_DIR, {
     dotfiles: 'deny',
     index: false,
@@ -35437,6 +35927,8 @@ function collectRawCdBundleFiles(srcPath) {
       res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
       res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
       res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+      const ps5IsoDigest = selectedPs5IsoHash().headerFor(filePath);
+      if (ps5IsoDigest) res.setHeader('X-Content-SHA256', ps5IsoDigest);
       const relativeRomPath = path.relative(ROMS_DIR, filePath);
       const romSystemId = relativeRomPath.split(path.sep)[0]?.toLowerCase();
       // Arcade ROM archives are version-coupled to their selected MAME/FBNeo
@@ -36129,6 +36621,15 @@ app.use((req, res, next) => {
 
 app.use(compressFrontendMetadata);
 mountDataRoutes(app);
+app.use('/api/ps5-3ds-managed', (req, res, next) => {
+  if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req)))
+    return res.status(404).json({ error: 'Not found' });
+  return next();
+});
+registerPs5Managed3DSRoutes(app, ps5Managed3DSService, {
+  cidr: process.env.NATIVE_GUEST_LAN_CIDR,
+  expectedHost: process.env.PS5_3DS_ALLOWED_HOST,
+});
 
 const dolphinPresentStatsReports = new Map();
 function summarizeDolphinPresentStats(stats) {
@@ -39554,6 +40055,27 @@ mgmt.get('/api/admin/network/lan-certificate', (_req, res) => {
   return res.sendFile(HTTPS_CERT_PATH);
 });
 
+mgmt.get('/api/admin/network/lan-pairing-trust', (req, res) => {
+  if (!requireAdminAccount(req, res)) return;
+  if (!LAN_HTTPS_ENABLED || !fs.existsSync(HTTPS_CERT_PATH)) {
+    return res.status(404).json({ error: 'LAN HTTPS certificate is not available' });
+  }
+  try {
+    const certificatePem = fs.readFileSync(HTTPS_CERT_PATH);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ ...buildPairingTrustDocument({
+      configDir: CONFIG_DIR,
+      certificatePem,
+      port: process.env.EMUHUB_DISCOVERY_PORT
+        ? parsePortSetting(process.env.EMUHUB_DISCOVERY_PORT, 0, 0)
+        : null,
+    }), lanHosts: normalizeLanHttpsHosts(LAN_HTTPS_HOSTS) });
+  } catch (error) {
+    serverLog('warn', 'household', `LAN pairing trust unavailable: ${error.message}`);
+    return res.status(503).json({ error: 'LAN pairing trust is unavailable' });
+  }
+});
+
 // --- App Settings persistence (settings.json) ---
 mgmt.get('/api/admin/accounts/bootstrap', (_req, res) => {
   if (!accountStoreReady) return res.status(503).json({ error: 'Account store is unavailable' });
@@ -39777,6 +40299,89 @@ mgmt.get('/api/admin/accounts/users', (req, res) => {
   }
 });
 
+mgmt.get('/api/admin/accounts/household', (req, res) => {
+  const auth = requireAdminAccount(req, res);
+  if (!auth) return;
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    return res.json({
+      settings: readHouseholdSettings(CONFIG_DIR),
+      devices: accountStore.listHouseholdDevices(),
+      profiles: accountStore.listUsers().map((user) => ({
+        id: user.id,
+        username: user.username,
+        nickname: user.nickname,
+        status: user.status,
+        role: user.role,
+        lanOnly: user.lanOnly,
+        householdVisible: user.householdVisible,
+        mustChangePassword: user.mustChangePassword,
+      })),
+    });
+  } catch (error) {
+    return sendAccountStoreError(res, error);
+  }
+});
+
+mgmt.put('/api/admin/accounts/household/settings', (req, res) => {
+  const auth = requireAdminAccount(req, res);
+  if (!auth) return;
+  try {
+    const current = readHouseholdSettings(CONFIG_DIR);
+    const requested = { ...current, ...req.body };
+    const discoveryPort = Number(process.env.EMUHUB_DISCOVERY_PORT || 0);
+    if (requested.announceEnabled && (!LAN_HTTPS_ENABLED || !fs.existsSync(HTTPS_CERT_PATH)
+      || !Number.isInteger(discoveryPort) || discoveryPort < 1 || discoveryPort > 65535
+      || !LAN_HTTPS_HOSTS)) {
+      return res.status(409).json({ error: 'Configure direct LAN HTTPS, its host, and published discovery port before enabling announcement' });
+    }
+    const settings = updateHouseholdSettingsAndAdvertisement(
+      CONFIG_DIR, requested, Number.isInteger(discoveryPort) ? discoveryPort : 0);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ settings });
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+});
+
+mgmt.put('/api/admin/accounts/household/profiles/:userId', (req, res) => {
+  const auth = requireAdminAccount(req, res);
+  if (!auth) return;
+  try {
+    const user = accountStore.setHouseholdVisibility(req.params.userId, req.body?.visible,
+      { actorUserId: auth.user.id });
+    return res.json({ user: { ...sanitizeAccountUser(user), householdVisible: user.householdVisible } });
+  } catch (error) {
+    return sendAccountStoreError(res, error);
+  }
+});
+
+mgmt.post('/api/admin/accounts/household/pairing', (req, res) => {
+  const auth = requireAdminAccount(req, res);
+  if (!auth) return;
+  if (!readHouseholdSettings(CONFIG_DIR).pickerEnabled) {
+    return res.status(409).json({ error: 'Enable household sign-in first' });
+  }
+  try {
+    const pairing = accountStore.createHouseholdPairing(req.body?.userIds, { actorUserId: auth.user.id });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(201).json({ pairing });
+  } catch (error) {
+    return sendAccountStoreError(res, error);
+  }
+});
+
+mgmt.delete('/api/admin/accounts/household/devices/:deviceId', (req, res) => {
+  const auth = requireAdminAccount(req, res);
+  if (!auth) return;
+  try {
+    return res.json({ device: accountStore.revokeHouseholdDevice(req.params.deviceId,
+      { actorUserId: auth.user.id }) });
+  } catch (error) {
+    return sendAccountStoreError(res, error);
+  }
+});
+
 mgmt.get('/api/admin/accounts/users/:userId/achievements', async (req, res) => {
   const auth = requireAdminAccount(req, res);
   if (!auth) return;
@@ -39818,6 +40423,7 @@ mgmt.post('/api/admin/accounts/users', (req, res) => {
       role: req.body?.role,
       status: 'active',
       mustChangePassword: req.body?.mustChangePassword !== false,
+      lanOnly: req.body?.lanOnly === true,
     }, { actorUserId: auth.user.id });
     return res.status(201).json({ user: sanitizeAccountUser(user) });
   } catch (error) {

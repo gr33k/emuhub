@@ -364,6 +364,32 @@ test('ticketless gameid resolution binds an authenticated ticket and definition 
     () => broker.getRuntimeEvents(USER_B, launch.ticket),
     (error) => error.code === 'RA_TICKET_INVALID',
   );
+
+  const ps5 = {
+    authSource: 'bearer', user: { id: USER_A, role: 'player' },
+    payload: { clientId: 'ps5-native', authOrigin: 'lan_pair' },
+  };
+  const fields = {
+    r: 'startsession', u: 'PlayerOne', t: launch.ticket,
+    g: '42', h: '0', m: GAME_HASH_A, l: '12.1',
+  };
+  const start = (auth, extra) => broker.proxyConnectRequest(
+    USER_A, runtimeForm({ ...fields, ...extra }), auth,
+  );
+  const prev = requests.length;
+  for (const invalid of [
+    null, { ...ps5, authSource: 'cookie' }, { ...ps5, user: { id: USER_B, role: 'player' } },
+    { ...ps5, payload: { ...ps5.payload, authOrigin: 'web' } },
+    { ...ps5, payload: { ...ps5.payload, clientId: 'web' } },
+    { ...ps5, user: { id: USER_A, role: 'admin' } },
+  ]) await assert.rejects(start(invalid), { code: 'RA_PROXY_INVALID_BODY' });
+  await assert.rejects(start(ps5, { l: '12.2' }), { code: 'RA_PROXY_INVALID_BODY' });
+  await assert.rejects(start(ps5, { h: '1' }), { code: 'RA_PROXY_MODE_MISMATCH' });
+  await assert.rejects(start(ps5, { u: 'PlayerTwo' }), { code: 'RA_PROXY_ACCOUNT_MISMATCH' });
+  await assert.rejects(start(ps5, { m: GAME_HASH_B }), (err) => err.statusCode === 403);
+  assert.equal(requests.length, prev);
+  await start(ps5);
+  assert.equal(requests[prev].get('l'), '12.1');
 });
 
 test('Hardcore tickets bind runtime writes to h=1 and reject a Softcore downgrade', async () => {

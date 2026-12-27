@@ -279,6 +279,36 @@ const MIGRATIONS = [
       CHECK (must_change_password IN (0, 1));
     `,
   },
+  {
+    version: 6,
+    sql: `
+      ALTER TABLE users ADD COLUMN lan_only INTEGER NOT NULL DEFAULT 0
+      CHECK (lan_only IN (0, 1));
+      ALTER TABLE users ADD COLUMN household_visible INTEGER NOT NULL DEFAULT 0
+      CHECK (household_visible IN (0, 1));
+
+      CREATE TABLE household_pairing_codes (
+        id TEXT PRIMARY KEY,
+        code_hash TEXT NOT NULL UNIQUE,
+        allowed_user_ids_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        consumed_at TEXT
+      ) STRICT;
+
+      CREATE TABLE household_devices (
+        id TEXT PRIMARY KEY,
+        secret_hash TEXT NOT NULL,
+        name TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        allowed_user_ids_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        last_seen_at TEXT NOT NULL,
+        revoked_at TEXT
+      ) STRICT;
+    `,
+  },
 ];
 
 class AccountStoreValidationError extends Error {
@@ -350,14 +380,20 @@ class AccountStore {
     nickname = '',
     status = 'active',
     mustChangePassword = true,
+    lanOnly = false,
   } = {}, audit = {}) {
     const normalizedUsername = normalizeUsername(username);
     const resolvedRole = normalizeRole(role);
     const resolvedStatus = normalizeStatus(status);
     const resolvedNickname = normalizeOptionalString(nickname, 'nickname', 80);
-    const resolvedPasswordHash = passwordHash
-      ? requirePasswordHash(passwordHash)
-      : hashNewAccountPassword(password);
+    if (lanOnly && resolvedRole !== 'player') {
+      throw new AccountStoreValidationError('Only player accounts may be LAN-only');
+    }
+    const resolvedPasswordHash = lanOnly
+      ? hashNewAccountPassword(crypto.randomBytes(32).toString('base64url'))
+      : passwordHash
+        ? requirePasswordHash(passwordHash)
+        : hashNewAccountPassword(password);
     const id = crypto.randomUUID();
     const now = nowIso();
 
@@ -370,7 +406,8 @@ class AccountStore {
         role: resolvedRole,
         status: resolvedStatus,
         nickname: resolvedNickname,
-        mustChangePassword: mustChangePassword !== false,
+        mustChangePassword: !lanOnly && mustChangePassword !== false,
+        lanOnly,
         now,
       });
       this._insertAuditEvent({
@@ -382,7 +419,8 @@ class AccountStore {
         details: {
           role: resolvedRole,
           status: resolvedStatus,
-          mustChangePassword: mustChangePassword !== false,
+          mustChangePassword: !lanOnly && mustChangePassword !== false,
+          lanOnly,
         },
         createdAt: now,
       });
@@ -424,7 +462,7 @@ class AccountStore {
 
   authenticateUser(username, password) {
     const user = this.findUserForLogin(username);
-    if (!user || user.status !== 'active' || !verifyPassword(user.passwordHash, password)) return null;
+    if (!user || user.status !== 'active' || user.lanOnly || !verifyPassword(user.passwordHash, password)) return null;
     const lastLoginAt = nowIso();
     this.db.prepare('UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?')
       .run(lastLoginAt, lastLoginAt, user.id);
@@ -438,6 +476,181 @@ class AccountStore {
       JOIN profiles p ON p.user_id = u.id
       ORDER BY u.username_normalized ASC
     `).all().map(publicUser);
+  }
+
+  setHouseholdVisibility(userId, visible, audit = {}) {
+    const id = requireUuid(userId, 'userId');
+    if (typeof visible !== 'boolean') throw new AccountStoreValidationError('visible must be a boolean');
+    const user = this.getUserById(id);
+    if (!user) throw new AccountStoreValidationError('Unknown user', 'ACCOUNT_STORE_NOT_FOUND');
+    if (visible && user.status !== 'active') {
+      throw new AccountStoreValidationError('Only active accounts may appear in the household picker');
+    }
+    const now = nowIso();
+    this._transaction(() => {
+      this.db.prepare('UPDATE users SET household_visible = ?, updated_at = ? WHERE id = ?')
+        .run(visible ? 1 : 0, now, id);
+      this._insertAuditEvent({
+        actorUserId: audit.actorUserId || null,
+        subjectUserId: id,
+        action: visible ? 'household.profile_visible' : 'household.profile_hidden',
+        targetType: 'user',
+        targetId: id,
+        createdAt: now,
+      });
+    });
+    return this.getUserById(id);
+  }
+
+  createHouseholdPairing(userIds, audit = {}) {
+    if (!Array.isArray(userIds) || userIds.length < 1 || userIds.length > 16) {
+      throw new AccountStoreValidationError('Choose 1 to 16 household player profiles');
+    }
+    const allowedUserIds = [...new Set(userIds.map((id) => requireUuid(id, 'userId')))];
+    for (const id of allowedUserIds) {
+      const user = this.getUserById(id);
+      if (!user || user.status !== 'active' || !user.householdVisible) {
+        throw new AccountStoreValidationError('Pairing profiles must be visible active accounts');
+      }
+    }
+    const code = crypto.randomBytes(6).toString('hex').toUpperCase();
+    const id = crypto.randomUUID();
+    const now = nowIso();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    this._transaction(() => {
+      this.db.prepare(`
+        INSERT INTO household_pairing_codes
+        (id, code_hash, allowed_user_ids_json, created_at, expires_at, consumed_at)
+        VALUES (?, ?, ?, ?, ?, NULL)
+      `).run(id, crypto.createHash('sha256').update(code).digest('hex'), JSON.stringify(allowedUserIds), now, expiresAt);
+      this._insertAuditEvent({
+        actorUserId: audit.actorUserId || null,
+        action: 'household.pairing_created',
+        targetType: 'pairing',
+        targetId: id,
+        details: { allowedUserIds, expiresAt },
+        createdAt: now,
+      });
+    });
+    return { id, code, expiresAt, allowedUserIds };
+  }
+
+  redeemHouseholdPairing({ code, name, platform, clientId } = {}) {
+    const normalizedCode = String(code || '').trim().toUpperCase().replace(/[-\s]/g, '');
+    if (!/^[0-9A-F]{12}$/.test(normalizedCode)) return null;
+    const deviceName = requireNonEmptyString(name, 'device name', 80);
+    const devicePlatform = requireNonEmptyString(platform, 'platform', 40);
+    const deviceClientId = requireNonEmptyString(clientId, 'clientId', 32);
+    const codeHash = crypto.createHash('sha256').update(normalizedCode).digest('hex');
+    return this._transaction(() => {
+      const now = nowIso();
+      const pairing = this.db.prepare(`
+        SELECT * FROM household_pairing_codes
+        WHERE code_hash = ? AND consumed_at IS NULL AND expires_at > ?
+      `).get(codeHash, now);
+      if (!pairing) return null;
+      const claimed = this.db.prepare(`
+        UPDATE household_pairing_codes SET consumed_at = ?
+        WHERE id = ? AND consumed_at IS NULL
+      `).run(now, pairing.id);
+      if (claimed.changes !== 1) return null;
+      const id = crypto.randomUUID();
+      const secret = crypto.randomBytes(32).toString('base64url');
+      this.db.prepare(`
+        INSERT INTO household_devices
+        (id, secret_hash, name, platform, client_id, allowed_user_ids_json,
+         created_at, last_seen_at, revoked_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+      `).run(
+        id,
+        crypto.createHash('sha256').update(secret).digest('hex'),
+        deviceName,
+        devicePlatform,
+        deviceClientId,
+        pairing.allowed_user_ids_json,
+        now,
+        now,
+      );
+      this._insertAuditEvent({
+        action: 'household.device_paired',
+        targetType: 'household_device',
+        targetId: id,
+        details: { platform: devicePlatform, clientId: deviceClientId },
+        createdAt: now,
+      });
+      return { id, secret, name: deviceName, platform: devicePlatform, clientId: deviceClientId };
+    });
+  }
+
+  authorizeHouseholdDevice(deviceId, secret, clientId) {
+    const id = requireUuid(deviceId, 'deviceId');
+    const candidate = String(secret || '');
+    if (!/^[A-Za-z0-9_-]{40,64}$/.test(candidate)) return null;
+    const device = this.db.prepare('SELECT * FROM household_devices WHERE id = ? AND revoked_at IS NULL').get(id);
+    if (!device || device.client_id !== clientId) return null;
+    const expected = Buffer.from(device.secret_hash, 'hex');
+    const actual = crypto.createHash('sha256').update(candidate).digest();
+    if (!crypto.timingSafeEqual(expected, actual)) return null;
+    return {
+      id: device.id,
+      name: device.name,
+      platform: device.platform,
+      clientId: device.client_id,
+      allowedUserIds: JSON.parse(device.allowed_user_ids_json),
+    };
+  }
+
+  listHouseholdProfiles(device) {
+    if (!device || !Array.isArray(device.allowedUserIds)) return [];
+    const allowed = new Set(device.allowedUserIds);
+    return this.listUsers().filter((user) => allowed.has(user.id)
+      && user.status === 'active' && user.householdVisible && !user.mustChangePassword);
+  }
+
+  listHouseholdDevices() {
+    return this.db.prepare(`
+      SELECT id, name, platform, client_id, allowed_user_ids_json,
+             created_at, last_seen_at, revoked_at
+      FROM household_devices ORDER BY created_at DESC
+    `).all().map((row) => ({
+      id: row.id,
+      name: row.name,
+      platform: row.platform,
+      clientId: row.client_id,
+      allowedUserIds: JSON.parse(row.allowed_user_ids_json),
+      createdAt: row.created_at,
+      lastSeenAt: row.last_seen_at,
+      revokedAt: row.revoked_at,
+    }));
+  }
+
+  isHouseholdDeviceActive(deviceId, userId = '', clientId = '') {
+    const id = requireUuid(deviceId, 'deviceId');
+    const row = this.db.prepare(`
+      SELECT allowed_user_ids_json, client_id FROM household_devices
+      WHERE id = ? AND revoked_at IS NULL
+    `).get(id);
+    return Boolean(row
+      && (!clientId || row.client_id === clientId)
+      && (!userId || JSON.parse(row.allowed_user_ids_json).includes(userId)));
+  }
+
+  revokeHouseholdDevice(deviceId, audit = {}) {
+    const id = requireUuid(deviceId, 'deviceId');
+    const now = nowIso();
+    this._transaction(() => {
+      requireChanged(this.db.prepare(`
+        UPDATE household_devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL
+      `).run(now, id));
+      this._insertAuditEvent({
+        actorUserId: audit.actorUserId || null,
+        action: 'household.device_revoked',
+        targetType: 'household_device',
+        targetId: id,
+        createdAt: now,
+      });
+    });
+    return { id, revokedAt: now };
   }
 
   getBootstrapState() {
@@ -498,7 +711,7 @@ class AccountStore {
     const now = nowIso();
     this._transaction(() => {
       requireChanged(this.db.prepare(`
-        UPDATE users SET password_hash = ?, must_change_password = 1, updated_at = ?
+        UPDATE users SET password_hash = ?, must_change_password = 1, lan_only = 0, updated_at = ?
         WHERE id = ?
       `).run(passwordHash, now, id));
       this.db.prepare(`
@@ -585,6 +798,10 @@ class AccountStore {
   setUserRole(userId, role, audit = {}) {
     const id = requireUuid(userId, 'userId');
     const resolvedRole = normalizeRole(role);
+    const current = this.getUserById(id);
+    if (resolvedRole === 'admin' && current?.lanOnly) {
+      throw new AccountStoreValidationError('Set an account password before granting administrator access');
+    }
     const now = nowIso();
     this._transaction(() => {
       requireChanged(this.db.prepare('UPDATE users SET role = ?, updated_at = ? WHERE id = ?').run(resolvedRole, now, id));
@@ -1343,13 +1560,14 @@ class AccountStore {
     status,
     nickname,
     mustChangePassword = false,
+    lanOnly = false,
     now,
   }) {
     this.db.prepare(`
       INSERT INTO users (
         id, username, username_normalized, password_hash, role, status,
-        must_change_password, created_at, updated_at, last_login_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+        must_change_password, lan_only, created_at, updated_at, last_login_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
     `).run(
       id,
       username,
@@ -1358,6 +1576,7 @@ class AccountStore {
       role,
       status,
       mustChangePassword ? 1 : 0,
+      lanOnly ? 1 : 0,
       now,
       now,
     );
@@ -1513,6 +1732,8 @@ function publicUser(row) {
     updatedAt: row.updated_at,
     lastLoginAt: row.last_login_at,
     mustChangePassword: Number(row.must_change_password || 0) === 1,
+    lanOnly: Number(row.lan_only || 0) === 1,
+    householdVisible: Number(row.household_visible || 0) === 1,
   };
 }
 
