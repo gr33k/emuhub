@@ -57,10 +57,19 @@ test('LAN output mounts only selected ROM folders and needs no proxy', () => {
   assert.match(plan.compose, /"3000:3000"/);
 });
 
+test('Go to Frontend follows the published player port, not the container port', () => {
+  const { compose } = makePlan({ ...base, mode: 'lan-http', frontendPort: 39616, managementPort: 39615 }, catalog);
+  assert.match(compose, /"39616:80"/);
+  assert.match(compose, /FRONTEND_PUBLIC_PORT: "39616"/);
+  assert.doesNotMatch(compose, /FRONTEND_PUBLIC_URL/);
+});
+
 test('LAN HTTPS uses built-in listener and accurately warns about trust', () => {
   const plan = makePlan({ ...base, mode: 'lan-https' }, catalog);
   assert.match(plan.compose, /"8443:8443"/);
   assert.match(plan.compose, /"3443:3443"/);
+  assert.ok(plan.compose.includes('FRONTEND_PUBLIC_URL: "https://' + plan.lanHost + ':8443"'));
+  assert.doesNotMatch(plan.compose, /FRONTEND_PUBLIC_PORT/);
   assert.ok(plan.warnings.some(warning => warning.includes('self-signed')));
 });
 
@@ -85,6 +94,7 @@ test('rejects unknown systems and config injection', () => {
 test('home setup needs only a Compose file and uses both default ports', () => {
   const plan = makePlan({ image: 'gr33k420/emuhub:beta', systemIds: ['nes'] }, catalog);
   assert.equal(plan.needsEnv, false);
+  assert.match(plan.compose, /FRONTEND_PUBLIC_PORT: "8080"/);
   assert.equal(plan.lanHost, 'localhost');
   assert.match(plan.compose, /"8080:80"/);
   assert.match(plan.compose, /"3000:3000"/);
@@ -103,5 +113,7 @@ test('copyable Wiki stacks match the downloadable starters', () => {
     const lan = read('examples/compose.lan' + suffix + '.yml');
     assert.equal(lan.split('${EMUHUB_IMAGE:-gr33k420/emuhub:beta}').length, 3);
     assert.doesNotMatch(lan, /nginx|build:/);
+    assert.match(lan, /FRONTEND_PUBLIC_PORT: "8080"/);
+    assert.match(lan, /"8080:80"/);
   }
 });
