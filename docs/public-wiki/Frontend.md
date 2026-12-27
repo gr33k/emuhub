@@ -1,13 +1,17 @@
-# Browse and play
+# Web Player
 
-Choose a system on the wheel, then a game. Use search to jump to a title; your profile holds favorites and supported preferences. Themes control presentation, while the selected core and client control game behavior.
+Open your EmuHub server on port `8080` or use the address your host gave you. Pick a system on the wheel and press **Enter** to browse its games. Press **/** to search by title.
 
-In the Web player, open **Favorites** to browse your saved games. Select the EmuHub logo at the upper left or choose **Back** to return to the system wheel.
+## Choose a game
 
-The wheel can show logos, artwork and videos from your library. Let the selection settle before opening a game. The loading view should give way to the game's own picture; an emulator menu or BIOS screen is not a successful launch.
+Pause on a title to watch its preview or see a screenshot. Press **Enter** to play. Open **Favorites** to find games you’ve starred. Select the EmuHub logo at the top left or choose **Back** to return to the system wheel.
 
-Connect a controller before starting, or use the keyboard. Open **Help** for the selected system and core's starting layout. In-game controls can differ from wheel navigation and saved mappings.
+**Web** games run in your browser. Dreamcast and PSP are in **Web beta**. Games marked **Native** use a separate app for play. [See which player you need](Client-Core-Matrix.md).
 
-Accounts add account-owned features such as cloud saves and optional RetroAchievements connections. Guest access depends on the server's access policy. A guest session must not be treated as a signed-in cloud-save session.
+## Controls and saves
 
-To finish, use the player's **Exit** action and allow save work to complete. Native clients may open an external emulator and have different return behavior. See [Controls](Controls.md), [Player menu](Player-Menu.md), and [Clients](Clients.md).
+Connect your controller before launching or use the keyboard. In **Help → System controls**, select your system, emulator and controller to see the button layout.
+
+Sign in to use [synced saves](Saves-and-Accounts.md) and [RetroAchievements](Achievements-and-Cheats.md) with supported games. If you’re playing as a guest, your progress won’t sync to an account. Use **Exit** when you finish and let the save complete before closing the tab.
+
+[Controls](Controls.md) · [In-game menu](Player-Menu.md) · [Pair a device](Pair-a-Device.md)

@@ -2,25 +2,25 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta | Native only |
+| Player | Native beta |
 | --- | --- |
 | System ID | `switch2` |
 | Default core | [`eglantineps5`](Core-eglantineps5.md) |
-| Playback | Browse only in the Web Player. [Native client required](Clients.md). |
+| Playback | Browse in the Web Player. *Splatoon Raiders* launched in the [private PS5 beta](PS5-Client.md). |
 | RetroAchievements | No Web achievement support listed |
 | Cloud saves | No server target listed for this system/core |
-| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
-| Maximum players | Not verified for this build. |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). |
+| Maximum players | Check the game and [controller setup](Controls.md). |
 
 ## Files and setup
 
-Default container path: `/roms/switch2`. Registered scan extensions: `.nsp`, `.xci`. These extensions are scanner metadata, not a promise that every archive or disc layout boots.
+Default container path: `/roms/switch2`. File types the scanner recognizes: `.nsp`, `.xci`.
 
-Place `.nup` packages directly in `/roms/switch2`. The Web Player lists visible packages once and refreshes the count after catalog changes. Detection does not verify native playback. This is a game library, not a client installed on a Switch 2.
+Place `.nup` packages directly in `/roms/switch2`. Scan the folder in Admin, then browse the games on your wheel. [Switch 2 games and devices](Switch-2-Client.md).
 
 | System file | Requirement | Purpose |
 | --- | --- | --- |
-| None in the registry | — | Native providers may have additional requirements. |
+| None listed | — | Check the requirements of your chosen emulator. |
 
 Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.md). Check [library formats](Library-and-Media.md) before scanning a disc or multi-file game.
 
@@ -30,6 +30,6 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 | --- | --- | --- | --- |
 | [`eglantineps5`](Core-eglantineps5.md) | Default | No achievement mapping for this core | No server target |
 
-These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
+Save formats can differ between emulators. [Back up your saves](Saves-and-Accounts.md) before switching cores.
 
 [Native client availability](Clients.md)

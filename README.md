@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">EmuHub</h1>
-<p align="center">Your games live on your server. Pick one from the wheel and play in a browser.</p>
+<p align="center"><strong>Configure it once, play anywhere.</strong></p>
 <p align="center">
   <a href="docs/public-wiki/Installation.md"><strong>Install with Docker</strong></a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Systems.md">Systems</a> &nbsp;·&nbsp;
@@ -13,32 +13,39 @@
   <a href="docs/public-wiki/Release-Status.md">Release notes</a>
 </p>
 
-**[EmuHub v1 Beta](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)** · Linux AMD64 · `gr33k420/emuhub:beta` · [Wiki](https://github.com/gr33k/emuhub/wiki) · [What we tested](docs/public-wiki/Release-Status.md)
+**[EmuHub v1 Beta](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)** · Linux AMD64 · `gr33k420/emuhub:beta` · [Wiki](https://github.com/gr33k/emuhub/wiki)
 
-**Windows Server support is coming soon.** For now, the tested setup is Docker on Linux AMD64.
+EmuHub puts your games on one wheel, from the Atari 2600 to Nintendo Switch 2. Host the library on your PC or NAS, add artwork and gameplay previews, then pick a game from your favorites. Sign in to sync saves and earn [RetroAchievements](docs/public-wiki/Achievements-and-Cheats.md) in supported games.
 
-## Coming to the couch
+## Where can I play?
 
-Coming soon: the [PS5 client](docs/public-wiki/PS5-Client.md) for jailbroken consoles. We’re testing it privately on firmware **4.03**. We've browsed the wheel and launched games on a real PS5, including *1941: Counter Attack* and *Borderlands 2*. There's no public PS5 download yet.
+| Where to play | Systems | Availability |
+| --- | --- | --- |
+| **[Web Player](docs/public-wiki/Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS and more | Play in a desktop browser with the included Web Player. |
+| **Web beta** | [Dreamcast](docs/public-wiki/System-dreamcast.md) and [PSP](docs/public-wiki/System-psp.md) | Play in your browser. Performance varies by game and device. |
+| **[Native beta](docs/public-wiki/PS5-Client.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Playing requires a native app. The PS5 beta is private. |
+| **Native beta / experimental Web** | [GameCube](docs/public-wiki/System-gamecube.md) | Native beta recommended. Browser play is experimental. |
 
-[Follow native client development](docs/public-wiki/Clients.md). Windows desktop and iOS are the next planned ports. Android is on the roadmap, with native app testing planned for Fire TV and LG webOS. A Mac app is under consideration.
+[Explore all 78 systems](docs/public-wiki/Systems.md) · [Tour the Web Player](https://emuhub.tv/experience/) · [Native apps](docs/public-wiki/Clients.md)
 
-## One server, two doors
+On a jailbroken PS5 running firmware **4.03**, we’ve launched *Gravity Rush* for Vita, *Borderlands 2* for PS3 and *Splatoon Raiders* for Switch 2 from the same wheel. The PS5 app is coming first. Windows desktop and iOS are next. Native apps ship separately from Docker.
+
+## Running EmuHub
 
 | Open | What you'll find |
 | --- | --- |
 | **[Web Player](docs/public-wiki/Frontend.md)** · port `8080` | Browse system and game wheels, watch previews, search your library and launch supported games. No separate player download. |
 | **[Admin](docs/public-wiki/Administration.md)** · port `3000` | Scan your folders, fetch artwork, set up accounts and choose cores, shaders and controls. Keep this one on your home network. |
 
-Both services use the same Docker image. Your games stay in read-only folders. Settings, artwork and saves live outside the containers so you can [update without starting over](docs/public-wiki/Backup-and-Upgrades.md).
+Both services use the same Linux AMD64 Docker image. A Windows Server edition is coming soon. Your games stay in read-only folders. Settings, artwork and saves live outside the containers so you can [update without starting over](docs/public-wiki/Backup-and-Upgrades.md).
 
 ## Start with one game
 
-You can alphabetize the entire collection later. We both know you will.
+The starter includes folders for NES and SNES. If you already have a collection, choose a full template below.
 
-1. **Choose a template** below and follow the [Docker setup guide](docs/public-wiki/Installation.md). Start with the LAN version if you're playing at home.
+1. **Choose a template** and follow the [Docker setup guide](docs/public-wiki/Installation.md). Start with the LAN version if you're playing at home.
 2. **Add a game you own.** For the starter template, put an NES game in `roms/nes` or an SNES game in `roms/snes`. Open Admin, create the first administrator account and run **ROM Scanner**.
-3. **Play.** Open Web Player, choose the system and select your game. Try the controls, make a save if the game supports it, then exit and reopen it before scanning the rest.
+3. **Play.** Open Web Player, choose the system and select your game. Press **Enter** to launch.
 
 | Docker Compose | NES & SNES starter | All 78 system folders |
 | --- | --- | --- |
@@ -59,11 +66,8 @@ Already have folders on a NAS? [Build a Compose file with your own paths](docs/p
 
 Open **Help → System controls** to see the layout for the game you're playing. [Controller mappings](docs/public-wiki/Controls.md), [cloud saves](docs/public-wiki/Saves-and-Accounts.md) and [RetroAchievements](docs/public-wiki/Achievements-and-Cheats.md) vary by game and core.
 
-## Where to go next
+## Help and contributions
 
-- **A game is missing:** check [formats and BIOS requirements](docs/public-wiki/Systems.md), then [scan the library and add artwork](docs/public-wiki/Library-and-Media.md).
-- **A game says Native:** the library can list games the browser can't run. Check [native client availability](docs/public-wiki/Clients.md) before installing anything.
-- **Something broke:** start with [troubleshooting](docs/public-wiki/Troubleshooting.md). [Report a bug](https://github.com/gr33k/emuhub/issues/new/choose) with the version, browser, system, core and steps to reproduce it. Leave out tokens, private logs and game files.
-- **Working on EmuHub:** see the [build notes](BUILD.md) and [developer guide](docs/public-wiki/Developer-Guide.md).
+[Game formats and BIOS](docs/public-wiki/Systems.md) · [Artwork and previews](docs/public-wiki/Library-and-Media.md) · [Troubleshooting](docs/public-wiki/Troubleshooting.md) · [Report a bug](https://github.com/gr33k/emuhub/issues/new/choose) · [Build instructions](BUILD.md) · [Developer guide](docs/public-wiki/Developer-Guide.md)
 
 Bring your own games and required firmware. EmuHub does not include a ROM or BIOS collection. [GPL-3.0-only](LICENSE.md) covers original EmuHub code. [Third-party components and artwork](docs/public-wiki/Ownership-and-Legal.md) retain their own terms.

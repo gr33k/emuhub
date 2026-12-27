@@ -1,6 +1,6 @@
 # Cores
 
-**139 identifiers** across 78 library profiles, including alternatives, native providers and achievement variants. These are not 139 separate downloads. The [Beta image](Release-Status.md) includes 74 core files. Select an ID to see its role and save mappings.
+Select a core to see which systems use it and which save formats it supports. This directory includes 139 entries across 78 systems, including alternative emulators, native apps and RetroAchievements editions. The [Docker image](Release-Status.md) includes 74 core files.
 
 [Search by name](https://emuhub.tv/credits/#cores) · [Find a system](Systems.md) · [Achievement cores](Web-Achievements.md)
 

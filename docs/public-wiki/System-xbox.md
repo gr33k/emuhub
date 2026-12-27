@@ -2,19 +2,19 @@
 
 [Systems](Systems.md) · [Cores](Cores.md) · [Client matrix](Client-Core-Matrix.md) · [Troubleshooting](Troubleshooting.md)
 
-| Beta | Native only |
+| Player | Native beta |
 | --- | --- |
 | System ID | `xbox` |
 | Default core | [`xemu`](Core-xemu.md) |
-| Playback | Browse only in the Web Player. [Native client required](Clients.md). |
+| Playback | Browse in the Web Player. *007: NightFire* launched in the [private PS5 beta](PS5-Client.md). |
 | RetroAchievements | No Web achievement support listed |
 | Cloud saves | No server target listed for this system/core |
-| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). No title-specific result claimed. |
-| Maximum players | Not verified for this build. |
+| Cheats | Check the [game version and mode](Achievements-and-Cheats.md). |
+| Maximum players | Check the game and [controller setup](Controls.md). |
 
 ## Files and setup
 
-Default container path: `/roms/xbox`. Registered scan extensions: `.iso`. These extensions are scanner metadata, not a promise that every archive or disc layout boots.
+Default container path: `/roms/xbox`. File types the scanner recognizes: `.iso`.
 
 | System file | Requirement | Purpose |
 | --- | --- | --- |
@@ -29,6 +29,6 @@ Supply your own authorized files through [BIOS and firmware](BIOS-and-Firmware.m
 | --- | --- | --- | --- |
 | [`xemu`](Core-xemu.md) | Default | No achievement mapping for this core | No server target |
 
-These are server mappings, not a guarantee that two clients can exchange a save. [Test a restore](Saves-and-Accounts.md) before switching cores.
+Save formats can differ between emulators. [Back up your saves](Saves-and-Accounts.md) before switching cores.
 
 [Native client availability](Clients.md)

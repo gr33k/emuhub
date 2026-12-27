@@ -1,5 +1,6 @@
 **[EmuHub v1 Beta](Home.md)**
 
+- [Where can I play?](Client-Core-Matrix.md)
 - [First game](First-Game.md)
 - [Release notes](Release-Status.md)
 - [Troubleshooting](Troubleshooting.md)
@@ -27,13 +28,12 @@
 - [Accounts and saves](Saves-and-Accounts.md)
 - [Achievements](Achievements-and-Cheats.md) · [44 systems](Web-Achievements.md)
 - [Upcoming native clients](Clients.md)
-- [PS5 beta progress](PS5-Client.md)
+- [PS5 native beta](PS5-Client.md)
 
 **Compatibility**
 
 - [Systems](Systems.md) · [Cores](Cores.md)
-- [Client matrix](Client-Core-Matrix.md)
-- [Browser tests](Web-Qualification.md)
+- [Browser compatibility history](Web-Qualification.md)
 - [Support labels](Feature-Support.md)
 
 **Project**
