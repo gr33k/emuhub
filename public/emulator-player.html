@@ -12726,10 +12726,31 @@
           };
 
           if (systemId === 'psp') {
+            // Metal Slug XX: the WebGL path draws the PSP utility text as
+            // solid rectangles. Keep the slower renderer local to this game.
+            const slugXX = /(?:^|[\\/])metal[ _-]+slug[ _-]+xx(?:$|[ ._(-])/i.test(sourceFile);
             window.EJS_defaultOptions = {
               ...PSP_PERFORMANCE_OPTIONS,
+              ...(slugXX ? { ppsspp_software_rendering: 'enabled' } : {}),
               ...(window.EJS_defaultOptions || {}),
             };
+            if (slugXX) {
+              const previousReady = window.EJS_ready;
+              window.EJS_ready = function (...args) {
+                previousReady?.apply(this, args);
+                const emulator = window.EJS_emulator;
+                if (typeof emulator?.getCoreSettings !== 'function') return;
+                // EmulatorJS returns an empty options file on first launch
+                // when local storage is enabled but no settings exist yet.
+                const settings = emulator.getCoreSettings;
+                emulator.getCoreSettings = function (...params) {
+                  const existing = settings.apply(this, params) || '';
+                  if (/^\s*ppsspp_software_rendering\s*=/m.test(existing)) return existing;
+                  const mode = window.EJS_defaultOptions.ppsspp_software_rendering;
+                  return mode === 'enabled' ? existing + '\nppsspp_software_rendering = "enabled"\n' : existing;
+                };
+              };
+            }
           }
 
           if (systemId === 'quake2') {

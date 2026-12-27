@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useLibraryScan } from '@/hooks/useLibraryScan';
 import { HyperspinWheel, WheelItem } from '@/components/HyperspinWheel';
 import { NetplayButton } from '@/components/netplay/NetplayButton';
 import { AccountButton } from '@/components/account/AccountButton';
@@ -112,6 +113,7 @@ const readThemeMediaVersion = () => {
   }
 };
 const configCache = new Map<string, SystemConfig>();
+let configGeneration = 0;
 const configCacheTs = new Map<string, number>();
 let themeSystemsCache: ThemeSystems | null = null;
 let themeSystemsCacheTs = 0;
@@ -186,6 +188,7 @@ function resolve<K extends keyof GameItem>(
 
 export default function GameWheel() {
   const { systemId } = useParams<{ systemId: string }>();
+  const libraryGeneration = useLibraryScan();
   const navigate = useNavigate();
   const location = useLocation();
   const { accountFetch, user } = useAccount();
@@ -272,6 +275,11 @@ export default function GameWheel() {
   useEffect(() => {
     if (!systemId) return;
     let cancelled = false;
+    if (configGeneration !== libraryGeneration) {
+      configGeneration = libraryGeneration;
+      configCache.clear();
+      configCacheTs.clear();
+    }
     const cached = configCache.get(systemId) || getCachedSystemConfig(systemId) || null;
     const savedIndex = sessionStorage.getItem(`emuhub-last-game-${systemId}`);
 
@@ -318,7 +326,7 @@ export default function GameWheel() {
     return () => {
       cancelled = true;
     };
-  }, [systemId]);
+  }, [systemId, libraryGeneration]);
 
   useEffect(() => {
     let cancelled = false;

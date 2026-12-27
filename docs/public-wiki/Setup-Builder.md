@@ -2,7 +2,7 @@
 
 **One file, two services.** Docker pulls `gr33k420/emuhub:beta` from Docker Hub. All you need is Docker with Compose and a game. No domain, reverse proxy or Docker Hub account required. Tested on Linux AMD64.
 
-**[Open Setup Builder](https://emuhub.tv/setup/)** to pick your systems and ports. Choose **Generate Compose**, then **Download**. Keep the tab open, skip to step 2 and return to **Open Admin** after startup. Use a new file for each installation.
+**[Open Setup Builder](https://emuhub.tv/setup/)** and pick your systems. **This computer** uses player port **8080** and Admin port **3000** by default. Change either port if needed. For a separate server, choose **NAS or another computer** and enter its private IP. Choose **Generate Compose**, then **Download**. Keep the tab open, skip to step 2 and return to **Open Admin** after startup. Use a new file for each installation.
 
 Prefer a standard file? Choose one below. Use the terminal link in step 3 for your first sign-in.
 

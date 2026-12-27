@@ -80,9 +80,20 @@
       <section class="panel" aria-labelledby="settings-title">
         <div class="panel-head"><h2 id="settings-title"><span class="index">01</span>Your setup</h2></div>
         <div class="panel-body">
-          <label for="lan-host">Docker host</label>
-          <input id="lan-host" type="text" placeholder="localhost" spellcheck="false" autocomplete="off">
-          <p class="hint">Leave blank for this computer. For a NAS, enter its private IP on your trusted network.</p>
+          <label for="install-target">Where will Docker run EmuHub?</label>
+          <select id="install-target">
+            <option value="local" selected>This computer</option>
+            <option value="remote">NAS or another computer</option>
+          </select>
+          <div id="remote-fields" class="hidden">
+            <label for="lan-host">Server IP on your network</label>
+            <input id="lan-host" type="text" placeholder="192.168.1.50" spellcheck="false" autocomplete="off">
+          </div>
+          <div class="pair">
+            <div><label for="frontend-port">Player port</label><input id="frontend-port" type="number" min="1" max="65535" value="8080"></div>
+            <div><label for="management-port">Admin port</label><input id="management-port" type="number" min="1" max="65535" value="3000"></div>
+          </div>
+          <p class="hint" id="port-hint">Keep these ports unless another app already uses them.</p>
           <details><summary>Advanced: image, HTTPS and proxy</summary>
           <label for="image">Docker image</label>
           <input id="image" type="text" autocomplete="off" value="gr33k420/emuhub:beta">
@@ -106,10 +117,6 @@
           </div>
 
           </details>
-          <div class="pair">
-            <div><label for="frontend-port">Player port</label><input id="frontend-port" type="number" min="1" max="65535" value="8080"></div>
-            <div><label for="management-port">Admin port</label><input id="management-port" type="number" min="1" max="65535" value="3000"></div>
-          </div>
           <div class="system-bar"><h3>System folders <span id="selected-count" class="index"></span></h3><div class="system-actions"><button id="select-all" type="button">All</button><button id="select-none" type="button">None</button></div></div>
           <label for="search">Filter systems</label><input id="search" type="text" placeholder="Search by name" autocomplete="off">
           <div id="systems" class="system-list" role="group" aria-label="ROM systems"></div>
@@ -134,6 +141,6 @@
     </div>
     <p class="footer"><a href="https://github.com/gr33k/emuhub/wiki/Setup-Builder">Copy the home stack</a> · <a href="https://github.com/gr33k/emuhub/wiki/Client-Core-Matrix">Supported systems</a></p>
   </main>
-  <script type="module" src="./page.mjs"></script>
+  <script type="module" src="./page.mjs?v=local"></script>
 </body>
 </html>

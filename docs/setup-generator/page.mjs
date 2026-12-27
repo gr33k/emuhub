@@ -102,10 +102,18 @@ byId('settings-title').closest('section').addEventListener('input', event => {
 byId('search').addEventListener('input', renderSystems);
 byId('select-all').addEventListener('click', () => { invalidate(); for (const s of catalog.systems) selected.add(s.id); renderSystems(); });
 byId('select-none').addEventListener('click', () => { invalidate(); selected.clear(); renderSystems(); });
-for (const input of document.querySelectorAll('input[name="mode"]')) input.addEventListener('change', () => {
-  byId('frontend-port').disabled = networkMode() === 'public-npm';
-  byId('public-fields').classList.toggle('hidden', networkMode() !== 'public-npm');
-});
+function updateTarget() {
+  const proxy = networkMode() === 'public-npm';
+  byId('install-target').disabled = proxy;
+  byId('remote-fields').classList.toggle('hidden', proxy || byId('install-target').value === 'local');
+  byId('frontend-port').disabled = proxy;
+  byId('public-fields').classList.toggle('hidden', !proxy);
+  byId('port-hint').textContent = proxy ? 'Open Admin on the Docker host. Only the player uses the proxy.'
+    : networkMode() === 'lan-https' ? 'These are HTTP ports. HTTPS uses 8443 for the player and 3443 for Admin.'
+    : 'Keep these ports unless another app already uses them.';
+}
+for (const input of document.querySelectorAll('#install-target, input[name="mode"]')) input.addEventListener('change', updateTarget);
+updateTarget();
 byId('generate').addEventListener('click', async () => {
   invalidate();
   const current = generation;
@@ -117,9 +125,12 @@ byId('generate').addEventListener('click', async () => {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(proof));
     if (current !== generation) return;
     if (networkMode() === 'public-npm' && !proxyPassword) proxyPassword = randomPassword();
+    const remote = networkMode() !== 'public-npm' && byId('install-target').value === 'remote';
+    const lanHost = remote ? byId('lan-host').value.trim() : 'localhost';
+    if (remote && (!lanHost || /^(localhost|127\.)/i.test(lanHost))) throw new Error('Enter the private IP of your NAS or other computer.');
     lastPlan = makePlan({
       setupVerifier: hex(new Uint8Array(digest)),
-      mode: networkMode(), image: byId('image').value, lanHost: byId('lan-host').value,
+      mode: networkMode(), image: byId('image').value, lanHost,
       frontendPort: byId('frontend-port').value, managementPort: byId('management-port').value,
       domain: byId('domain').value, npmEmail: byId('npm-email').value, npmPassword: proxyPassword,
       proxySubnet: byId('proxy-subnet').value, proxyIp: byId('proxy-ip').value,

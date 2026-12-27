@@ -6,7 +6,7 @@ Already running EmuHub? Use [Backups and upgrades](Backup-and-Upgrades.md) inste
 
 ## 1. Make an empty folder
 
-[Open Setup Builder](https://emuhub.tv/setup/). Leave NES and SNES selected. Enter your NAS address if needed. Choose **Generate Compose**, then **Download**. Save **compose.yml** in the new folder. Keep the Builder tab open for step 4.
+[Open Setup Builder](https://emuhub.tv/setup/). Leave NES and SNES selected. Keep **This computer** or select **NAS or another computer** and enter its private IP. Choose **Generate Compose**, then **Download**. Save **compose.yml** in the new folder. Keep the Builder tab open for step 4.
 
 ## 2. Add a game
 

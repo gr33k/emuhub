@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, useSyncExternalStore } from 'react';
-import { gameLogoUrl } from '@/config/api';
+import { gameLogoUrl, getCatalogGeneration } from '@/config/api';
+import { useLibraryScan } from '@/hooks/useLibraryScan';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { HyperspinWheel, WheelItem } from '@/components/HyperspinWheel';
 import { VideoPlayer, WEBOS_PREVIEW_PRIME_EVENT } from '@/components/VideoPlayer';
@@ -66,6 +67,7 @@ let _cachedMainConfig: Record<string, { has_corner?: boolean }> | null = null;
 let _cachedThemeSystems: ThemeSystems | null = null;
 let _cachedLayoutsVersion: string | null = null;
 let _cacheLoadedAt = 0;
+let _bootstrapGeneration = 0;
 let _bootstrapPromise: Promise<readonly [
   SystemListItem[],
   { baseSize?: number; selectedZoom?: number; defaultSystem?: string; wheelOffset?: number; systemSortMode?: string; showBetaStamp?: boolean; showBetaSystems?: boolean; showNativeSystems?: boolean },
@@ -93,7 +95,7 @@ try {
     _cachedMainConfig = snapshot.mainConfig;
     _cachedThemeSystems = snapshot.themeSystems;
     _cachedLayoutsVersion = layoutsVersion;
-    _cacheLoadedAt = snapshot.cachedAt;
+    _cacheLoadedAt = getClientRuntimeProfile().family === 'web' ? 0 : snapshot.cachedAt;
   }
 } catch {
   // Storage may be unavailable; network bootstrap remains the fallback.
@@ -118,6 +120,12 @@ async function fetchSystemWheelCornerFlags(apiBase: string) {
 }
 
 async function fetchSystemWheelBootstrap() {
+  const generation = getCatalogGeneration();
+  if (_bootstrapGeneration !== generation) {
+    _bootstrapGeneration = generation;
+    _cacheLoadedAt = 0;
+    _bootstrapPromise = null;
+  }
   const apiBase = import.meta.env.VITE_API_BASE || '';
   const currentLayoutsVersion = (() => {
     try {
@@ -154,6 +162,7 @@ async function fetchSystemWheelBootstrap() {
       .then((manifest) => manifest?.systems || {}) as Promise<ThemeSystems>,
   ])
     .then(([sys, ws, layouts, cornerFlags, themeSystems]) => {
+      if (generation !== getCatalogGeneration()) return [sys, ws, layouts, cornerFlags, themeSystems] as const;
       _cachedSystems = sys;
       _cachedWheelSettings = ws;
       _cachedLayouts = layouts;
@@ -177,7 +186,7 @@ async function fetchSystemWheelBootstrap() {
       return [sys, ws, layouts, cornerFlags, themeSystems] as const;
     })
     .finally(() => {
-      _bootstrapPromise = null;
+      if (generation === getCatalogGeneration()) _bootstrapPromise = null;
     });
 
   return _bootstrapPromise;
@@ -216,6 +225,7 @@ export default function SystemWheel() {
   const legacyPerformance = clientRuntimeProfile.performance === 'legacy-fire-tv';
   const initialReturnStateRef = useRef(parseSystemWheelReturnState(location.state));
   const [systems, setSystems] = useState<SystemListItem[]>(_cachedSystems || []);
+  const libraryGeneration = useLibraryScan();
   // Track by system ID, not numeric index — immune to sort-order changes
   const [activeSystemId, setActiveSystemId] = useState<string | null>(() => {
     return initialReturnStateRef.current?.selectedSystemId
@@ -266,7 +276,7 @@ export default function SystemWheel() {
 
     fetchSystemWheelBootstrap()
       .then(([sys, ws, layouts, cornerFlags, nextThemeSystems]) => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || libraryGeneration !== getCatalogGeneration()) return;
         setSystems(sys);
         if (ws.baseSize != null) setWheelBaseSize(ws.baseSize);
         if (ws.selectedZoom != null) setWheelSelectedZoom(ws.selectedZoom);
@@ -294,7 +304,7 @@ export default function SystemWheel() {
       .finally(() => { if (mountedRef.current) setLoading(false); });
 
     return () => { mountedRef.current = false; };
-  }, [clientRuntimeProfile.family]);
+  }, [clientRuntimeProfile.family, libraryGeneration]);
 
   // Warm the selected system's background video without making it part of the
   // wheel's first-render path. The visible player remains the source of truth.
@@ -379,6 +389,12 @@ export default function SystemWheel() {
   const wheelMediaSettleMs = webOsClient ? WEBOS_WHEEL_MEDIA_SETTLE_MS : windowsDesktopClient ? 180 : WHEEL_MEDIA_SETTLE_MS;
   const settledActiveIndex = useSettledValue(activeIndex, wheelMediaSettleMs);
   const wheelMediaSettled = settledActiveIndex === activeIndex;
+
+  useEffect(() => {
+    if (libraryGeneration && sortedSystems.length && !sortedSystems.some(s => s.id === activeSystemId)) {
+      setActiveSystemId(sortedSystems[0].id);
+    }
+  }, [libraryGeneration, sortedSystems, activeSystemId]);
 
   // Persist last system on change
   useEffect(() => {
