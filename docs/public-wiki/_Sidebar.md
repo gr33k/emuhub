@@ -1,6 +1,7 @@
 **[EmuHub v1 Beta](Home.md)**
 
 - [Where can I play?](Client-Core-Matrix.md)
+- [Copy the Docker stack](Setup-Builder.md)
 - [First game](First-Game.md)
 - [Release notes](Release-Status.md)
 - [Troubleshooting](Troubleshooting.md)
@@ -8,7 +9,6 @@
 **Run a server**
 
 - [Docker installation](Installation.md)
-- [Compose builder](Setup-Builder.md)
 - [Paths and storage](Configuration-and-Paths.md)
 - [HTTPS and reverse proxy](Reverse-Proxy.md)
 - [Backups and upgrades](Backup-and-Upgrades.md)

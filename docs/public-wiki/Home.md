@@ -2,7 +2,7 @@
 
 # EmuHub v1 Beta
 
-**[Start here: first game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [Release notes](Release-Status.md)**
+**[Copy the Docker stack](Setup-Builder.md) · [First game](First-Game.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Downloads](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2) · [Release notes](Release-Status.md)**
 
 Keep your collection on your own server, from Game Boy cartridges to PlayStation 3 and Nintendo Switch 2 games. Scan your folders once, then browse by system, search by title or jump straight to your favorites.
 
@@ -30,8 +30,8 @@ One Linux AMD64 Docker image runs two services. Bring your own games and any req
 
 | I want to… | Start here |
 | --- | --- |
-| Try one game on my LAN | [First game, step by step](First-Game.md) · [Download the NES/SNES starter](https://github.com/gr33k/emuhub/releases/download/v0.1.0-beta.2/compose.lan.yml) |
-| Connect my existing collection | [Full installation](Installation.md) · [Folder examples](Configuration-and-Paths.md) · [Custom Compose builder](Setup-Builder.md) |
+| Try one game on my LAN | [First game, step by step](First-Game.md) · [Download the NES/SNES starter](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.lan.yml) |
+| Connect my existing collection | [Full installation](Installation.md) · [Folder examples](Configuration-and-Paths.md) · [Copy the stack](Setup-Builder.md) |
 | Reach my player over HTTPS | [Nginx Proxy Manager](Reverse-Proxy.md) |
 | Back up or update your server | [Linux helper and Docker Desktop steps for Windows and Mac](Backup-and-Upgrades.md) |
 

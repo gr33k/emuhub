@@ -67,3 +67,27 @@ test('rejects unknown systems and config injection', () => {
   assert.throws(() => makePlan({ ...base, mode: 'public-npm', domain: 'games.example.com', npmEmail: 'owner@example.com', npmPassword: 'A_long_random_password_12345', proxySubnet: '172.30.17.0/24', proxyIp: '172.30.18.11' }, catalog), /usable address/);
   assert.throws(() => makePlan({ ...base, mode: 'public-npm', domain: 'games.example.com', npmEmail: 'owner@example.com', npmPassword: 'A_long_random_password_12345', proxySubnet: '172.30.17.0/24', proxyIp: '172.30.17.255' }, catalog), /usable address/);
 });
+
+test('home setup needs only a Compose file and uses both default ports', () => {
+  const plan = makePlan({ image: 'gr33k420/emuhub:beta', systemIds: ['nes'] }, catalog);
+  assert.equal(plan.needsEnv, false);
+  assert.equal(plan.lanHost, 'localhost');
+  assert.match(plan.compose, /"8080:80"/);
+  assert.match(plan.compose, /"3000:3000"/);
+  assert.equal(plan.compose.split('${EMUHUB_IMAGE:-gr33k420/emuhub:beta}').length, 3);
+  assert.equal(makePlan(base, catalog).needsEnv, true);
+  assert.throws(() => makePlan({ ...base, systemIds: [] }, catalog), /at least one system/);
+});
+
+test('copyable Wiki stacks match the downloadable starters', () => {
+  const read = path => readFileSync(new URL('../public-wiki/' + path, import.meta.url), 'utf8').trim();
+  const page = read('Setup-Builder.md');
+  for (const name of ['lan', 'proxy-manager']) {
+    assert.ok(page.includes('```yaml\n' + read('examples/compose.' + name + '.yml') + '\n```'));
+  }
+  for (const suffix of ['', '.all']) {
+    const lan = read('examples/compose.lan' + suffix + '.yml');
+    assert.equal(lan.split('${EMUHUB_IMAGE:-gr33k420/emuhub:beta}').length, 3);
+    assert.doesNotMatch(lan, /nginx|build:/);
+  }
+});

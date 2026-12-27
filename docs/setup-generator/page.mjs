@@ -54,14 +54,13 @@ function addStep(text) {
 
 function showPlan(plan) {
   byId('compose').textContent = plan.compose;
-  byId('env').textContent = plan.env;
+  byId('env-panel').classList.toggle('hidden', !plan.needsEnv);
+  byId('env').textContent = plan.needsEnv ? plan.env : '';
   byId('status').classList.remove('error');
-  byId('status').textContent = `${plan.folders.length} persistent folders, ${selected.size} systems. Copy both files into one new folder on your Docker host.`;
+  byId('status').textContent = plan.needsEnv ? 'Save compose.yml and .env together.' : 'Save as compose.yml in a new folder.';
   byId('steps').replaceChildren();
-  addStep('Install Docker Engine + Compose on Linux, or Docker Desktop on Windows/macOS. Do not use a production EmuHub Compose file as a template.');
-  addStep('Save the first output as compose.yml and the second as .env in the same new folder. Keep .env private.');
-  addStep(`Create these folders beside compose.yml: ${plan.folders.join(', ')}.`);
-  addStep('Run docker compose config --quiet, then docker compose up -d and docker compose ps.');
+  addStep('Edit your game paths on the left of each ROM mapping.');
+  addStep('In that folder, run docker compose pull and then docker compose up -d.');
   if (plan.mode === 'public-npm') {
     addStep(`Point ${plan.domain} DNS at your public address. Forward only TCP 80/443 to this host. Open http://localhost:81 on the Docker host and sign in with the generated proxy credentials.`);
     addStep(`In Nginx Proxy Manager create a Proxy Host for ${plan.domain}: forward to frontend port 80, enable Websockets, request a Let's Encrypt certificate, and force SSL. Do not proxy management.`);
@@ -69,9 +68,9 @@ function showPlan(plan) {
   } else if (plan.mode === 'lan-https') {
     addStep(`Trust config/tls/emuhub-local.crt on each client device, then open https://${plan.lanHost}:8443 and Management at https://${plan.lanHost}:3443.`);
   } else {
-    addStep(`Open http://${plan.lanHost}:${plan.frontendPort} and Management at http://${plan.lanHost}:${plan.managementPort} from your LAN. Do not forward these ports.`);
+    addStep(`Open Admin at http://${plan.lanHost}:${plan.managementPort} and the player at http://${plan.lanHost}:${plan.frontendPort}. On another device, use your server address.`);
   }
-  addStep('Complete the Management Console account setup, enable the chosen systems/cores, scan one game, then confirm picture, controls, sound, and saves before importing more.');
+  addStep('Open Admin first. Get the setup token with docker compose exec -T management cat /config/secrets/account-bootstrap.token, create your account and run ROM Scanner.');
   byId('warnings').replaceChildren();
   for (const warning of plan.warnings) {
     const li = document.createElement('li');
@@ -80,10 +79,20 @@ function showPlan(plan) {
   }
 }
 
+function invalidate() {
+  lastPlan = null;
+  for (const id of ['env', 'compose', 'steps', 'warnings']) byId(id).replaceChildren();
+  byId('env-panel').classList.add('hidden');
+  byId('status').textContent = 'Generate Compose to see your changes.';
+}
+byId('settings-title').closest('section').addEventListener('input', event => {
+  if (event.target.id !== 'search') invalidate();
+});
 byId('search').addEventListener('input', renderSystems);
-byId('select-all').addEventListener('click', () => { for (const s of catalog.systems) selected.add(s.id); renderSystems(); });
-byId('select-none').addEventListener('click', () => { selected.clear(); renderSystems(); });
+byId('select-all').addEventListener('click', () => { invalidate(); for (const s of catalog.systems) selected.add(s.id); renderSystems(); });
+byId('select-none').addEventListener('click', () => { invalidate(); selected.clear(); renderSystems(); });
 for (const input of document.querySelectorAll('input[name="mode"]')) input.addEventListener('change', () => {
+  byId('frontend-port').disabled = networkMode() === 'public-npm';
   byId('public-fields').classList.toggle('hidden', networkMode() !== 'public-npm');
 });
 byId('generate').addEventListener('click', () => {
@@ -98,7 +107,7 @@ byId('generate').addEventListener('click', () => {
     }, catalog);
     showPlan(lastPlan);
   } catch (error) {
-    lastPlan = null;
+    invalidate();
     byId('status').classList.add('error');
     byId('status').textContent = error.message;
   }
