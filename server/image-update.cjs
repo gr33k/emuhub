@@ -29,10 +29,12 @@ function checkList(installed, text) {
 
 const contents = 'https://api.github.com/repos/gr33k/emuhub/contents/scripts/release/compose-releases.txt?ref=main';
 
-async function readChannel(request, track) {
+async function readChannel(request, track, installed) {
   // Retry a failed transfer, never a complete but invalid manifest.
   for (const base of [channel, contents]) {
-    const url = track === 'nightly' ? base.replace('compose-releases', 'nightly-releases') : base;
+    let url = track === 'nightly' ? base.replace('compose-releases', 'nightly-releases') : base;
+    // An upgrade can inherit the old build's cached list before the new entry propagates.
+    if (track === 'nightly' && base === channel) url += '?installed=' + installed;
     let text = '';
     try {
       const response = await request(url, {
@@ -61,7 +63,7 @@ function createImageCheck({ installed = process.env.EMUHUB_RELEASE, track = proc
   let pending, cached, expires = 0;
   async function refresh() {
     try {
-      cached = checkList(installed, await readChannel(request, track));
+      cached = checkList(installed, await readChannel(request, track, installed));
       if (track === 'nightly') cached = { ...cached, channel: track };
     } catch {
       cached = { status: 'unknown' };
