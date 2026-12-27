@@ -1,5 +1,13 @@
 # Publish once, promote by digest
 
+## Check the running stack
+
+Run `sh scripts/release/check-runtime-mounts.sh WEB_CONTAINER ADMIN_CONTAINER` before and after a rollout. Omit both names from a standard Compose project directory. This read-only check fails if the two running containers use different images or a mount hides the server, public assets or dependencies. It does not compare writable layers or prove a game works.
+
+If a mount is flagged, identify its original purpose and which clients still use it. Compare with a clean deployment of the same digest, then test both first use and returning players. Verify launch, input, exit and relaunch on affected devices. Keep a rollback until those checks pass. Never carry an old server entrypoint into a new release just to preserve a customization.
+
+## Release steps
+
 Beta is the default. `latest` tracks `beta`, never `nightly`. Keep Compose on the explicit `:beta` tag. Nightly is opt-in. Publishing is manual, not a timer or a side effect of merging a pull request. Use one publisher at a time. Never push a running container or a private working tree.
 
 1. Merge the reviewed source to main. Build the Linux amd64 image once from that revision. Use a unique, increasing build ID (such as `v0.1.0-beta.12`) in both EMUHUB_RELEASE and the OCI version label, plus the full commit in the OCI revision label. This ID does not publish a beta. Verify the source inputs, cores, backup/update and fresh install. Push only a unique `gr33k420/emuhub:nightly-<commit>` tag. Pull it back and test it.
