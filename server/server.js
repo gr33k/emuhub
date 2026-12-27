@@ -39912,11 +39912,26 @@ mgmt.get('/api/admin/accounts/audit', (req, res) => {
   }
 });
 
-const checkImageUpdate = require('./image-update.cjs').createImageCheck();
+const imageUpdates = require('./image-update.cjs');
+const checkImageUpdate = imageUpdates.createImageCheck();
 mgmt.get('/api/admin/image-update', async (req, res) => {
   if (!requireAdminAccount(req, res)) return;
   res.setHeader('Cache-Control', 'private, no-store');
-  return res.json(await checkImageUpdate());
+  return res.json(await imageUpdates.offer(await checkImageUpdate()));
+});
+
+mgmt.post('/api/admin/image-update', express.json({ limit: '1kb' }), async (req, res) => {
+  if (!requireAdminAccount(req, res)) return;
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (!req.is('application/json') || req.get('Origin') !== req.protocol + '://' + req.get('Host') ||
+      req.get('X-EmuHub-Update') !== 'confirm') return res.sendStatus(403);
+  const update = await checkImageUpdate();
+  if (activeFullRomScanWorker || activeConfigJob?.status === 'running' ||
+      activeScrapeJobId || activePlatformScrapeJobId || activeWallpaperOptimizeJobId) {
+    return res.sendStatus(423);
+  }
+  if (!await imageUpdates.confirm(update, req.body)) return res.sendStatus(409);
+  return res.sendStatus(202);
 });
 
 mgmt.get('/api/admin/client-releases', async (req, res) => {

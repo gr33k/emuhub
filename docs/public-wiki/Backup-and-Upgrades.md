@@ -1,14 +1,52 @@
 # Back up or update EmuHub
 
-Choose the computer that runs EmuHub. Neither method needs Python. The `:beta` tag points to the current build. An existing installation only changes when you pull and apply an update.
+The `:beta` tag points to the current build. EmuHub checks for updates but never installs one on its own. No Python required.
 
-**Which update do I need?** An **EmuHub update available** notice on newer dashboards is for the Docker image. Choose **How to update** for instructions. Nothing installs automatically. Older dashboards can use the steps below without waiting for a notice. **Check core updates** (formerly **Check updates**) is for Web Player emulators. For apps installed on phones, computers, TVs or consoles, see [client downloads](https://emuhub.tv/clients/).
+**Which update do I need?** An **EmuHub update available** notice on newer dashboards is for the Docker image. Choose **Review update** to use the Linux helper, or **How to update** for manual steps. If your dashboard predates the update button, use the terminal instructions below once. **Check core updates** (formerly **Check updates**) is for Web Player emulators. For apps installed on phones, computers, TVs or consoles, see [client downloads](https://emuhub.tv/clients/).
 
 **Used the one-file LAN stack?** Before your first update, create `.env` next to `compose.yml` with this line. If you already have a `.env`, keep it.
 
 ```dotenv
 EMUHUB_IMAGE=gr33k420/emuhub:beta
 ```
+
+## Update from Admin on Linux
+
+For the standard Compose setup, [download the latest helper](https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/release/emuhub.sh) as `emuhub.sh` next to `compose.yml` and `.env`. Run this in that folder as the user who normally runs Compose:
+
+```sh
+sh emuhub.sh listen
+```
+
+Leave it running. Refresh **Admin → Dashboard**. When a newer version is available, choose **Review update → Back up and update**. Make sure nobody is playing or transferring files, then confirm the version. Cancel leaves everything alone.
+
+The helper downloads the image, pauses Admin and Web Player, and verifies a full backup **before switching versions**. Allow room for the image and a copy of `config` and `data`. Watch the terminal for the backup path and final result. If the page stays on the old version, check that output before retrying. Keep the backup private.
+
+Press **Ctrl+C** while idle to stop listening. The helper opens no network port and doesn't give either container the Docker socket. Keep Admin on your trusted network. Only enable this if you trust the administrators of this installation to start updates.
+
+<details>
+<summary>Optional: keep the helper running with a Linux user service</summary>
+
+Save this as `~/.config/systemd/user/emuhub-updates.service`. Change `/srv/emuhub` to your installation folder.
+
+```ini
+[Unit]
+Description=EmuHub update requests from Admin
+
+[Service]
+WorkingDirectory=/srv/emuhub
+ExecStart=/bin/sh ./emuhub.sh listen
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=10min
+
+[Install]
+WantedBy=default.target
+```
+
+Stop the foreground listener first. Run `systemctl --user daemon-reload` and `systemctl --user enable --now emuhub-updates.service`. This starts the listener with your user session, not an installation. Read progress with `journalctl --user -u emuhub-updates.service -f`. To turn it off while idle: `systemctl --user disable --now emuhub-updates.service`.
+
+</details>
 
 <details>
 <summary><strong>Windows or Mac:</strong> Update with Docker Desktop</summary>

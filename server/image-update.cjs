@@ -7,7 +7,7 @@ const valid = tag => typeof tag === 'string' && tag.length <= 64 && version.test
 
 function checkList(installed, text) {
   const tags = new Set(), hashes = new Set();
-  let latest;
+  let latest, digest;
   for (const line of text.trim().split(/\r?\n/)) {
     const [tag, hash, extra] = line.split(/\s+/);
     if (!valid(tag) || !/^sha256:[a-f0-9]{64}$/.test(hash || '') || extra !== undefined ||
@@ -15,6 +15,7 @@ function checkList(installed, text) {
     tags.add(tag);
     hashes.add(hash);
     latest = tag;
+    digest = hash;
   }
   if (!tags.has(installed)) return { status: 'unknown' };
   if (installed === latest) return { status: 'current', installed };
@@ -22,7 +23,7 @@ function checkList(installed, text) {
   const a = parts(installed), b = parts(latest);
   const first = a.findIndex((n,i) => n !== b[i]);
   return first >= 0 && b[first] > a[first]
-    ? { status: 'available', installed, latest }
+    ? { status: 'available', installed, latest, digest }
     : { status: 'unknown' };
 }
 
@@ -52,4 +53,36 @@ function createImageCheck({ installed = process.env.EMUHUB_RELEASE, request = gl
   };
 }
 
-module.exports = { createImageCheck, checkList };
+// Only the host helper can service this socket. Never send commands, paths
+// or URLs. A new random challenge replaces the old one after each request.
+function exchange(message) {
+  return new Promise(resolve => {
+    const socket = require('node:net').connect('\0emuhub-update-v1');
+    let result = '';
+    socket.setTimeout(2000, () => socket.destroy());
+    socket.on('error', () => resolve(''));
+    socket.on('close', () => resolve(''));
+    socket.on('data', chunk => {
+      result += chunk.toString();
+      if (result.length > 48) socket.destroy();
+    });
+    socket.on('end', () => resolve(result));
+    socket.end(message);
+  });
+}
+
+async function offer(update, send = exchange) {
+  if (update.status !== 'available') return update;
+  const challenge = await send('check');
+  return /^[a-f0-9]{48}$/.test(challenge) ? { ...update, challenge } : update;
+}
+
+async function confirm(update, body, send = exchange) {
+  if (update.status !== 'available' || body?.confirmed !== true ||
+      body.installed !== update.installed || body.latest !== update.latest ||
+      body.digest !== update.digest || typeof body.challenge !== 'string' ||
+      !/^[a-f0-9]{48}$/.test(body.challenge)) return false;
+  return await send([body.challenge, update.installed, update.latest, update.digest].join(' ')) === 'accepted';
+}
+
+module.exports = { createImageCheck, checkList, offer, confirm };

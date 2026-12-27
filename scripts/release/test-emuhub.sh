@@ -54,7 +54,8 @@ case "$1" in
       *) exit 12 ;;
     esac ;;
   pull) [ "$2" = "$repo@$next" ] && [ "${fault-}" != pull ] ;;
-  exec|start|stop) : ;;
+  exec) if [ -n "${offer-}" ]; then echo "$offer"; fi ;;
+  start|stop) : ;;
   *) exit 13 ;;
 esac
 DOCKER
@@ -75,6 +76,13 @@ unchanged() {
 }
 run_case cancel n
 unchanged
+if offer="v1.0.0 v1.0.1 $prev" sh "$base/emuhub.sh" wait-for-admin >log 2>&1; then exit 1; fi
+unchanged
+if grep -q '^pull ' calls; then exit 1; fi
+if fault=backup offer="v1.0.0 v1.0.1 $next" sh "$base/emuhub.sh" wait-for-admin >log 2>&1; then exit 1; fi
+grep -q '^start frontend management' calls
+test ! -f switched
+cmp original .env
 must_fail mounts
 unchanged
 must_fail pull

@@ -141,6 +141,17 @@ afterEach(() => {
 });
 
 describe('AdminDashboard approved overview', () => {
+  it('does not send a request when the admin cancels', async () => {
+    const fetchMock = createFetch({ imageUpdate: {status:'available', installed:'v1.0.0', latest:'v1.0.1', challenge:'test'} });
+    vi.stubGlobal('fetch', fetchMock);
+    const prompt = vi.spyOn(window,'confirm').mockReturnValue(false);
+    render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
+    fireEvent.click(await screen.findByText('Review update'));
+    fireEvent.click(screen.getByText('Back up and update'));
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls.every(([, init]) => init?.method !== 'POST')).toBe(true);
+  });
+
   it('shows image instructions without installing anything or polling core updates', async () => {
     const fetchMock = createFetch({ imageUpdate: {status:'available', installed:'v1.0.0-beta.9', latest:'v1.0.0-beta.10'} });
     vi.stubGlobal('fetch', fetchMock);
