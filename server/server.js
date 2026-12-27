@@ -35919,13 +35919,20 @@ function collectRawCdBundleFiles(srcPath) {
     return next();
   });
 
+  const authenticatePairedPs5 = req => {
+    const auth = authenticateRemoteRequest(req);
+    return auth?.authSource === 'bearer' && auth.payload?.authOrigin === 'lan_pair'
+      && auth.payload.clientId === 'ps5-native' ? auth : null;
+  };
   require('./ps5-switch-catalog.cjs').mountPs5SwitchCatalog(server, {
     configDir: CONFIG_DIR,
-    authenticatePaired(req) {
-      const auth = authenticateRemoteRequest(req);
-      return auth?.authSource === 'bearer' && auth.payload?.authOrigin === 'lan_pair'
-        && auth.payload.clientId === 'ps5-native' ? auth : null;
-    },
+    authenticatePaired: authenticatePairedPs5,
+  });
+  require('./ps-installed-media.cjs').mountInstalledMedia(server, {
+    configDir: CONFIG_DIR,
+    authenticatePaired: authenticatePairedPs5,
+    raw: express.raw,
+    credentials: () => resolveScreenScraperCredentials(),
   });
 
   // Root NUP source detection for the signed native PS5 client. No Play assertion.
