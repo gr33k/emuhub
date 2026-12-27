@@ -28,6 +28,19 @@ test('nightly checks never fall back to beta and unknown tracks do not fetch', a
   assert.equal(urls.length, 2);
 });
 
+test('nightly upgrades do not reuse the previous raw list', async () => {
+  const cache = new Map();
+  const request = async url => {
+    if (!cache.has(url)) cache.set(url, cache.size ? list : list.split('\n')[0]);
+    return new Response(cache.get(url));
+  };
+  for (const tag of [installed, latest]) {
+    const check = createImageCheck({ installed: tag, request, track: 'nightly' });
+    assert.equal((await check()).status, 'current');
+  }
+  assert.equal(cache.size, 2);
+});
+
 test('fallback reads the same file, retries transient failures after one minute', async () => {
   let time=0;
   const calls=[];

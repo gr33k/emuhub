@@ -9,7 +9,7 @@ const { buildSwitchWheelCatalog } = require('./build-switch-wheel-catalog.cjs');
 const MAX_CATALOG_BYTES = 1024 * 1024;
 
 function readRegularNoFollow(filename, limit) {
-  const fd = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+  const fd = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
   try {
     const before = fs.fstatSync(fd);
     if (!before.isFile() || before.size < 1 || before.size > limit) {
@@ -25,6 +25,17 @@ function readRegularNoFollow(filename, limit) {
     return bytes;
   } finally {
     fs.closeSync(fd);
+  }
+}
+
+function readLibrary(configDir) {
+  try {
+    const bytes = readRegularNoFollow(path.join(configDir, 'switch.json'), MAX_CATALOG_BYTES);
+    return JSON.parse(bytes.toString('utf8'));
+  } catch (error) {
+    // Before the first scan there is no file. A broken volume is not an empty library.
+    if (error.code === 'ENOENT' && fs.statSync(configDir).isDirectory()) return { items: {} };
+    throw error;
   }
 }
 
@@ -55,8 +66,7 @@ function mountPs5SwitchCatalog(server, { configDir, authenticatePaired }) {
     privateHeaders(res);
     if (!auth(req, res)) return;
     try {
-      const bytes = readRegularNoFollow(path.join(configDir, 'switch.json'), MAX_CATALOG_BYTES);
-      const catalog = buildSwitchWheelCatalog(JSON.parse(bytes.toString('utf8')));
+      const catalog = buildSwitchWheelCatalog(readLibrary(configDir));
       res.set('Content-Type', 'text/tab-separated-values; charset=utf-8');
       res.set('X-EmuHub-Catalog-SHA256', crypto.createHash('sha256').update(catalog.tsv).digest('hex'));
       res.send(catalog.tsv);
