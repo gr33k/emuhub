@@ -217,9 +217,22 @@ function createSwitch2AutoMedia({ sourceRoot, mediaRoot, receiptRoot, stageRoot 
       const temp = path.join(dir, '.' + source.titleId + '-' + role + '-' + process.pid + '.tmp');
       const fd = fs.openSync(temp, fs.constants.O_WRONLY | fs.constants.O_CREAT |
         fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, 0o600);
-      let linked = false, linkedInode = null;
+      let linked = false, linkedInode = null, variant = null, variantInode = null;
       try {
         fs.writeFileSync(fd, image); fs.fsyncSync(fd); fs.closeSync(fd);
+        // The dedicated Switch 2 preview admits only transparent logos.
+        if (role === 'logo' && process.env.SWITCH2_PRIVATE_MEDIA_REVIEW === '1') {
+          const variants = path.join(dir, 'transparent');
+          fs.mkdirSync(variants, {recursive:true});
+          if (!fs.lstatSync(variants).isDirectory()) fail('MEDIA_VARIANT_FOLDER_INVALID');
+          variant = path.join(variants, path.basename(final));
+          if (fs.existsSync(variant)) {
+            if (hash(readSafe(variant, 10 * 1024 * 1024)) !== art.sha256) fail('MEDIA_VARIANT_CONFLICT');
+          } else {
+            fs.copyFileSync(temp, variant, fs.constants.COPYFILE_EXCL);
+            variantInode = fs.lstatSync(variant).ino;
+          }
+        }
         fs.linkSync(temp, final); linked = true; linkedInode = fs.statSync(temp).ino;
         const receipt = { schema: 'emuhub.switch2.auto-media.v1', titleId: source.titleId,
           sourceFile: source.sourceFile, sourceStat: source.sourceStat,
@@ -237,6 +250,8 @@ function createSwitch2AutoMedia({ sourceRoot, mediaRoot, receiptRoot, stageRoot 
         finally { fs.closeSync(receiptFd); }
         saved.push(field);
       } catch (error) {
+        if (variantInode && fs.existsSync(variant) && fs.lstatSync(variant).ino === variantInode)
+          fs.unlinkSync(variant);
         if (linked && fs.existsSync(final) && fs.statSync(final).ino === linkedInode)
           fs.unlinkSync(final);
         throw error;

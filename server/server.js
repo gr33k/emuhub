@@ -32873,6 +32873,60 @@ function collectRawCdBundleFiles(srcPath) {
     return streamPS5SingleRom(selected, res);
   });
 
+  // TIC-80 carts are delivered as source bytes, never as a ZIP or archive.
+  // The catalog pins each admitted source and its contents.
+  server.get(/^\/api\/ps5-tic80\/([^/]+)$/, (req, res) => {
+    if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) {
+      return res.status(404).json({ error: 'TIC-80 cart not found' });
+    }
+    const { readPS5TIC80 } = require('./ps5-tic80');
+    const bytes = readPS5TIC80(ROMS_DIR, safeDecodeURIComponent(req.params[0] || ''));
+    if (!bytes) return res.status(404).json({ error: 'TIC-80 cart not found' });
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Length', String(bytes.length));
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.end(bytes);
+  });
+
+  // Exact pinned single-media X1 archives only; multi-disk/tape sets stay held.
+  server.get(/^\/api\/ps5-x1\/([^/]+)$/, async (req, res) => {
+    if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req))) {
+      return res.status(404).json({ error: 'X1 media not found' });
+    }
+    const { resolvePS5X1, extractPS5X1 } = require('./ps5-x1-single');
+    const selected = resolvePS5X1(ROMS_DIR, safeDecodeURIComponent(req.params[0] || ''));
+    if (!selected) return res.status(404).json({ error: 'X1 media not found' });
+    try {
+      const bytes = await extractPS5X1(selected);
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Content-Length', String(bytes.length));
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.end(bytes);
+    } catch { return res.status(404).json({ error: 'X1 media not found' }); }
+  });
+
+  // CD-i CHDs are prepared lazily from audited CUE/BIN archives.
+  server.get(/^\/api\/ps5-cdi-status\/([^/]+)$/, (req, res) => {
+    if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req)))
+      return res.status(404).end();
+    const { status } = require('./ps5-cdi-prepared');
+    const source = safeDecodeURIComponent(req.params[0] || '');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.end(status(source, ROMS_DIR, DATA_DIR));
+  });
+  server.get(/^\/api\/ps5-cdi\/([^/]+)$/, (req, res) => {
+    if (!isPS5LanResourceAllowed(req, isDirectNativeLanRequest(req)))
+      return res.status(404).end();
+    const { resolve } = require('./ps5-cdi-prepared');
+    const selected = resolve(safeDecodeURIComponent(req.params[0] || ''), ROMS_DIR, DATA_DIR);
+    if (!selected) return res.status(404).end();
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.sendFile(selected.filePath);
+  });
+
+
   server.get('/api/scummvm-archive-manifest/:gameKey', (req, res) => {
     const gameKey = decodeURIComponent(req.params.gameKey || '');
     if (!gameKey || gameKey.includes('..') || gameKey.includes('/')) {
@@ -37552,6 +37606,10 @@ app.get('/api/layouts', (req, res) => {
 });
 
 // Runtime info endpoint — used by emulator-player.html for cache-busting
+if (SERVER_MODE === 'frontend' || SERVER_MODE === 'all') {
+  const media = require('./switch2-system-media');
+  media.mountSwitch2SystemMedia(app, media.createSwitch2SystemMedia({dataDir: DATA_DIR}));
+}
 app.get('/api/runtime-info', (req, res) => {
   const channel = getConfiguredCoreChannel();
   const revision = getRuntimeRevision();
@@ -38376,7 +38434,37 @@ mgmt.get('/api/admin/scan-results', (req, res) => {
 // Keep 3DS conversion separate from ROM scanning: the scanner retains the
 // original source_file and key, while verified output lives under /config.
 function scanned3DSGames() {
-  return saved3DSGames(getConfigPath('3ds'));
+  const games = saved3DSGames(getConfigPath('3ds'));
+  if (process.env.EMUHUB_AUTO_PREPARE_3DS !== '1') return games;
+  const saved = new Map(games.map(game => [game.gameKey, game.title]));
+  return scan3DSGameEntries(path.join(ROMS_DIR, '3ds')).entries.map((entry) => ({
+    gameKey: entry.key,
+    title: String(saved.get(entry.key) || entry.title),
+    sourceFile: entry.source_file,
+  }));
+}
+
+function autoPrepareScanned3DS() {
+  if (process.env.EMUHUB_AUTO_PREPARE_3DS !== '1') return undefined;
+  const currentJob = managed3DS.getJob();
+  if (currentJob.status === 'running') return { status: 'already-running', queued: 0 };
+  const pending = [];
+  for (const game of scanned3DSGames()) {
+    try {
+      const state = managed3DS.getState(game.sourceFile);
+      if (state.state === 'encrypted' || state.state === 'package') pending.push(game.sourceFile);
+    } catch (error) {
+      serverLog('warn', 'rom-scanner', `3DS pre-scan could not prepare ${game.gameKey}: ${error.code || error.message}`);
+    }
+  }
+  if (!pending.length) return { status: 'ready-or-unverified', queued: 0 };
+  try {
+    const job = managed3DS.start(pending.slice(0, 256));
+    return { status: job.status, queued: job.total, remaining: Math.max(0, pending.length - job.total) };
+  } catch (error) {
+    serverLog('warn', 'rom-scanner', `3DS automatic preparation could not start: ${error.code || error.message}`);
+    return { status: 'failed', queued: 0, message: error.message };
+  }
 }
 
 mgmt.get('/api/admin/3ds-decryption', (req, res) => {
@@ -38423,6 +38511,43 @@ function guardConfigCheck(req, res, next) {
   next();
 }
 
+if ((SERVER_MODE === 'management' || SERVER_MODE === 'all') && process.env.EMUHUB_SWITCH2_PREPARATION === '1') {
+  const { listSwitch2RootNups, switch2PreparationEntries } = require('./switch2-prep/switch2-package-inventory');
+  const { createRootPrep } = require('./switch2-prep/switch2-root-prep-factory');
+  const { createExtractedAdmission } = require('./switch2-prep/switch2-extracted-admission');
+  const { createReferenceStatus } = require('./switch2-prep/switch2-reference-status');
+  const { mountSwitch2AdminPrep } = require('./switch2-prep/switch2-admin-prep-api');
+  const { projectSourceCatalog } = require('./switch2-prep/switch2-source-catalog');
+  const { mountSwitch2SourceCatalog } = require('./switch2-prep/switch2-source-catalog-route');
+  const switch2ManagedRoot = process.env.SWITCH2_NAS_PREPARED_ROOT || '/data/switch2/prepared';
+  const switch2SourceRoot = path.join(ROMS_DIR, 'switch2');
+  const switch2Extracted = createExtractedAdmission({sourceRoot:switch2SourceRoot, managedRoot:switch2ManagedRoot});
+  const switch2ReferenceStatus = createReferenceStatus({sourceRoot:switch2SourceRoot,
+    managedRoot:switch2ManagedRoot, bindingFile:path.join(switch2ManagedRoot,'reference-bindings.json'),
+    extracted:switch2Extracted});
+  const switch2SourceCatalog = () => projectSourceCatalog({
+    packages: listSwitch2RootNups(ROMS_DIR), folders: switch2Extracted.list(),
+    references: switch2ReferenceStatus.recorded(), prepared: [],
+  });
+  mountSwitch2SourceCatalog(mgmt, switch2SourceCatalog,
+    '/api/admin/switch2/source-catalog');
+
+  const switch2RootPrep = createRootPrep({
+    romsDir: ROMS_DIR, dataDir: DATA_DIR,
+    preparedRoot: process.env.SWITCH2_NAS_PREPARED_ROOT || '/data/switch2/prepared',
+    mediaFile: process.env.SWITCH2_MEDIA_ASSOCIATIONS_FILE || '/config/switch2-media-associations.json',
+    scanEntries: () => switch2PreparationEntries(ROMS_DIR),
+  });
+  mountSwitch2AdminPrep(mgmt,{romsDir:ROMS_DIR,extracted:switch2Extracted,
+    references:switch2ReferenceStatus,guardConfigCheck,
+    nupManager:switch2RootPrep.manager,converterCapability:switch2RootPrep.capability});
+  if (process.env.SWITCH2_PRIVATE_MEDIA_REVIEW === '1' && require('./switch2-review-stage/baseline.cjs').baseline) {
+    require('./switch2-review-stage/integration.cjs')
+      .mountPrivateSwitch2Review(mgmt, guardConfigCheck, {
+        screenScraperCredentials: () => resolveScreenScraperCredentials({}),
+      });
+  }
+}
 const switch2SourceMedia = createSwitch2SourceMedia({
   romsDir: ROMS_DIR,
   configDir: CONFIG_DIR,
@@ -38546,10 +38671,11 @@ mgmt.post('/api/admin/scan-roms', guardConfigCheck, (req, res) => {
       completed = true;
       activeFullRomScanWorker = null;
       invalidateConfigCache();
+      const payload = { type: 'done', ...message.payload,
+        threeDSPreparation: message.payload?.results?.some(r => r.systemId === '3ds') ? autoPrepareScanned3DS() : undefined };
       if (res.destroyed) return;
-      const payload = { type: 'done', ...message.payload };
       if (useSSE) res.end(`data: ${JSON.stringify(payload)}\n\n`);
-      else res.json(message.payload);
+      else res.json(payload);
     }
   });
   child.on('error', (error) => {
@@ -38652,6 +38778,7 @@ mgmt.post('/api/admin/scan-roms/:systemId', guardConfigCheck, async (req, res) =
       success: true,
       removed,
       romCount,
+      threeDSPreparation: systemId === '3ds' && !removed ? autoPrepareScanned3DS() : undefined,
       results: scanData.results,
       timestamp: scanData.timestamp,
       errors,

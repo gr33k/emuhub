@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Switch 2 Private Media Review</title>
+  <link rel="stylesheet" href="/api/admin/switch2-source-media/review.css">
+  <link rel="stylesheet" href="/api/admin/switch2-source-media/review-layout.css">
+  <script src="/api/admin/switch2-source-media/review.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><span class="eyebrow">EmuHub Admin / Switch 2</span><h1>Private media review</h1>
+      <p>Review each image before publishing it to your library.</p></header>
+    <form id="lookup"><label for="titleId">Exact title ID</label>
+      <div class="lookup"><input id="titleId" pattern="[A-F0-9]{16}" maxlength="16" required placeholder="Title ID"><button type="submit">Load candidate</button></div></form>
+    <button id="acquire" type="button">Find matching artwork</button>
+    <p id="status" role="status">Loading private candidate…</p>
+    <section id="identity" hidden><h2>Source identity</h2><dl id="sourceFields"></dl></section>
+    <section id="roles" aria-label="Reviewable roles"></section>
+  </main>
+</body>
+</html>
