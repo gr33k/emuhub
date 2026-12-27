@@ -109,7 +109,7 @@ Don't change the file permissions or share the output.
 
 Run **ROM Scanner** in Admin. Open **Web Player** at [localhost:8080](http://localhost:8080) and pick a game.
 
-On another device, replace `localhost` with your server's LAN address. Keep both ports on your home network. Some games need [HTTPS](https://github.com/gr33k/emuhub/wiki/Installation#lan-first-no-reverse-proxy).
+On another device, replace `localhost` with your server's LAN address. Keep both ports on your home network. For PSP on another device, choose **Advanced > LAN / HTTPS** in the [Builder](https://emuhub.tv/setup/) before you download the file. Use the HTTPS player address and trust your server’s certificate on that device. On the Docker host itself, `http://localhost:8080` works for PSP with the default ports.
 
 ## Optional setups
 

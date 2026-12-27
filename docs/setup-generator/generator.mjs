@@ -171,7 +171,9 @@ networks:
     ...(publicProxy ? [`EMUHUB_DOMAIN=${domain}`, `NPM_ADMIN_EMAIL=${email}`, `NPM_ADMIN_PASSWORD=${password}`, `EMUHUB_PROXY_SUBNET=${proxy.subnet}`, `EMUHUB_PROXY_IP=${proxy.ip}`] : []),
   ].join('\n') + '\n';
   const warnings = [
-    ...(mode === 'lan-http' ? ['Keep both ports private. Some games need HTTPS.'] : []),
+    ...(mode === 'lan-http' ? [selected.has('psp')
+      ? 'Keep both ports private. Playing PSP from another device? Choose Advanced > LAN / HTTPS before downloading. HTTP works for PSP only on localhost.'
+      : 'Keep both ports private. Some games need HTTPS.'] : []),
     ...(https ? ['The built-in certificate is self-signed. Each browser/device must trust it once; no software can remove a browser trust warning without a trusted certificate.'] : []),
     ...(publicProxy ? ['The proxy is installed but its host and certificate still require first-run setup. Keep its admin port and EmuHub management private; only forward ports 80/443. Check that your chosen Docker subnet does not overlap your LAN or VPN.'] : []),
   ];

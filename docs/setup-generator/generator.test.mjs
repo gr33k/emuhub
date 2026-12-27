@@ -64,6 +64,14 @@ test('Go to Frontend follows the published player port, not the container port',
   assert.doesNotMatch(compose, /FRONTEND_PUBLIC_URL/);
 });
 
+test('PSP over a LAN needs HTTPS, but the starter remains simple for NES', () => {
+  const data = JSON.parse(readFileSync(new URL('./systems.json', import.meta.url), 'utf8'));
+  const warnings = (mode, id) => makePlan({ ...base, mode, systemIds: [id] }, data).warnings.join(' ');
+  assert.match(warnings('lan-http', 'psp'), /PSP.*LAN \/ HTTPS.*localhost/);
+  assert.doesNotMatch(warnings('lan-http', 'nes'), /PSP/);
+  assert.doesNotMatch(warnings('lan-https', 'psp'), /Choose Advanced/);
+});
+
 test('LAN HTTPS uses built-in listener and accurately warns about trust', () => {
   const plan = makePlan({ ...base, mode: 'lan-https' }, catalog);
   assert.match(plan.compose, /"8443:8443"/);

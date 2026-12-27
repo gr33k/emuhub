@@ -2314,6 +2314,10 @@ export default function EmulatorPlayer() {
           window.location.replace(src);
           return;
         }
+        if (systemId === 'psp' && !window.isSecureContext) {
+          setError('PSP games need a secure connection. Open the Web Player over HTTPS, or use localhost on the computer running EmuHub.');
+          return;
+        }
         setPlayerSrc(src);
         setError(null);
         setLoading(true);
