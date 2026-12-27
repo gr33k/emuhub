@@ -291,7 +291,7 @@ function visibleDashboardSystems(systems: SystemSummary[]): SystemSummary[] {
   return systems.filter((system) => system.id !== 'neogeo');
 }
 
-type ImageUpdate = { status: 'available'; installed: string; latest: string; digest: string; challenge?: string };
+type ImageUpdate = { status: 'available'; installed: string; latest: string; digest: string; challenge?: string; channel?: 'nightly' };
 
 function ImageUpdateNotice() {
   const [update, setUpdate] = useState<ImageUpdate | null>(null);
@@ -360,6 +360,7 @@ function ImageUpdateNotice() {
         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 group">
           <span role="status" className="flex items-center gap-2 font-semibold text-primary">
             <Download className="size-4" /> EmuHub update available
+            {update.channel === 'nightly' && <span className="text-xs text-slate-300">Nightly</span>}
           </span>
           <span className="break-all text-slate-300">{update.installed} → {update.latest}</span>
           <span className="ml-auto flex items-center gap-1 font-medium">{update.challenge ? 'Review update' : 'How to update'} <ChevronDown className="size-4 group-open:rotate-180" /></span>
@@ -376,7 +377,7 @@ function ImageUpdateNotice() {
           <p>Finish games, scans and transfers first. On your server, open the folder with your Compose file.</p>
           <p>To update here, start <code>sh emuhub.sh listen</code> on your Linux server, then refresh this page.</p>
           <p><strong>Using the Linux helper?</strong> Run <code>sh emuhub.sh update</code>. It backs up your installation before switching versions.</p>
-          <p><strong>Using Docker Compose with <code>gr33k420/emuhub:beta</code>?</strong> Back up your settings and data, then run each line in order. Stop if the pull fails.</p>
+          <p><strong>Using Docker Compose with <code>{update.channel === 'nightly' ? 'gr33k420/emuhub:nightly' : 'gr33k420/emuhub:beta'}</code>?</strong> Back up your settings and data, then run each line in order. Stop if the pull fails.</p>
           <pre className="overflow-x-auto rounded bg-black/40 p-3 text-xs text-slate-100">{'docker compose pull frontend management\ndocker compose up -d frontend management'}</pre>
           </>}
           <p>Nothing installs automatically. <a className="text-primary underline" href="https://github.com/gr33k/emuhub/wiki/Backup-and-Upgrades" target="_blank" rel="noopener noreferrer">Backup and update guide</a></p>

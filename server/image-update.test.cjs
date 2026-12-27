@@ -13,6 +13,21 @@ test('respect channel order, numeric versions, pinned versions and stable promot
   assert.equal(checkList(installed,list.replace(latest,'v1.0.0')).status,'available');
 });
 
+test('nightly checks never fall back to beta and unknown tracks do not fetch', async () => {
+  const urls = [];
+  const request = async url => {
+    urls.push(url);
+    return urls.length === 1 ? new Response('', {status:503}) : new Response(list);
+  };
+  const update = await createImageCheck({installed, track:'nightly', request})();
+  assert.equal(update.channel, 'nightly');
+  assert.equal(update.latest, latest);
+  assert.equal(urls.length, 2);
+  for (const url of urls) assert.equal(new URL(url).pathname.endsWith('/nightly-releases.txt'), true);
+  assert.equal((await createImageCheck({installed, track:'invalid', request})()).status, 'unknown');
+  assert.equal(urls.length, 2);
+});
+
 test('fallback reads the same file, retries transient failures after one minute', async () => {
   let time=0;
   const calls=[];
