@@ -3,7 +3,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // This browser module is deliberately served directly to the generic player.
-// @ts-expect-error JavaScript runtime module has no generated declaration file.
 import {
   RETROACHIEVEMENTS_CANARY,
   buildRetroArchConfigLines,
@@ -51,6 +50,7 @@ afterEach(() => {
 describe('RetroAchievements launch contract', () => {
   it('accepts an isolated same-origin achievement lane', () => {
     expect(validateLaunchBootstrap(validPayload(), ORIGIN)).toEqual({
+      popupStyle: 'detailed',
       systemId: 'snes',
       coreId: 'snes9x-ra-casual',
       mode: 'softcore',
@@ -77,7 +77,7 @@ describe('RetroAchievements launch contract', () => {
     ['3do', 'opera-ra-casual'],
     ['amstradcpc', 'cap32-ra-casual'],
     ['jaguar', 'virtualjaguar-ra-casual'],
-    ['colecovision', 'bluemsx-ra-casual'],
+    ['colecovision', 'gearcoleco-ra-casual'],
     ['msx', 'bluemsx-ra-casual'],
     ['msx2', 'bluemsx-ra-casual'],
     ['pokemini', 'pokemini-ra-casual'],
@@ -135,6 +135,9 @@ describe('RetroAchievements launch contract', () => {
     expect(lines).toContain('cheevos_hardcore_mode_enable = "false"');
     expect(lines).toContain('cheevos_test_unofficial = "false"');
     expect(lines).toContain('cheevos_visibility_summary = "2"');
+    expect(lines).toContain('menu_enable_widgets = "false"');
+    expect(lines).toContain('video_font_enable = "false"');
+    expect(lines).toContain('cheevos_visibility_achievement_unlock = "false"');
     expect(lines.join('\n')).not.toMatch(/password/i);
   });
 
@@ -592,6 +595,66 @@ describe('RetroAchievements overlay and fallback', () => {
     }));
     expect(overlay.element.textContent).toBe(firstText);
     overlay.destroy();
+  });
+
+  it('shows art for a verified award, queues the next one and drops repeats and late art', () => {
+    vi.useFakeTimers();
+    const eventTarget = new EventTarget();
+    const overlay = createRetroAchievementsOverlay({ documentRef: document, eventTarget });
+    const unlock = (achievementId: number, badgeUrl: string) => eventTarget.dispatchEvent(
+      new CustomEvent('emuhub:ra-event', { detail: { type: 'achievement-triggered', achievementId,
+        title: 'Award ' + achievementId, value: 5, message: 'Complete the stage', badgeUrl } }));
+    const url = '/api/remote/retroachievements/media?path=%2FBadge%2F472220.png';
+    const images = vi.spyOn(HTMLImageElement.prototype, 'src', 'set');
+    unlock(1, url);
+    const img = images.mock.contexts[0];
+    if (!(img instanceof HTMLImageElement)) throw new Error('Expected a badge image');
+    img.dispatchEvent(new Event('load'));
+    expect(overlay.element.querySelector('img')).toBe(img);
+    expect(overlay.element.textContent).toContain('Complete the stage');
+    expect(overlay.element.textContent).toContain('+5 PTS');
+    unlock(2, 'https://other.invalid/image.png');
+    expect(overlay.element.textContent).toContain('Award 1');
+    vi.advanceTimersByTime(5000);
+    expect(overlay.element.textContent).toContain('Award 2');
+    img.dispatchEvent(new Event('load'));
+    expect(overlay.element.querySelector('img')).toBeNull();
+    expect(images).toHaveBeenCalledTimes(1);
+    unlock(1, url);
+    vi.advanceTimersByTime(5000);
+    expect(overlay.element.dataset.visible).toBe('false');
+    overlay.destroy();
+    vi.useRealTimers();
+  });
+
+  it('resolves a native callback without delaying the trophy and respects compact', async () => {
+    const eventTarget = new EventTarget();
+    const lookupAchievement = vi.fn(async () => ({ value: 5, message: 'Do a thing' }));
+    const overlay = createRetroAchievementsOverlay({ documentRef: document, eventTarget, popupStyle: 'compact', lookupAchievement });
+    eventTarget.dispatchEvent(new CustomEvent('emuhub:ra-event', { detail: { type: 'achievement-triggered', title: 'Pilot' } }));
+    expect(overlay.element.textContent).toContain('Pilot');
+    await Promise.resolve();
+    expect(overlay.element.textContent).toContain('+5 PTS');
+    expect(overlay.element.querySelector('.emuhub-ra-detail').hidden).toBe(true);
+    expect(overlay.element.textContent).not.toContain('Do a thing');
+    overlay.destroy();
+  });
+
+  it('keeps Off silent without disabling the ready event or watchdog logic', () => {
+    vi.useFakeTimers();
+    const eventTarget = new EventTarget();
+    const lookupAchievement = vi.fn(), onFatal = vi.fn();
+    const overlay = createRetroAchievementsOverlay({ documentRef: document, eventTarget, popupStyle: 'off', lookupAchievement, onFatal });
+    overlay.armStartupWatchdog();
+    for (const type of ['game-loaded', 'achievement-triggered', 'achievement-progress']) {
+      eventTarget.dispatchEvent(new CustomEvent('emuhub:ra-event', { detail: { type, title: 'Test' } }));
+      expect(overlay.element.dataset.visible).toBe('false');
+    }
+    vi.advanceTimersByTime(60000);
+    expect(onFatal).not.toHaveBeenCalled();
+    expect(lookupAchievement).not.toHaveBeenCalled();
+    overlay.destroy();
+    vi.useRealTimers();
   });
 
   it('marks fallback without preserving a core override or a credential', () => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { AchievementPopups, playerPopupStyle, type PlayerPopupStyle, type PopupStyle } from "@/components/AchievementPopups";
 import {
   AlertTriangle,
   Camera,
@@ -17,7 +18,6 @@ import {
   LockKeyhole,
   LogOut,
   Monitor,
-  Palette,
   Play,
   RefreshCw,
   RotateCcw,
@@ -70,16 +70,6 @@ import {
   type WebOsGameplayQuality,
 } from "@/lib/clientPerformance";
 import { normalizeRuntimeShaderPreference, RUNTIME_SHADER_PREFERENCES } from "@/lib/runtimeShaders";
-import {
-  normalizeLoginThemeMode,
-  normalizePortalTheme,
-  PORTAL_THEMES,
-  readStoredLoginThemeMode,
-  readStoredPortalTheme,
-  storePortalThemePreferences,
-  type LoginThemeMode,
-  type PortalThemeId,
-} from "@/lib/portalTheme";
 import { readWebLoaderArtworkMode, storeWebLoaderArtworkMode, type WebLoaderArtworkMode } from "@/lib/webLoaderArtwork";
 import {
   readyRetroAchievementsSystems,
@@ -147,6 +137,7 @@ type PendingDeviceRevocation =
   | { kind: "others" };
 
 interface RetroAchievementsStatus {
+  popupDefault?: PopupStyle;
   linked: boolean;
   username?: string;
   linkedAt?: string;
@@ -260,6 +251,7 @@ function RetroAchievementsArtwork({
 
 interface PlayerPreferences {
   achievementMode: "softcore" | "hardcore";
+  popupStyle: PlayerPopupStyle;
   cloudSavesEnabled: boolean;
   audioVolume: number;
   keyboardMode: "raw" | "retropad";
@@ -267,8 +259,6 @@ interface PlayerPreferences {
   cheatsEnabled: boolean;
   fastForwardRate: number;
   rewindEnabled: boolean;
-  portalTheme: PortalThemeId;
-  loginThemeMode: LoginThemeMode;
   aspectRatio: string;
   shader: string;
   shaderEnabled: boolean;
@@ -276,6 +266,7 @@ interface PlayerPreferences {
 
 const DEFAULT_PLAYER_PREFERENCES: PlayerPreferences = {
   achievementMode: "softcore",
+  popupStyle: "inherit",
   cloudSavesEnabled: true,
   audioVolume: 0.8,
   keyboardMode: "raw",
@@ -283,8 +274,6 @@ const DEFAULT_PLAYER_PREFERENCES: PlayerPreferences = {
   cheatsEnabled: false,
   fastForwardRate: 2,
   rewindEnabled: false,
-  portalTheme: "emuhub",
-  loginThemeMode: "modern",
   aspectRatio: "core",
   shader: "crt-easymode.glslp",
   shaderEnabled: false,
@@ -305,6 +294,7 @@ function readPlayerPreferences(values: Record<string, unknown> | undefined): Pla
   const keyboardMode = source["controls.keyboardMode"] === "retropad" ? "retropad" : "raw";
   return {
     achievementMode: source["achievements.mode"] === "hardcore" ? "hardcore" : "softcore",
+    popupStyle: playerPopupStyle(source["achievements.popupStyle"]),
     cloudSavesEnabled: source["cloudSaves.enabled"] !== false,
     audioVolume: Number.isFinite(audioVolume) ? Math.max(0, Math.min(1, audioVolume)) : DEFAULT_PLAYER_PREFERENCES.audioVolume,
     keyboardMode,
@@ -312,8 +302,6 @@ function readPlayerPreferences(values: Record<string, unknown> | undefined): Pla
     cheatsEnabled: typeof source["gameplay.cheatsEnabled"] === "boolean" ? source["gameplay.cheatsEnabled"] : DEFAULT_PLAYER_PREFERENCES.cheatsEnabled,
     fastForwardRate: Number.isFinite(fastForwardRate) ? Math.max(1, Math.min(10, fastForwardRate)) : DEFAULT_PLAYER_PREFERENCES.fastForwardRate,
     rewindEnabled: typeof source["gameplay.rewindEnabled"] === "boolean" ? source["gameplay.rewindEnabled"] : DEFAULT_PLAYER_PREFERENCES.rewindEnabled,
-    portalTheme: normalizePortalTheme(source["ui.theme"]),
-    loginThemeMode: normalizeLoginThemeMode(source["ui.loginTheme"]),
     aspectRatio: typeof source["video.aspectRatio"] === "string" ? source["video.aspectRatio"] : DEFAULT_PLAYER_PREFERENCES.aspectRatio,
     shader: normalizeRuntimeShaderPreference(source["video.shader"], DEFAULT_PLAYER_PREFERENCES.shader),
     shaderEnabled: typeof source["video.shaderEnabled"] === "boolean" ? source["video.shaderEnabled"] : DEFAULT_PLAYER_PREFERENCES.shaderEnabled,
@@ -370,12 +358,9 @@ export default function Profile() {
   const [unlinkingRetroAchievements, setUnlinkingRetroAchievements] = useState(false);
   const [confirmRetroAchievementsUnlink, setConfirmRetroAchievementsUnlink] = useState(false);
   const [savingAchievementMode, setSavingAchievementMode] = useState(false);
+  const [savingPopupStyle, setSavingPopupStyle] = useState(false);
   const [nickname, setNickname] = useState(user?.nickname || "");
-  const [preferences, setPreferences] = useState<PlayerPreferences>(() => ({
-    ...DEFAULT_PLAYER_PREFERENCES,
-    portalTheme: readStoredPortalTheme(),
-    loginThemeMode: readStoredLoginThemeMode(),
-  }));
+  const [preferences, setPreferences] = useState<PlayerPreferences>(DEFAULT_PLAYER_PREFERENCES);
   const [loaderArtworkMode, setLoaderArtworkMode] = useState<WebLoaderArtworkMode>(readWebLoaderArtworkMode);
   const requestedTab = searchParams.get("tab") || "overview";
   const [activeTab, setActiveTab] = useState(PROFILE_TABS.has(requestedTab) ? requestedTab : "overview");
@@ -459,7 +444,6 @@ export default function Profile() {
       nextPreferences.achievementMode = "hardcore";
     }
     setPreferences(nextPreferences);
-    storePortalThemePreferences(nextPreferences.portalTheme, nextPreferences.loginThemeMode);
 
     const deviceData = deviceResult.data as { devices?: DeviceSession[]; error?: string };
     if (deviceResult.ok && Array.isArray(deviceData.devices)) {
@@ -708,8 +692,6 @@ export default function Profile() {
           "gameplay.cheatsEnabled": preferences.cheatsEnabled,
           "gameplay.fastForwardRate": preferences.fastForwardRate,
           "gameplay.rewindEnabled": preferences.rewindEnabled,
-          "ui.theme": preferences.portalTheme,
-          "ui.loginTheme": preferences.loginThemeMode,
           "video.aspectRatio": preferences.aspectRatio,
           "video.shader": preferences.shader,
           "video.shaderEnabled": preferences.shaderEnabled,
@@ -719,13 +701,32 @@ export default function Profile() {
       if (!response.ok) throw new Error(body.error || "Preferences could not be saved");
       const savedPreferences = readPlayerPreferences(body.values);
       setPreferences(savedPreferences);
-      storePortalThemePreferences(savedPreferences.portalTheme, savedPreferences.loginThemeMode);
       storeWebLoaderArtworkMode(loaderArtworkMode);
       toast.success("Player preferences saved");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Preferences could not be saved");
     } finally {
       setSavingPreferences(false);
+    }
+  };
+
+  const handlePopupChange = async (popupStyle: PlayerPopupStyle) => {
+    if (popupStyle === preferences.popupStyle || savingPopupStyle) return;
+    setSavingPopupStyle(true);
+    try {
+      const response = await accountFetch("/api/remote/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ "achievements.popupStyle": popupStyle }),
+      });
+      const body = await response.json();
+      if (!response.ok || body.values?.["achievements.popupStyle"] !== popupStyle) throw new Error();
+      setPreferences(current => ({ ...current, popupStyle }));
+      toast.success("Achievement popups updated for your next game");
+    } catch {
+      toast.error("Achievement popup settings could not be saved");
+    } finally {
+      setSavingPopupStyle(false);
     }
   };
 
@@ -999,21 +1000,42 @@ export default function Profile() {
   };
 
   return (
-    <AccountPageShell contentClassName="py-5 sm:py-6" theme={preferences.portalTheme}>
-      <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Profile</h1>
-          <p className="mt-1 text-sm text-slate-400">Manage your account, play preferences, and game data.</p>
+    <AccountPageShell contentClassName="player-profile py-5 sm:py-6">
+      <section className="player-banner mb-4 flex flex-col gap-5 rounded-xl p-4 sm:p-6 md:flex-row md:items-center md:justify-between" aria-label="Player profile">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+          <div className="group relative size-16 shrink-0 rounded-xl focus-within:ring-2 focus-within:ring-white sm:size-20">
+            <Avatar className="size-full rounded-xl border-2 border-cyan-200 bg-[#132644]">
+              <AvatarImage src={profile?.avatarUrl} alt="" className="object-cover" />
+              <AvatarFallback className="rounded-none bg-[#132644] text-xl font-bold text-cyan-100">{initials}</AvatarFallback>
+            </Avatar>
+            <span className="pointer-events-none absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-md border border-cyan-100 bg-[#58e8ff] text-[#071629] group-hover:bg-white">
+              {uploadingAvatar ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+            </span>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              aria-label="Upload profile photo"
+              title={profile?.mustChangePassword ? "Change your password before updating the photo" : "PNG, JPEG, or WebP up to 2 MB"}
+              disabled={uploadingAvatar || profile?.mustChangePassword}
+              onChange={handleAvatarUpload}
+              className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            />
+          </div>
+          <div className="min-w-0">
+            <p className="portal-retro-heading uppercase text-cyan-200">Player profile</p>
+            <h1 className="truncate text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{profile?.nickname || profile?.username || "Profile"}</h1>
+            <p className="mt-1 truncate text-sm text-slate-200">@{profile?.username} <span className="mx-1 text-cyan-300">/</span> <span className="capitalize">{profile?.role || "player"}</span></p>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => navigate('/help#core-controls')} className="h-9 border-blue-300/20 bg-blue-400/5 text-blue-100 hover:bg-blue-400/10 hover:text-white">
-            <Gamepad2 className="mr-2 h-4 w-4" /> Controls guide
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <Button onClick={() => navigate('/help#core-controls')} className="h-10 flex-auto gap-2 border border-cyan-100 bg-[#58e8ff] px-3 font-bold text-[#05162d] shadow-[0_3px_0_#18728f] hover:bg-[#9bf3ff]">
+            <Gamepad2 className="size-4" /> Controls guide
           </Button>
-          <Button size="sm" variant="outline" onClick={handleLogout} className="h-9 w-fit border-white/12 bg-transparent text-slate-300 hover:bg-white/5 hover:text-white">
-            <LogOut className="mr-2 h-4 w-4" /> Sign out
+          <Button onClick={handleLogout} className="h-10 flex-auto gap-2 border border-[#8299be] bg-[#172942] px-3 font-semibold text-white shadow-[0_3px_0_#050c1b] hover:bg-[#293f60]">
+            <LogOut className="size-4 text-rose-300" /> Sign out
           </Button>
         </div>
-      </div>
+      </section>
 
       {profile?.mustChangePassword && (
         <Alert className="mb-4 border-amber-300/25 bg-amber-950/20 py-3 text-amber-50">
@@ -1028,59 +1050,9 @@ export default function Profile() {
         </Alert>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="space-y-3 lg:sticky lg:top-[6.5rem] lg:self-start">
-          <Card className="portal-surface border-white/10 bg-[#07101f] text-slate-100">
-            <CardContent className="flex flex-col items-center p-4 text-center">
-              <div className="group relative h-16 w-16">
-                <Avatar className="h-16 w-16 border-2 border-blue-400/30 shadow-[0_0_28px_rgba(37,99,235,0.14)] transition group-hover:border-blue-300/60">
-                  <AvatarImage src={profile?.avatarUrl} alt="" />
-                  <AvatarFallback className="bg-blue-500/12 text-base font-semibold text-blue-100">{initials}</AvatarFallback>
-                </Avatar>
-                <span className="pointer-events-none absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border border-blue-300/30 bg-blue-600 text-white shadow-[0_8px_20px_rgba(37,99,235,0.3)] transition group-hover:bg-blue-500">
-                  {uploadingAvatar ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
-                </span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  aria-label="Upload profile photo"
-                  disabled={uploadingAvatar || profile?.mustChangePassword}
-                  onChange={handleAvatarUpload}
-                  className="absolute inset-0 cursor-pointer rounded-full opacity-0 disabled:cursor-not-allowed"
-                />
-              </div>
-              <h2 className="mt-3 text-base font-semibold text-white">{profile?.nickname || profile?.username}</h2>
-              <p className="text-xs text-slate-500">@{profile?.username}</p>
-              <p
-                className="mt-1.5 cursor-help text-[11px] leading-4 text-slate-500"
-                title="PNG, JPEG, or WebP up to 2 MB"
-              >
-                {profile?.mustChangePassword ? "Change your password before updating the photo" : "Profile photo · 2 MB max"}
-              </p>
-              <Badge className="mt-2.5 border border-blue-400/20 bg-blue-500/10 text-[10px] uppercase tracking-wide text-blue-200 hover:bg-blue-500/10">
-                {profile?.role || "player"}
-              </Badge>
-              <div className="mt-4 grid w-full grid-cols-2 gap-1 border-t border-white/8 pt-3">
-                <button disabled={profile?.mustChangePassword} onClick={() => handleTabChange("favorites")} className="rounded-md px-2 py-2 text-center hover:bg-white/4 disabled:cursor-not-allowed disabled:opacity-50">
-                  <span className="block text-base font-semibold text-white">{favoritesLoading ? "—" : favorites.length}</span>
-                  <span className="text-xs text-slate-500">Favorites</span>
-                </button>
-                <button disabled={profile?.mustChangePassword} onClick={() => handleTabChange("saves")} className="rounded-md px-2 py-2 text-center hover:bg-white/4 disabled:cursor-not-allowed disabled:opacity-50">
-                  <span className="block text-base font-semibold text-white">{loading ? "—" : saves.length}</span>
-                  <span className="text-xs text-slate-500">Saves</span>
-                </button>
-              </div>
-            </CardContent>
-          </Card>
-          <Alert className="border-emerald-400/15 bg-emerald-950/10 p-3 text-slate-300">
-            <ShieldCheck className="h-4 w-4 text-emerald-300" />
-            <AlertTitle className="text-sm text-slate-100">Private data</AlertTitle>
-            <AlertDescription className="text-xs leading-5 text-slate-400">Favorites and save downloads use your signed account session.</AlertDescription>
-          </Alert>
-        </aside>
-
+      <div className="min-w-0">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0">
-          <TabsList className="portal-tabs portal-surface sticky top-[4.75rem] z-20 mb-3 h-auto w-full justify-start gap-0.5 overflow-x-auto border border-white/8 bg-[#07101f]/95 p-1 shadow-[0_10px_28px_rgba(0,0,0,0.22)] backdrop-blur sm:top-[6.5rem]">
+          <TabsList className="player-tabs portal-surface sticky top-[4.75rem] z-20 mb-3 h-auto w-full justify-start gap-0.5 overflow-x-auto border border-white/8 bg-[#07101f]/95 p-1 shadow-[0_10px_28px_rgba(0,0,0,0.22)] backdrop-blur sm:top-[6.5rem]">
             <TabsTrigger value="overview" className="h-8 gap-1.5 px-2.5 text-xs data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:px-3"><Gauge className="h-3.5 w-3.5" />Overview</TabsTrigger>
             <TabsTrigger value="security" className="h-8 gap-1.5 px-2.5 text-xs data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:px-3"><LockKeyhole className="h-3.5 w-3.5" />Security{profile?.mustChangePassword && <span className="ml-1 size-1.5 rounded-full bg-amber-300" aria-label="Password change required" />}</TabsTrigger>
             <TabsTrigger disabled={profile?.mustChangePassword} value="preferences" className="h-8 gap-1.5 px-2.5 text-xs data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:px-3"><SlidersHorizontal className="h-3.5 w-3.5" />Preferences</TabsTrigger>
@@ -1091,37 +1063,37 @@ export default function Profile() {
           </TabsList>
 
           <TabsContent value="overview" className="mt-0 space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <button type="button" onClick={() => handleTabChange("favorites")} className="group rounded-xl border border-cyan-400/15 bg-[linear-gradient(145deg,rgba(6,182,212,0.10),rgba(7,16,31,0.94))] p-4 text-left transition hover:-translate-y-0.5 hover:border-cyan-300/30">
-                <Star className="h-5 w-5 text-cyan-300" /><p className="mt-4 text-2xl font-semibold text-white">{favoritesLoading ? "—" : favorites.length}</p><p className="text-xs font-medium uppercase tracking-[0.16em] text-cyan-100/70">Favorites</p>
-              </button>
-              <button type="button" onClick={() => handleTabChange("saves")} className="group rounded-xl border border-blue-400/15 bg-[linear-gradient(145deg,rgba(59,130,246,0.10),rgba(7,16,31,0.94))] p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-300/30">
-                <Cloud className="h-5 w-5 text-blue-300" /><p className="mt-4 text-2xl font-semibold text-white">{loading ? "—" : saves.length}</p><p className="text-xs font-medium uppercase tracking-[0.16em] text-blue-100/70">Cloud saves</p>
-              </button>
-              <button type="button" onClick={() => handleTabChange("achievements")} className="group rounded-xl border border-amber-400/15 bg-[linear-gradient(145deg,rgba(245,158,11,0.10),rgba(7,16,31,0.94))] p-4 text-left transition hover:-translate-y-0.5 hover:border-amber-300/30">
-                <Trophy className="h-5 w-5 text-amber-300" /><p className="mt-4 text-2xl font-semibold text-white">{!loading && raStatus.linked ? achievementSummary.unlocked : "—"}</p><p className="text-xs font-medium uppercase tracking-[0.16em] text-amber-100/70">Achievements</p>
-              </button>
-              <button type="button" onClick={() => handleTabChange("security")} className="group rounded-xl border border-emerald-400/15 bg-[linear-gradient(145deg,rgba(16,185,129,0.09),rgba(7,16,31,0.94))] p-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-300/30">
-                <ShieldCheck className="h-5 w-5 text-emerald-300" /><p className="mt-4 text-lg font-semibold text-white">{loading ? "—" : `${activeEndpointCount} active`}</p><p className="text-xs font-medium uppercase tracking-[0.16em] text-emerald-100/70">Signed-in devices</p>
-              </button>
+            <div className="player-stats portal-surface grid grid-cols-2 overflow-hidden rounded-lg border sm:grid-cols-4">
+              {[
+                { tab: "favorites", icon: Star, color: "text-amber-300", label: "Favorites", count: favoritesLoading ? "—" : favorites.length },
+                { tab: "saves", icon: Cloud, color: "text-cyan-300", label: "Cloud saves", count: loading ? "—" : saves.length },
+                { tab: "achievements", icon: Trophy, color: "text-orange-300", label: "Achievements", count: !loading && raStatus.linked ? achievementSummary.unlocked : "—" },
+                { tab: "security", icon: ShieldCheck, color: "text-emerald-300", label: "Signed-in devices", count: loading ? "—" : activeEndpointCount },
+              ].map(({ tab, icon: Icon, color, label, count }) => (
+                <button key={tab} type="button" disabled={profile?.mustChangePassword && tab !== "security"} onClick={() => handleTabChange(tab)}
+                  className="flex items-center gap-3 px-3 py-4 text-left hover:bg-cyan-400/5 focus-visible:outline-offset-[-2px] disabled:opacity-50 sm:px-5">
+                  <Icon className={`size-5 shrink-0 ${color}`} />
+                  <span><strong className="block text-xl leading-tight text-white">{count}</strong><span className="text-xs text-slate-300">{label}</span></span>
+                </button>
+              ))}
             </div>
             <Card className="portal-surface border-white/10 bg-[#07101f] text-slate-100">
               <CardHeader className="p-4 pb-3">
                 <CardTitle className="text-base">Public profile</CardTitle>
-                <CardDescription className="text-slate-400">Your nickname appears in EmuHub while the sign-in username remains unchanged.</CardDescription>
+                <CardDescription className="text-slate-400">Change your display name without changing how you sign in.</CardDescription>
               </CardHeader>
               <CardContent className="px-4 pb-4">
-                <form onSubmit={handleProfileSave} className="grid max-w-2xl gap-3 sm:grid-cols-2">
+                <form onSubmit={handleProfileSave} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                   <div className="space-y-2">
                     <Label htmlFor="profile-username">Username</Label>
-                    <Input id="profile-username" value={profile?.username || ""} disabled className="h-9 border-white/10 bg-slate-950/45 text-slate-500" />
+                    <Input id="profile-username" value={profile?.username || ""} readOnly className="h-9 border-white/10 bg-slate-950/45 text-slate-400" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="profile-nickname">Nickname</Label>
                     <Input id="profile-nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={80} disabled={profile?.mustChangePassword} className="h-9 border-white/12 bg-slate-950/70 focus-visible:border-blue-400 focus-visible:ring-blue-400/30" />
                   </div>
                   {profile?.mustChangePassword && <p className="text-xs text-amber-200 sm:col-span-2">Replace the temporary password in Security before editing profile details.</p>}
-                  <Button type="submit" size="sm" disabled={savingProfile || loading || profile?.mustChangePassword} className="w-fit bg-blue-600 text-white hover:bg-blue-500 sm:col-span-2">
+                  <Button type="submit" size="sm" disabled={savingProfile || loading || profile?.mustChangePassword} className="h-9 w-fit bg-blue-600 text-white hover:bg-blue-500">
                     {savingProfile ? "Saving…" : "Save profile"}
                   </Button>
                 </form>
@@ -1290,41 +1262,7 @@ export default function Profile() {
                   <CardDescription className="text-slate-400">Account defaults apply when a system or game has no override.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-3 p-4 lg:grid-cols-2">
-                  <section className="portal-theme-gallery rounded-lg border p-3.5 lg:col-span-2" aria-labelledby="portal-theme-heading">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                      <div className="flex items-center gap-2.5">
-                        <div className="portal-accent-tile grid size-8 shrink-0 place-items-center rounded-md border text-cyan-200"><Palette className="h-4 w-4" /></div>
-                        <div>
-                          <h3 id="portal-theme-heading" className="portal-retro-heading text-white">Portal appearance</h3>
-                          <p className="text-xs text-slate-400">Choose colors for your signed-in portal. Sign-in keeps the EmuHub look.</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                      {PORTAL_THEMES.map((theme) => {
-                        const selected = preferences.portalTheme === theme.id;
-                        return (
-                          <button
-                            key={theme.id}
-                            type="button"
-                            aria-label={`Use ${theme.label} portal theme`}
-                            aria-pressed={selected}
-                            data-selected={selected}
-                            onClick={() => setPreferences((current) => ({ ...current, portalTheme: theme.id }))}
-                            className="portal-theme-choice rounded-md border border-white/8 bg-black/15 p-2.5 text-left transition"
-                          >
-                            <span className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-slate-100">{theme.label}</span>
-                              <span className="flex overflow-hidden rounded-sm border border-white/10" aria-hidden="true">
-                                {theme.colors.map((color) => <span key={color} className="h-3 w-3" style={{ backgroundColor: color }} />)}
-                              </span>
-                            </span>
-                            <span className="mt-1 block text-[11px] leading-4 text-slate-500">{theme.description}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
+
 
                   <section className="rounded-lg border border-cyan-400/20 bg-[#071423] p-3.5 lg:col-span-2" aria-labelledby="loader-artwork-heading">
                     <h3 id="loader-artwork-heading" className="portal-retro-heading text-white">Loading artwork</h3>
@@ -1651,7 +1589,7 @@ export default function Profile() {
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div className="flex items-start gap-3">
                     <Trophy className="mt-0.5 h-5 w-5 text-amber-300" />
-                    <div><CardTitle className="text-base">Achievement cabinet</CardTitle><CardDescription className="mt-0.5 text-slate-400">Provider-confirmed progress and available targets, grouped by game.</CardDescription></div>
+                    <div><CardTitle className="text-base">RetroAchievements</CardTitle><CardDescription className="mt-0.5 text-slate-400">See what you've earned and what you can unlock next.</CardDescription></div>
                   </div>
                   {raStatus.linked && (
                     <div className="flex flex-wrap items-center gap-2">
@@ -1678,6 +1616,15 @@ export default function Profile() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-4 p-4">
+                {!loading && raStatus.linked && (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold">Achievement popups</h3>
+                      <p className="text-xs text-slate-400">Server default: {raStatus.popupDefault ?? "detailed"}. Off hides popups, not progress.</p>
+                    </div>
+                    <AchievementPopups player value={preferences.popupStyle} disabled={savingPopupStyle} onChange={handlePopupChange} />
+                  </div>
+                )}
                 {!loading && raStatus.linked && (
                   <div className="flex items-center gap-2 rounded-md border border-white/8 bg-slate-950/35 px-3 py-2 text-xs text-slate-400">
                     <ShieldCheck className={`h-4 w-4 shrink-0 ${preferences.achievementMode === "hardcore" ? "text-amber-300" : "text-cyan-300"}`} />
@@ -1744,7 +1691,7 @@ export default function Profile() {
                       <div className="border-b border-white/8 p-3.5">
                         <div className="flex items-start gap-3">
                           <Search className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-                          <div><h3 className="text-sm font-semibold text-white">Explore achievement sets</h3><p className="mt-0.5 text-xs text-slate-500">Search the provider catalog—not just games already recorded on your profile.</p></div>
+                          <div><h3 className="text-sm font-semibold text-white">Explore achievement sets</h3><p className="mt-0.5 text-xs text-slate-400">Find games with achievements, including ones you haven't played.</p></div>
                         </div>
                         <form onSubmit={handleSearchAchievementCatalog} className="mt-3 grid gap-2 sm:grid-cols-[minmax(12rem,0.72fr)_minmax(14rem,1.28fr)_auto]">
                           <div>

@@ -183,6 +183,7 @@ const {
   AccountStore,
   AccountStoreValidationError,
   resolveEffectivePreferences,
+  resolveAchievementPopupStyle,
 } = require('./account-store');
 const {
   DEFAULT_QUOTA_BYTES: DEFAULT_SAVE_SYNC_QUOTA_BYTES,
@@ -815,6 +816,7 @@ function sanitizeSettingsForClient(settings = {}, retroAchievementsRuntimeStatus
     next.retroachievements.webApiKeyConfigured = Boolean(next.retroachievements.webApiKey);
     next.retroachievements.webApiKey = '';
     next.retroachievements.runtimeEnabled = settings?.retroachievements?.runtimeEnabled === true;
+    next.retroachievements.popupStyle = resolveAchievementPopupStyle(null, settings.retroachievements.popupStyle);
     next.retroachievements.runtimeCoreReady = runtimeStatus?.runtimeCoreReady === true;
     next.retroachievements.runtimeLanes = runtimeStatus?.runtimeLanes || {};
     next.retroachievements.supportMatrix = runtimeStatus?.supportMatrix
@@ -910,6 +912,7 @@ function normalizeSettingsForStorage(rawSettings = {}) {
       || existingRetroAchievements.webApiKey
       || '',
     ).trim().slice(0, 512),
+    popupStyle: resolveAchievementPopupStyle(incomingRetroAchievements.popupStyle, existingRetroAchievements.popupStyle),
     runtimeEnabled: Object.hasOwn(incomingRetroAchievements, 'runtimeEnabled')
       ? incomingRetroAchievements.runtimeEnabled === true
       : existingRetroAchievements.runtimeEnabled === true,
@@ -10864,6 +10867,7 @@ function enrichAccountFavorite(favorite) {
 
 const REMOTE_ACCOUNT_PREFERENCE_KEYS = new Set([
   'achievements.mode',
+  'achievements.popupStyle',
   'achievements.syncEnabled',
   'cloudSaves.enabled',
   'audio.volume',
@@ -10953,14 +10957,17 @@ function buildRemoteEffectivePreferences(auth, config, game, control) {
   if (defaults.allow_rewind === false || game?.allow_rewind === false) {
     safetyOverrides['gameplay.rewindEnabled'] = false;
   }
+  const popupDefault = loadPersistedAppSettings()?.retroachievements?.popupStyle;
   const resolved = auth && accountStoreReady
     ? accountStore.getEffectivePreferences(auth.user.id, {
+      popupDefault,
       systemOverrides,
       gameOverrides,
       safetyOverrides,
       supportedKeys: [...REMOTE_ACCOUNT_PREFERENCE_KEYS],
     })
     : resolveEffectivePreferences({
+      popupDefault,
       userValues: {},
       systemOverrides,
       gameOverrides,
@@ -34223,6 +34230,8 @@ function collectRawCdBundleFiles(srcPath) {
           secureTransport: isSecureRequest(req),
           secureTransportRequired: true,
           mode: achievementMode,
+          popupDefault: resolveAchievementPopupStyle(null, settings.popupStyle),
+          popupStyle: resolveAchievementPopupStyle(preferenceValues['achievements.popupStyle'], settings.popupStyle),
         },
       });
     } catch (error) {
@@ -34686,6 +34695,7 @@ function collectRawCdBundleFiles(srcPath) {
         systemId,
         coreId: lane.coreId,
         mode: launch.mode,
+        popupStyle: resolveAchievementPopupStyle(achievementPreferences['achievements.popupStyle'], runtimeSettings.popupStyle),
         username: launch.username,
         launchTicket: launch.ticket,
         gameHash,
@@ -34722,6 +34732,7 @@ function collectRawCdBundleFiles(srcPath) {
           req.retroAchievementsAuth.user.id,
           req.body?.launchTicket,
           req.body?.afterSequence,
+          req.body?.achievement,
         );
         res.set({
           'Cache-Control': 'private, no-store',
@@ -34731,6 +34742,7 @@ function collectRawCdBundleFiles(srcPath) {
         return res.json({
           nextSequence: result.cursor,
           events: result.events,
+          achievement: result.achievement,
         });
       } catch (error) {
         return sendRetroAchievementsError(res, error);

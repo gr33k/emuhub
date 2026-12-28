@@ -667,46 +667,43 @@
     color: var(--portal-secondary);
   }
 
-  .portal-theme-gallery {
-    border-color: var(--portal-border);
-    background: linear-gradient(90deg, var(--portal-panel) 25%, rgba(3, 7, 17, .86)), url('/retro-paradise-backdrop.webp') center / cover no-repeat;
+  .player-profile .player-banner {
+    background:
+      linear-gradient(90deg, #060e21 0%, #060e21df 24%, #060e2110 63%, #060e2199),
+      url('/retro-paradise-backdrop.webp') center 67% / cover no-repeat #07101f;
+    border: 1px solid #304461;
+    box-shadow: inset 0 -2px #53def5;
+    text-shadow: 0 2px 5px #040919;
+  }
+
+  .player-profile .player-banner button {
+    text-shadow: none;
+  }
+
+  .player-tabs [role="tab"] {
+    flex: 1 0 auto;
+    height: 2.5rem;
+    font-size: .875rem;
+    color: #afbed3;
+  }
+
+  .player-tabs [role="tab"][data-state="active"] {
+    color: #8cf3ff;
+    background: #112b3b;
+    box-shadow: inset 0 -2px #58e8ff;
+  }
+
+  .player-stats > button + button {
+    border-left: 1px solid var(--portal-border);
+  }
+
+  @media (max-width: 639px) {
+    .player-stats > button:nth-child(odd) { border-left: none; }
+    .player-stats > button:nth-child(n+3) { border-top: 1px solid var(--portal-border); }
   }
 
   .portal-retro-heading {
     font: 400 10px/1.7 'Press Start 2P', monospace;
-  }
-
-  .portal-theme-choice:hover {
-    border-color: var(--portal-border);
-    background: var(--portal-accent-soft);
-  }
-
-  .portal-theme-choice[data-selected="true"] {
-    border-color: var(--portal-accent);
-    background: var(--portal-accent-soft);
-    box-shadow: inset 3px 0 0 var(--portal-secondary);
-  }
-
-  .portal-theme-choice {
-    min-height: 105px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
-  }
-
-  .portal-theme-choice > span:first-child {
-    align-items: flex-start;
-    flex-direction: column-reverse;
-    gap: 8px;
-  }
-
-  .portal-theme-choice > span:first-child > span:last-child {
-    width: 100%;
-    height: 45px;
-    border-radius: 4px;
-  }
-
-  .portal-theme-choice > span:first-child > span:last-child > span {
-    flex: 1;
-    height: 100%;
   }
 
   .portal-login {

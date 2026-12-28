@@ -322,6 +322,7 @@ export function validateLaunchBootstrap(payload, origin) {
     systemId: lane.systemId,
     coreId: lane.coreId,
     mode: payload.mode,
+    popupStyle: ['compact', 'off'].includes(payload.popupStyle) ? payload.popupStyle : 'detailed',
     username,
     launchTicket,
     apiHost,
@@ -342,6 +343,8 @@ export function buildRetroArchConfigLines(config) {
     'cheevos_start_active = "false"',
     'cheevos_richpresence_enable = "true"',
     'cheevos_badges_enable = "false"',
+    'menu_enable_widgets = "false"',
+    'video_font_enable = "false"',
     'cheevos_verbose_enable = "false"',
     'cheevos_unlock_sound_enable = "false"',
     'cheevos_visibility_account = "false"',
@@ -508,6 +511,16 @@ function createActiveSession(config) {
       overlay ||= createRetroAchievementsOverlay({
         ...options,
         mode: config.mode,
+        popupStyle: config.popupStyle,
+        async lookupAchievement(achievement, signal) {
+          if (destroyed || config.eventTransport === 'broker-poll') return null;
+          const response = await config.fetchImpl(EVENT_ENDPOINT, {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store', signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ launchTicket: config.launchTicket, achievement }),
+          });
+          return response.ok ? (await response.json()).achievement : null;
+        },
         systemId: config.systemId,
         username: config.username,
         standardCoreLabel: CANARY_LANES[config.systemId]?.standardCoreLabel || 'standard',
@@ -696,185 +709,116 @@ function installOverlayStyles(documentRef) {
   const style = documentRef.createElement('style');
   style.id = 'emuhub-ra-canary-style';
   style.textContent = `
+    @font-face {
+      font-family: EmuHubTrophy;
+      src: url('/fonts/PressStart2P-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
     #emuhub-ra-canary {
+      --art: 50px;
+      --accent: #65edff;
+      --pixel: EmuHubTrophy, monospace;
       position: fixed;
-      top: max(62px, calc(env(safe-area-inset-top) + 62px));
-      right: max(14px, env(safe-area-inset-right));
+      top: calc(env(safe-area-inset-top, 0px) + 62px);
+      right: calc(env(safe-area-inset-right, 0px) + 14px);
       z-index: 2147483190;
-      display: grid;
-      grid-template-columns: 36px minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 11px;
-      width: min(344px, calc(100vw - 28px));
-      min-height: 58px;
-      box-sizing: border-box;
-      padding: 10px 12px;
-      overflow: hidden;
       pointer-events: none;
-      color: #eef5ff;
-      border: 1px solid rgba(96, 165, 250, .28);
-      border-radius: 15px;
-      background:
-        radial-gradient(circle at 8% 20%, rgba(59, 130, 246, .22), transparent 34%),
-        linear-gradient(135deg, rgba(5, 12, 28, .94), rgba(18, 13, 42, .91));
-      box-shadow: 0 18px 52px rgba(0, 0, 0, .42), 0 0 32px rgba(59, 130, 246, .12), inset 0 1px rgba(255, 255, 255, .06);
-      backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      font: 500 12px/1.3 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      box-sizing: border-box;
+      width: 342px;
+      max-width: calc(100vw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      padding: 12px 16px 12px 12px;
+      display: grid;
+      grid-template-columns: var(--art) minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      color: white;
+      background: linear-gradient(106deg, #131e43, #070d25 64%, #17112d);
+      clip-path: polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+      border-left: 4px solid var(--accent);
+      font: 500 13px/18px 'Avenir Next', 'Helvetica Neue', sans-serif;
       opacity: 0;
-      transform: translateY(-8px) scale(.98);
       visibility: hidden;
-      transition: opacity .2s ease, transform .28s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .28s;
+      transform: translateX(16px);
+      transition: opacity .18s, transform .22s ease-out, visibility 0s linear .22s;
     }
     #emuhub-ra-canary[data-visible="true"] {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      visibility: visible;
-      transition-delay: 0s;
+      opacity: 1; visibility: visible; transform: none; transition-delay: 0s;
     }
-    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] {
-      top: max(8px, env(safe-area-inset-top));
-      right: max(8px, env(safe-area-inset-right));
-      grid-template-columns: 24px minmax(0, 1fr);
-      gap: 6px;
-      width: min(108px, calc(100vw - 16px));
-      min-height: 42px;
-      padding: 6px;
-      border-radius: 8px;
-      background: rgba(5, 12, 28, .96);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, .36);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      font-size: 10px;
-      line-height: 1.15;
+    #emuhub-ra-canary[data-state="warning"] { --accent: #ffd162; }
+    #emuhub-ra-canary[data-state="error"] { --accent: #ff859d; }
+    #emuhub-ra-canary[data-style="detailed"][data-state="unlock"] {
+      --art: 64px; width: 439px; padding: 14px 19px 15px 15px; gap: 14px;
     }
-    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-logo-wrap {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-    }
-    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-trophy {
-      width: 16px;
-      height: 16px;
-    }
-    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-dot {
-      width: 6px;
-      height: 6px;
-      border-width: 1px;
-    }
-    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-kicker {
-      font-size: 7px;
-      letter-spacing: 0;
-    }
-    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-title {
-      display: -webkit-box;
-      margin-top: 1px;
-      overflow: hidden;
-      font-size: 10px;
-      line-height: 1.15;
-      text-overflow: clip;
-      white-space: normal;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-    }
-    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-detail,
-    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-mode {
-      display: none;
-    }
-    #emuhub-ra-canary[data-placement="lg-webos"] {
-      top: max(10px, env(safe-area-inset-top));
-      right: max(10px, env(safe-area-inset-right));
-      grid-template-columns: 32px minmax(0, 1fr);
-      gap: 9px;
-      width: min(240px, calc(100vw - 20px));
-      min-height: 58px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: rgba(5, 12, 28, .96);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, .36);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      transform: none;
-      transition: opacity .12s linear, visibility 0s linear .12s;
-    }
-    #emuhub-ra-canary[data-placement="lg-webos"][data-visible="true"] {
-      transform: none;
-      transition-delay: 0s;
-    }
-    #emuhub-ra-canary[data-placement="lg-webos"] .emuhub-ra-logo-wrap {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-    }
-    #emuhub-ra-canary[data-placement="lg-webos"] .emuhub-ra-trophy {
-      width: 20px;
-      height: 20px;
-    }
-    #emuhub-ra-canary[data-placement="lg-webos"] .emuhub-ra-mode {
-      display: none;
+    #emuhub-ra-canary::before, #emuhub-ra-canary::after {
+      content: ''; position: absolute; inset: 0 0 auto; height: 2px;
+      background: linear-gradient(90deg, var(--accent), #6a77f5, #fc539a);
     }
     #emuhub-ra-canary::after {
-      content: "";
-      position: absolute;
-      inset: auto 0 0;
-      height: 2px;
-      transform: scaleX(var(--emuhub-ra-progress, 0));
-      transform-origin: left;
-      background: linear-gradient(90deg, #60a5fa, #a78bfa, #34d399);
-      transition: transform .24s ease;
+      inset: auto 0 0; height: 4px;
+      background: repeating-linear-gradient(-57deg,transparent 0 3px,#070d25 3px 6px) right /43px 100% no-repeat,
+        linear-gradient(90deg,var(--accent),transparent 38%,transparent 66%,#fc539a);
     }
-    #emuhub-ra-canary[data-state="unlock"] {
-      border-color: rgba(251, 191, 36, .52);
-      background:
-        radial-gradient(circle at 8% 20%, rgba(251, 191, 36, .24), transparent 36%),
-        linear-gradient(135deg, rgba(24, 14, 4, .96), rgba(28, 18, 46, .92));
-      box-shadow: 0 18px 52px rgba(0, 0, 0, .44), 0 0 34px rgba(245, 158, 11, .16), inset 0 1px rgba(255, 255, 255, .07);
-    }
-    #emuhub-ra-canary[data-state="warning"] { border-color: rgba(251, 191, 36, .4); }
-    #emuhub-ra-canary[data-state="error"] { border-color: rgba(251, 113, 133, .46); }
+    #emuhub-ra-canary [hidden] { display: none !important; }
     #emuhub-ra-canary .emuhub-ra-logo-wrap {
-      position: relative;
-      display: grid;
-      width: 36px;
-      height: 36px;
-      place-items: center;
-      border: 1px solid rgba(147, 197, 253, .2);
-      border-radius: 11px;
-      background: rgba(30, 64, 175, .16);
-      box-shadow: inset 0 1px rgba(255, 255, 255, .05);
+      position: relative; display: grid; place-items: center; width: var(--art); height: var(--art);
+      color: #ffda68;
     }
-    #emuhub-ra-canary .emuhub-ra-trophy { width: 22px; height: 22px; color: #93c5fd; filter: drop-shadow(0 0 9px rgba(96, 165, 250, .35)); }
-    #emuhub-ra-canary[data-state="unlock"] .emuhub-ra-trophy { color: #fbbf24; filter: drop-shadow(0 0 10px rgba(251, 191, 36, .5)); }
-    #emuhub-ra-canary .emuhub-ra-dot {
-      position: absolute;
-      right: -2px;
-      bottom: -2px;
-      width: 8px;
-      height: 8px;
-      border: 2px solid #081225;
-      border-radius: 999px;
-      background: #60a5fa;
-      box-shadow: 0 0 11px rgba(96, 165, 250, .75);
+    #emuhub-ra-canary img {
+      position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box;
+      image-rendering: pixelated; border: 2px solid #fff9; outline: 2px solid #05091a; background: #080c18;
     }
-    #emuhub-ra-canary[data-state="unlock"] .emuhub-ra-dot { background: #34d399; box-shadow: 0 0 11px rgba(52, 211, 153, .8); }
-    #emuhub-ra-canary[data-state="warning"] .emuhub-ra-dot { background: #fbbf24; box-shadow: 0 0 11px rgba(251, 191, 36, .75); }
-    #emuhub-ra-canary[data-state="error"] .emuhub-ra-dot { background: #fb7185; box-shadow: 0 0 11px rgba(251, 113, 133, .75); }
-    #emuhub-ra-canary .emuhub-ra-copy { display: flex; min-width: 0; flex-direction: column; }
-    #emuhub-ra-canary .emuhub-ra-kicker { color: #93c5fd; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-    #emuhub-ra-canary .emuhub-ra-title { margin-top: 2px; overflow: hidden; color: #f8fafc; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-    #emuhub-ra-canary .emuhub-ra-detail { margin-top: 2px; overflow: hidden; color: #94a3b8; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-    #emuhub-ra-canary .emuhub-ra-mode { align-self: start; padding: 4px 7px; color: #c4b5fd; border: 1px solid rgba(167, 139, 250, .22); border-radius: 999px; background: rgba(76, 29, 149, .16); font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-    @media (max-width: 700px) {
-      #emuhub-ra-canary { top: max(52px, calc(env(safe-area-inset-top) + 52px)); right: max(9px, env(safe-area-inset-right)); width: min(310px, calc(100vw - 18px)); }
+    #emuhub-ra-canary .emuhub-ra-head {
+      display: flex; align-items: center; gap: 6px; color: var(--accent);
+      font: 10px/14px var(--pixel); text-transform: uppercase;
     }
+    #emuhub-ra-canary .emuhub-ra-head .emuhub-ra-trophy { width: 18px; height: 18px; flex: none; }
+    #emuhub-ra-canary .emuhub-ra-logo-wrap .emuhub-ra-trophy { width: 100%; height: 100%; }
+    #emuhub-ra-canary .emuhub-ra-mode { color: #ffda68; margin-left: auto; white-space: nowrap; }
+    #emuhub-ra-canary .emuhub-ra-title, #emuhub-ra-canary .emuhub-ra-detail {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      overflow: hidden; overflow-wrap: anywhere; white-space: normal;
+    }
+    #emuhub-ra-canary .emuhub-ra-title {
+      font: 14px/1.36 var(--pixel); margin-top: 8px; text-shadow: 2px 2px #323777;
+    }
+    #emuhub-ra-canary[data-style="detailed"][data-state="unlock"] .emuhub-ra-title { font-size: 15px; }
+    #emuhub-ra-canary .emuhub-ra-detail { margin-top: 4px; color: #dde6fa; -webkit-line-clamp: 3; }
+    #emuhub-ra-canary .emuhub-ra-meter {
+      position: absolute; inset: auto 0 4px; height: 2px; background: var(--accent);
+      transform: scaleX(var(--emuhub-ra-progress, 0)); transform-origin: left;
+    }
+    @media (max-width: 470px) {
+      #emuhub-ra-canary[data-style][data-state] {
+        --art: 42px; top: calc(env(safe-area-inset-top, 0px) + 52px); gap: 9px; padding: 10px;
+      }
+      #emuhub-ra-canary .emuhub-ra-head { font-size: clamp(7px, 2vw, 9px); }
+      #emuhub-ra-canary[data-style][data-state] .emuhub-ra-title { font-size: clamp(10px, 3.4vw, 14px); }
+    }
+    #emuhub-ra-canary[data-placement="lg-webos"][data-style][data-state],
+    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"][data-style][data-state] {
+      --art: 32px; width: 240px; padding: 8px; top: 10px; right: 10px; gap: 8px;
+    }
+    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"][data-style][data-state] {
+      --art: 24px; width: 108px; padding: 6px; gap: 4px;
+    }
+    #emuhub-ra-canary:not([data-placement="game-overlay"]) .emuhub-ra-head { font-size: 8px; }
+    #emuhub-ra-canary:not([data-placement="game-overlay"])[data-style] .emuhub-ra-title {
+      margin-top: 2px; font: bold 11px/1.3 sans-serif;
+    }
+    #emuhub-ra-canary:not([data-placement="game-overlay"]) .emuhub-ra-mode,
+    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-detail,
+    #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-head { display: none; }
     @media (prefers-reduced-motion: reduce) {
-      #emuhub-ra-canary { transform: none; transition: opacity .01ms linear, visibility 0s linear .01ms; }
+      #emuhub-ra-canary { transform: none; transition: none; }
     }
   `;
   documentRef.head.appendChild(style);
 }
 
 export function createRetroAchievementsOverlay({
+  popupStyle = 'detailed',
+  lookupAchievement,
   username = '',
   mode = DEFAULT_MODE,
   systemId = '',
@@ -894,6 +838,7 @@ export function createRetroAchievementsOverlay({
   const root = documentRef.createElement('section');
   root.id = 'emuhub-ra-canary';
   root.dataset.state = 'connecting';
+  root.dataset.style = popupStyle;
   root.dataset.visible = 'false';
   root.dataset.placement = placement === 'fire-tv-pillarbox'
     ? 'fire-tv-pillarbox'
@@ -910,15 +855,19 @@ export function createRetroAchievementsOverlay({
   const trophy = documentRef.createElementNS('http://www.w3.org/2000/svg', 'svg');
   trophy.classList.add('emuhub-ra-trophy');
   trophy.setAttribute('viewBox', '0 0 24 24');
-  trophy.setAttribute('fill', 'none');
-  trophy.setAttribute('stroke', 'currentColor');
-  trophy.setAttribute('stroke-width', '2');
-  trophy.setAttribute('stroke-linecap', 'round');
-  trophy.setAttribute('stroke-linejoin', 'round');
-  trophy.innerHTML = '<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v1a4 4 0 0 0 4 4M17 6h3v1a4 4 0 0 1-4 4"/>';
-  const dot = documentRef.createElement('span');
-  dot.className = 'emuhub-ra-dot';
-  logoWrap.append(trophy, dot);
+  trophy.setAttribute('aria-hidden', 'true');
+  trophy.setAttribute('shape-rendering', 'crispEdges');
+  trophy.innerHTML = `
+    <path fill="#100c27" fill-rule="evenodd" d="M5 1h14v2h4v7h-1v2h-2v1h-3v1h-2v2h-1v2h4v2h2v3H4v-3h2v-2h4v-2H9v-2H7v-1H4v-1H2v-2H1V3h4zM3 5v4h1v1h2V5zm15 0v5h2V9h1V5z"/>
+    <path fill="#db650d" d="M2 9h2v1h1v1h3v1H5v-1H3v-1H2zm18 0h2v1h-1v1h-2v1h-3v-1h3v-1h1z"/>
+    <path fill="#ffbf22" d="M2 4h5v1H3v4H2zm15 0h5v5h-1V5h-4zM6 2h12v8h-1v2h-2v2h-2v4h2v1H9v-1h2v-4H9v-2H7v-2H6z"/>
+    <path fill="#ef7e0c" d="M16 4h2v6h-1v2h-2v2h-2v3h-1v-4h2v-2h1V9h1zM7 4h9v1H7zM7 19h10v2H7z"/>
+    <path fill="#fff59a" d="M6 2h12v1H6zm1 3h2v5H7zm1 5h2v2H8zm2 2h2v1h-2zm0 2h2v1h-2zM7 19h8v1H7z"/>
+    <path fill="#fff" d="M6 2h5v1H6zM7 5h1v3H7zm5 1h1v1h1v1h-1v1h-1V8h-1V7h1z"/>
+    <path fill="#a34718" d="M5 21h14v1H5z"/><path fill="#ffcf3f" d="M6 21h9v1H6z"/>
+    <path fill="#ffed8d" d="M2 14h1v1h1v1H3v1H2v-1H1v-1h1zm18-1h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/>
+  `;
+  logoWrap.append(trophy);
 
   const copy = documentRef.createElement('span');
   copy.className = 'emuhub-ra-copy';
@@ -931,12 +880,15 @@ export function createRetroAchievementsOverlay({
   const detail = documentRef.createElement('span');
   detail.className = 'emuhub-ra-detail';
   detail.textContent = `${cleanDisplayText(username, 31) || 'Player'} · ${modeLabel} mode`;
-  copy.append(kicker, title, detail);
-
+  const head = documentRef.createElement('span');
+  head.className = 'emuhub-ra-head';
   const modeBadge = documentRef.createElement('span');
   modeBadge.className = 'emuhub-ra-mode';
-  modeBadge.textContent = modeLabel;
-  root.append(logoWrap, copy, modeBadge);
+  head.append(kicker, modeBadge);
+  copy.append(head, title, detail);
+  const meter = documentRef.createElement('span');
+  meter.className = 'emuhub-ra-meter';
+  root.append(logoWrap, copy, meter);
   documentRef.body.appendChild(root);
 
   let destroyed = false;
@@ -948,9 +900,34 @@ export function createRetroAchievementsOverlay({
   const recentEvents = new Map();
   const TOAST_VISIBLE_MS = 5000;
   const DUPLICATE_WINDOW_MS = 2500;
+  const awards = new Set();
+  const queue = [];
+  let artworkRequest;
+  let generation = 0;
+
+  function resetArtwork() {
+    generation++;
+    artworkRequest?.abort();
+    logoWrap.replaceChildren(trophy);
+  }
+
+  function showBadge(url, current) {
+    if (typeof url !== 'string' || !/^\/api\/remote\/retroachievements\/media\?path=%2FBadge%2F[0-9]{1,12}\.png$/.test(url)) return;
+    const img = documentRef.createElement('img');
+    img.alt = '';
+    img.onload = () => {
+      if (destroyed || current !== generation) return;
+      head.prepend(trophy);
+      logoWrap.replaceChildren(img);
+    };
+    img.src = url;
+  }
 
   const render = (state, nextTitle, nextDetail, progress = 0) => {
     if (destroyed) return;
+    resetArtwork();
+    modeBadge.textContent = '';
+    detail.hidden = false;
     root.dataset.state = state;
     kicker.textContent = state === 'unlock' ? 'Trophy unlocked' : 'RetroAchievements';
     title.textContent = cleanDisplayText(nextTitle, 90) || 'RetroAchievements';
@@ -961,15 +938,42 @@ export function createRetroAchievementsOverlay({
 
   const hide = () => {
     if (destroyed) return;
+    if (queue.length) {
+      showUnlock(queue.shift());
+      return;
+    }
+    resetArtwork();
     root.dataset.visible = 'false';
   };
 
   const temporarilyRender = (state, nextTitle, nextDetail, progress = 0, visibleMs = TOAST_VISIBLE_MS) => {
+    if (popupStyle === 'off') return;
+    if (root.dataset.visible === 'true' && root.dataset.state === 'unlock' && state === 'ready') return;
     render(state, nextTitle, nextDetail, progress);
     root.dataset.visible = 'true';
     if (restoreTimer) globalThis.clearTimeout(restoreTimer);
     restoreTimer = globalThis.setTimeout(hide, Math.max(1000, Number(visibleMs) || TOAST_VISIBLE_MS));
   };
+
+  function showUnlock(award) {
+    temporarilyRender('unlock', award.title, award.message);
+    const current = generation;
+    const fill = (metadata) => {
+      if (destroyed || current !== generation) return;
+      const points = normalizeCount(metadata.value);
+      modeBadge.textContent = points ? '+' + points + ' PTS' : '';
+      detail.textContent = popupStyle === 'compact' ? '' : cleanDisplayText(metadata.message, 140);
+      detail.hidden = !detail.textContent;
+      showBadge(metadata.badgeUrl, current);
+    };
+    fill(award);
+    if (!award.badgeUrl && lookupAchievement) {
+      artworkRequest = new AbortController();
+      lookupAchievement({ achievementId: award.achievementId, title: award.title }, artworkRequest.signal)
+        .then(metadata => { if (metadata) fill(metadata); })
+        .catch(() => {}); // The trophy is the offline fallback.
+    }
+  }
 
   const sendFatal = (reason) => {
     if (destroyed || fatalSent || gameLoaded) return;
@@ -988,7 +992,8 @@ export function createRetroAchievementsOverlay({
     const fatalDetail = gameplayStarted
       ? 'Game continues; achievements are unavailable for this run.'
       : `Returning to the standard ${cleanDisplayText(standardCoreLabel, 40)} core…`;
-    const signature = JSON.stringify([type, eventTitle, message, value, total]);
+    const achievementId = normalizeCount(payload.achievementId) || undefined;
+    const signature = JSON.stringify([type, eventTitle, message, value, total, achievementId]);
     const now = Date.now();
     const seenAt = recentEvents.get(signature) || 0;
     if (seenAt && now - seenAt < DUPLICATE_WINDOW_MS) return;
@@ -1018,14 +1023,17 @@ export function createRetroAchievementsOverlay({
         temporarilyRender('ready', eventTitle || 'Achievements ready', `${summary} · ${modeLabel} mode`);
         break;
       }
-      case 'achievement-triggered':
-        temporarilyRender(
-          'unlock',
-          eventTitle || message || 'Achievement unlocked',
-          `${value ? `+${value} points · ` : ''}Added to your trophy cabinet`,
-          100,
-        );
+      case 'achievement-triggered': {
+        if (popupStyle === 'off') break;
+        const key = achievementId ? 'id:' + achievementId : payload.sequence ? 'seq:' + payload.sequence : null;
+        if (key && awards.has(key)) break;
+        if (key) awards.add(key);
+        const award = { achievementId, title: eventTitle || message || 'Achievement unlocked',
+          message, value, badgeUrl: payload.badgeUrl };
+        if (root.dataset.visible === 'true' && root.dataset.state === 'unlock') queue.push(award);
+        else showUnlock(award);
         break;
+      }
       case 'achievement-progress':
       case 'achievement-challenge-show':
         temporarilyRender('ready', eventTitle || 'Achievement progress', message || `${value}% complete`, value);
@@ -1093,6 +1101,9 @@ export function createRetroAchievementsOverlay({
       if (watchdogTimer) globalThis.clearTimeout(watchdogTimer);
       if (restoreTimer) globalThis.clearTimeout(restoreTimer);
       recentEvents.clear();
+      awards.clear();
+      queue.length = 0;
+      resetArtwork();
       root.remove();
     },
   });

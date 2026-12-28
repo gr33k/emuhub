@@ -472,6 +472,26 @@ test('encrypts each RetroAchievements runtime token with a restricted separate k
   assert.deepEqual(reopened.listRetroAchievementsLinkedUserIds(), [user.id]);
 });
 
+test('popup overrides follow the server until explicitly selected and never change hardcore or sync', (t) => {
+  const { store } = createFixture(t);
+  const user = store.createUser({ username: 'popup-player', password: 'preferences-password' });
+  const key = 'achievements.popupStyle';
+  const read = (popupDefault) => store.getEffectivePreferences(user.id, { popupDefault }).effective;
+  assert.equal(read()[key], 'detailed');
+  assert.equal(read('compact')[key], 'compact');
+  assert.equal(read('invalid')[key], 'detailed');
+  store.setPreferences(user.id, { [key]: 'off', 'achievements.mode': 'hardcore' });
+  assert.equal(read('detailed')[key], 'off');
+  assert.equal(read()['achievements.syncEnabled'], true);
+  assert.throws(() => store.setPreferences(user.id, { [key]: 'bad' }), AccountStoreValidationError);
+  store.setPreferences(user.id, { [key]: 'detailed' });
+  assert.equal(read('off')[key], 'detailed');
+  store.setPreferences(user.id, { [key]: 'inherit' });
+  assert.equal(read('off')[key], 'off');
+  assert.equal(read('detailed')[key], 'detailed');
+  assert.equal(read()['achievements.mode'], 'hardcore');
+});
+
 test('applies the versioned preference allowlist atomically', (t) => {
   const { store } = createFixture(t);
   const user = store.createUser({ username: 'preferences-player', password: 'preferences-password' });

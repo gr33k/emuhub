@@ -266,8 +266,8 @@ test('ticketless gameid resolution binds an authenticated ticket and definition 
             Title: 'Chrono Trigger',
             Sets: [{
               Achievements: [
-                { ID: 101, Title: 'First Steps', Description: 'Start the adventure', Points: 5 },
-                { ID: 102, Title: 'Second Steps', Description: 'Keep going', Points: 10 },
+                { ID: 101, Title: 'First Steps', Description: 'Start the adventure', Points: 5, BadgeName: '012345' },
+                { ID: 102, Title: 'Second Steps', Description: 'Keep going', Points: 10, BadgeName: 'https://other.invalid/x' },
               ],
               Leaderboards: [{ ID: 201, Title: 'Millennial Fair Dash', Description: 'Finish quickly' }],
             }],
@@ -352,6 +352,17 @@ test('ticketless gameid resolution binds an authenticated ticket and definition 
     'game-loaded',
   ]);
   assert.equal(firstPoll.events[0].title, 'First Steps');
+  const art = '/api/remote/retroachievements/media?path=%2FBadge%2F012345.png';
+  assert.equal(firstPoll.events[0].achievementId, 101);
+  assert.equal(firstPoll.events[0].badgeUrl, art);
+  const lookup = query => broker.getRuntimeEvents(USER_A, launch.ticket, 0, query).achievement;
+  assert.deepEqual(lookup({ title: 'First Steps' }), {
+    achievementId: 101, title: 'First Steps', message: 'Start the adventure', value: 5, badgeUrl: art,
+  });
+  assert.equal(lookup({ achievementId: 102 }).badgeUrl, undefined);
+  assert.equal(lookup({ achievementId: 9999 }), null);
+  assert.throws(() => broker.getRuntimeEvents(USER_B, launch.ticket, 0, { achievementId: 101 }),
+    error => error.code === 'RA_TICKET_INVALID');
   assert.equal(firstPoll.events[0].value, 5);
   assert.equal(firstPoll.events[1].title, 'Millennial Fair Dash');
   assert.equal(firstPoll.events[2].title, 'Chrono Trigger');

@@ -15,10 +15,6 @@ vi.mock("@/lib/account", () => ({
   useAccount: () => account,
 }));
 
-vi.mock("@/components/account/AccountButton", () => ({
-  AccountButton: () => <button type="button">Account menu</button>,
-}));
-
 function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -74,6 +70,20 @@ afterEach(() => {
 });
 
 describe("Profile layout and preferences", () => {
+  it("keeps the library, controls guide and sign out available without the redundant account menu", async () => {
+    account.accountFetch.mockImplementation(async (path: string) => standardResponse(path));
+    renderProfile();
+    expect(await screen.findByRole("heading", { name: "Player One" })).toBeVisible();
+    expect(screen.getByLabelText("Upload profile photo")).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Controls guide" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/help");
+    fireEvent.click(screen.getByRole("button", { name: "Back to library" }));
+    expect(screen.getByTestId("location").textContent).toBe("/");
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/login"));
+    expect(account.logout).toHaveBeenCalledOnce();
+  });
+
   it("uses the shared brand lockup in the user-panel header", async () => {
     account.accountFetch.mockImplementation(async (path: string) => standardResponse(path));
     renderProfile();
@@ -114,8 +124,6 @@ describe("Profile layout and preferences", () => {
           "gameplay.cheatsEnabled": true,
           "gameplay.fastForwardRate": 3,
           "gameplay.rewindEnabled": true,
-          "ui.theme": "matrix",
-          "ui.loginTheme": "modern",
           "video.aspectRatio": "4:3",
           "video.shader": "crt-aperture.glslp",
           "video.shaderEnabled": true,
@@ -143,7 +151,7 @@ describe("Profile layout and preferences", () => {
         "gameplay.cheatsEnabled": false,
         "gameplay.fastForwardRate": 3,
         "gameplay.rewindEnabled": false,
-        "ui.theme": "emuhub",
+        "ui.theme": "matrix",
         "ui.loginTheme": "modern",
         "video.aspectRatio": "4:3",
         "video.shader": "crt-aperture.glslp",
@@ -157,14 +165,15 @@ describe("Profile layout and preferences", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Enable cheats" }));
     fireEvent.click(screen.getByRole("switch", { name: "Enable rewind" }));
     fireEvent.click(screen.getByRole("switch", { name: "Enable gameplay shader" }));
-    fireEvent.click(screen.getByRole("button", { name: "Use Matrix portal theme" }));
+    expect(screen.getByRole("main")).toHaveAttribute("data-portal-theme", "emuhub");
+    expect(screen.queryByText("Portal appearance")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /System wallpaper/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
     await waitFor(() => expect(window.localStorage.getItem("emuhub.web.loader-artwork")).toBe("system"));
 
     await waitFor(() => expect(account.accountFetch).toHaveBeenCalledWith(
       "/api/remote/preferences",
-      expect.objectContaining({ method: "PATCH", body: expect.stringContaining('"ui.theme":"matrix"') }),
+      expect.objectContaining({ method: "PATCH", body: expect.not.stringContaining('"ui.theme"') }),
     ));
   });
 });
@@ -366,6 +375,29 @@ describe("Profile RetroAchievements connection", () => {
     expect(await screen.findByText("Softcore points")).toBeInTheDocument();
     expect(screen.getByText("352")).toBeInTheDocument();
     expect(screen.getByText("Hardcore points")).toBeInTheDocument();
+  });
+
+  it("saves a popup override separately and can go back to following Admin", async () => {
+    const writes: unknown[] = [];
+    account.accountFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/api/remote/preferences" && init?.method === "PATCH") {
+        const values = JSON.parse(String(init.body));
+        writes.push(values);
+        return response({ values });
+      }
+      if (path === "/api/remote/preferences") return response({ values: {} });
+      if (path === "/api/remote/retroachievements") return response({ retroAchievements: { linked: true, username: "ra-player", popupDefault: "compact" } });
+      return standardResponse(path);
+    });
+    renderProfile("/profile?tab=achievements");
+    const follow = await screen.findByRole("button", { name: "Server default" });
+    const off = screen.getByRole("button", { name: "Off" });
+    expect(follow).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(off);
+    await waitFor(() => expect(off).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.click(follow);
+    await waitFor(() => expect(follow).toHaveAttribute("aria-pressed", "true"));
+    expect(writes).toEqual([{ "achievements.popupStyle": "off" }, { "achievements.popupStyle": "inherit" }]);
   });
 
   it("persists the selected achievement mode and reflects it across account views", async () => {

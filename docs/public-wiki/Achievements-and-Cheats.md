@@ -8,6 +8,16 @@
 2. In **Profile**, find **RetroAchievements**. Under **Secure account connection**, enter your RetroAchievements username and password and connect the account.
 3. Launch a supported game from the Web Player. If your profile says achievement play is disabled, ask the administrator to enable it.
 
+## Achievement popups
+
+Choose **Profile → Achievements → Achievement popups** before launching a game. **Server default** follows the setting in **Admin → Settings → Achievements**.
+
+- **Detailed** (the initial default) shows the badge, title, points and challenge description when available.
+- **Compact** leaves out the description.
+- **Off** hides the popups. You can still earn achievements.
+
+The Web Player shows a pixel trophy if the badge isn't available. Native clients need support for the same setting.
+
 ## Setting up the server
 
 In **Admin → Settings → Achievements**, check service setup and enable achievement play. The beta includes the reviewed Web core files. Check the runtime and installed components under **Settings → Emulators**. If you use **Arduboy** or **Dreamcast**, open **Admin > Settings**, turn on **Enable Extra Cores**, then search for and download **Ardens** or **Flycast** respectively. Wait for **Downloaded** before checking achievement readiness. You can leave systems you don't use disabled.

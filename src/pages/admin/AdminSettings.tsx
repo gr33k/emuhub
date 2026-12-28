@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AchievementPopups, type PopupStyle } from '@/components/AchievementPopups';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -166,6 +167,7 @@ interface AppSettings {
     webApiKey: string;
     webApiKeyConfigured?: boolean;
     runtimeEnabled: boolean;
+    popupStyle: PopupStyle;
     runtimeCoreReady?: boolean;
     runtimeAvailable?: boolean;
     supportMatrix?: RetroAchievementsSupportMatrix;
@@ -415,6 +417,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     webApiKey: '',
     webApiKeyConfigured: false,
     runtimeEnabled: false,
+    popupStyle: 'detailed',
     runtimeCoreReady: false,
     runtimeAvailable: false,
   },
@@ -1529,6 +1532,10 @@ export default function AdminSettings() {
                   aria-label="Enable qualified RetroAchievements runtimes"
                 />
               </div>
+            </SettingsRow>
+            <SettingsRow label="Achievement popups" description="Detailed includes the challenge description. Compact shows the badge, title and points. Off hides popups without disabling achievements. Players can override this in their profile.">
+              <AchievementPopups value={settings.retroachievements.popupStyle}
+                onChange={(popupStyle) => update('retroachievements', { ...settings.retroachievements, popupStyle })} />
             </SettingsRow>
             {settings.retroachievements.supportMatrix && (
               <div className="border-t border-border px-4 py-3">
