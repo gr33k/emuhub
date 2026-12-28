@@ -43,9 +43,9 @@ function firmwareCandidates(configDir) {
   return [...versions, { file: legacyFirmwarePath(configDir), version: null }];
 }
 
-function inspectFirmwareArchive(filePath, size) {
+function inspectFirmwareArchive(filePath, size, { handle, visit } = {}) {
   if (size < MIN_FIRMWARE_BYTES || size > MAX_FIRMWARE_BYTES) return false;
-  const fd = fs.openSync(filePath, 'r');
+  const fd = handle ? handle.fd : fs.openSync(filePath, 'r');
   try {
     const tailSize = Math.min(size, 65557);
     const tail = Buffer.alloc(tailSize);
@@ -87,11 +87,14 @@ function inspectFirmwareArchive(filePath, size) {
       totalUncompressed += uncompressed;
       if (totalUncompressed > 4 * MAX_FIRMWARE_BYTES) return false;
       if (name.toLowerCase().endsWith('.nca')) ncaCount += 1;
+      if (visit) visit({ name, compressed, uncompressed, localOffset, directoryOffset,
+        flags: directory.readUInt16LE(offset + 8), method: directory.readUInt16LE(offset + 10),
+        crc: directory.readUInt32LE(offset + 16), mode: directory.readUInt16LE(offset + 40) });
       offset = next;
     }
     return offset === directorySize && ncaCount > 0;
   } finally {
-    fs.closeSync(fd);
+    if (!handle) fs.closeSync(fd);
   }
 }
 
@@ -243,6 +246,7 @@ async function storeFirmware(request, configDir, expectedBytes, version = null) 
 }
 
 module.exports = {
+  selectFirmware,
   FIRMWARE_NAME, MIN_FIRMWARE_BYTES, MAX_FIRMWARE_BYTES,
   firmwarePath, firmwareSha256, firmwareStatus, firmwareVersionChecksums,
   inspectFirmwareArchive, storeFirmware,

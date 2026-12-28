@@ -6,7 +6,15 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
   fetchMock.mockReset();
-  fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+  let allowed = false;
+  fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith('/api/admin/switch-firmware/ps5')) {
+      return Response.json({ devices: [{ id: 'device-12345678', name: 'Living room', allowed }] });
+    }
+    if (String(input).endsWith('/api/admin/switch-firmware/ps5/device-12345678') && init?.method === 'PUT') {
+      allowed = JSON.parse(String(init.body)).allowed;
+      return Response.json({ allowed });
+    }
     if (String(input).endsWith('/api/admin/bios-status')) {
       return new Response(JSON.stringify({ bios: { switch: [
         { filename: 'prod.keys', description: 'Private Switch console keys', md5: '', required: true, present: true, valid: true, actualMd5: null, clientOnly: true },
@@ -40,6 +48,19 @@ it('does not present Xbox 360 as a successful BIOS scan when loading fails', asy
   render(<BiosManager />);
   expect(await screen.findByText('Inventory unavailable')).toBeVisible();
   expect(screen.queryByRole('button', { name: /Xbox 360/i })).not.toBeInTheDocument();
+});
+
+it('allows and revokes firmware access for a specific paired console', async () => {
+  render(<BiosManager />);
+  fireEvent.click(await screen.findByRole('button', { name: /Nintendo Switch/i }));
+  const box = await screen.findByRole('checkbox', { name: /Living room/ });
+  expect(box).not.toBeChecked();
+  fireEvent.click(box);
+  await waitFor(() => expect(box).toBeChecked());
+  fireEvent.click(box);
+  await waitFor(() => expect(box).not.toBeChecked());
+  expect(fetchMock).toHaveBeenCalledWith('/api/admin/switch-firmware/ps5/device-12345678',
+    expect.objectContaining({ method: 'PUT', body: '{"allowed":false}' }));
 });
 
 it('shows private Switch assets and sends key uploads to the protected endpoint', async () => {
