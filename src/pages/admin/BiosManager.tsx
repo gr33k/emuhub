@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  ExternalLink,
   Loader2,
   RefreshCw,
   Search,
@@ -175,7 +176,13 @@ function Ps5FirmwareAccess() {
         <span className="font-medium">PS5 firmware access</span>
         <button type="button" className="text-primary underline" disabled={busy} onClick={() => void refresh()}>Refresh consoles</button>
       </div>
-      <p className="text-muted-foreground">Allow a paired console to download Switch firmware over your local network. Revoking access does not delete installed files.</p>
+      <p className="mt-1 text-muted-foreground">
+        Automatic setup covers firmware only, not personal key files. Admin shows what’s on the server, not whether the PS5 is ready.{' '}
+        <a href="https://github.com/gr33k/emuhub/wiki/PS5-Switch-Firmware" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline underline-offset-2">
+          PS5 Switch firmware setup <ExternalLink aria-hidden="true" className="size-3" />
+        </a>
+      </p>
+      <p className="mt-1 text-muted-foreground">Allow downloads over LAN HTTPS for the consoles you select. Unchecking a console leaves installed files in place.</p>
       {error ? <p role="alert" className="text-red-300">{error}</p> : null}
       {!busy && !error && !devices.length ? <p className="mt-1">Pair a PS5 with EmuHub to see it here.</p> : null}
       {devices.map(device => (
@@ -554,7 +561,8 @@ export default function BiosManager() {
               <div className="min-h-0 flex-1 overflow-auto">
                 {selectedInventory.system.id === 'switch' ? (
                   <div className="border-b border-border/50 px-3 py-2 text-[11px] text-amber-200">
-                    <p>Private native-client assets. A named firmware ZIP keeps its version; EmuHub prefers the highest valid stored version, while retaining older ones. Newer firmware may need updated prod.keys. title.keys is optional and game-specific, not tied to a firmware version. Asset presence does not prove game compatibility.</p>
+                    <p className="text-foreground">Name the firmware ZIP after its version, for example <code className="text-primary">22.5.0.zip</code>. EmuHub prefers the highest valid version and keeps older ones.</p>
+                    <p className="mt-1 text-muted-foreground">An unversioned ZIP replaces the previous unversioned upload. MD5 is for comparison only.</p>
                     {switchFirmware?.versions?.length ? (
                       <div className="mt-2 rounded border border-border/60 bg-background/40 p-2 text-foreground" aria-label="Stored Switch firmware versions">
                         <p className="mb-1 font-semibold">Stored firmware versions</p>
@@ -581,7 +589,7 @@ export default function BiosManager() {
                           );
                         })}
                       </div>
-                    ) : <p className="mt-1 text-muted-foreground">No named firmware versions stored. Versionless uploads use one replaceable legacy slot.</p>}
+                    ) : null}
                     <p className="mt-1">Keys and firmware are not included in public BIOS bundles.</p>
                     <Ps5FirmwareAccess />
                   </div>
