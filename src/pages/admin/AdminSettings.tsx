@@ -368,7 +368,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   gameWheelPreviewDelaySeconds: '5',
   cloudSaves: {
     enabled: true,
-    retentionPerGame: 2,
+    retentionPerGame: 3,
   },
   arcadeSaves: {
     enabled: true,
@@ -1618,7 +1618,7 @@ export default function AdminSettings() {
             </SettingsRow>
             <SettingsRow
               label="Save History"
-              description="Keep the current save plus a small rollback history. Identical saves are deduplicated automatically."
+              description="Keep the current save plus this many backups for each game and core. Lowering the limit removes older backups when you save settings."
             >
               <Select
                 value={String(settings.cloudSaves.retentionPerGame)}
@@ -1630,11 +1630,10 @@ export default function AdminSettings() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="1">Current only</SelectItem>
-                  <SelectItem value="2">Current + 1 rollback</SelectItem>
-                  <SelectItem value="3">Current + 2 rollbacks</SelectItem>
-                  <SelectItem value="5">Current + 4 rollbacks</SelectItem>
-                  <SelectItem value="10">Current + 9 rollbacks</SelectItem>
-                  <SelectItem value="20">Current + 19 rollbacks</SelectItem>
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <SelectItem key={i} value={String(i + 2)}>Current + {i + 1} {i ? "backups" : "backup"}</SelectItem>
+                  ))}
+                  {settings.cloudSaves.retentionPerGame === 20 && <SelectItem value="20">Current + 19 backups</SelectItem>}
                 </SelectContent>
               </Select>
             </SettingsRow>

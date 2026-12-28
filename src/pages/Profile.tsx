@@ -86,6 +86,7 @@ interface Favorite {
 }
 
 interface SaveEntry {
+  current?: boolean;
   id: string;
   systemId: string;
   gameKey: string;
@@ -325,6 +326,26 @@ async function responseError(response: Response, fallback: string) {
   return String(data.error || fallback);
 }
 
+function LibrarySearch({ label, value, change, count, total }: {
+  label: string; value: string; change: (query: string) => void; count: number; total: number;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <label className="relative min-w-0 flex-1">
+        <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-cyan-200" />
+        <Input type="search" aria-label={label} placeholder={label} value={value}
+          onChange={event => change(event.target.value)} className="h-9 border-white/15 bg-[#050d1a] pl-9 text-sm" />
+      </label>
+      <span role="status" className="shrink-0 text-xs tabular-nums text-slate-300">{count} of {total}</span>
+    </div>
+  );
+}
+
+function matchesLibrarySearch(query: string, ...fields: (string | undefined)[]) {
+  const text = fields.join(" ").toLowerCase();
+  return query.toLowerCase().trim().split(/\s+/).every(word => text.includes(word));
+}
+
 export default function Profile() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -364,6 +385,7 @@ export default function Profile() {
   const [loaderArtworkMode, setLoaderArtworkMode] = useState<WebLoaderArtworkMode>(readWebLoaderArtworkMode);
   const requestedTab = searchParams.get("tab") || "overview";
   const [activeTab, setActiveTab] = useState(PROFILE_TABS.has(requestedTab) ? requestedTab : "overview");
+  const [pendingRestore, setPendingRestore] = useState<{ entry: SaveEntry; version: SaveEntry } | null>(null);
   const [saveVersions, setSaveVersions] = useState<Record<string, SaveEntry[]>>({});
   const [loadingSaveVersions, setLoadingSaveVersions] = useState<string | null>(null);
   const [restoringSaveVersion, setRestoringSaveVersion] = useState<string | null>(null);
@@ -383,6 +405,12 @@ export default function Profile() {
   const [deviceError, setDeviceError] = useState("");
   const [revokingDevice, setRevokingDevice] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [favoriteSearch, setFavoriteSearch] = useState("");
+  const [saveSearch, setSaveSearch] = useState("");
+  const shownFavorites = favorites.filter(game => matchesLibrarySearch(favoriteSearch,
+    game.title, game.gameKey, game.systemName, game.systemId));
+  const shownSaves = saves.filter(save => matchesLibrarySearch(saveSearch,
+    save.title, save.gameKey, save.systemId, save.coreId, save.kind, save.fileName));
   const [favoritesLoading, setFavoritesLoading] = useState(true);
 
   const loadAccountData = useCallback(async () => {
@@ -1184,7 +1212,7 @@ export default function Profile() {
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                   <div className="flex items-start gap-3">
                     <div className="grid size-8 shrink-0 place-items-center rounded-md border border-cyan-400/20 bg-cyan-500/10 text-cyan-200"><Laptop className="h-4 w-4" /></div>
-                    <div><CardTitle className="text-base">Signed-in devices</CardTitle><CardDescription className="mt-0.5 text-slate-400">One row per signed-in browser or native client. Repeat sign-ins reuse the same row.</CardDescription></div>
+                    <div><CardTitle className="text-base">Signed-in devices</CardTitle><CardDescription className="mt-0.5 text-slate-400">Sign out any device you no longer use.</CardDescription></div>
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Button type="button" size="sm" variant="ghost" onClick={() => void loadAccountData()} disabled={loadingDevices} className="text-slate-300 hover:bg-white/5 hover:text-white" aria-label="Refresh device sessions">
@@ -1196,7 +1224,7 @@ export default function Profile() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="flex flex-col gap-2.5 p-4">
+              <CardContent className="divide-y divide-white/10 px-4 py-1">
                 {profile?.mustChangePassword ? (
                   <Alert className="border-amber-300/20 bg-amber-950/10 text-amber-100">
                     <LockKeyhole className="h-4 w-4" />
@@ -1226,20 +1254,19 @@ export default function Profile() {
                   const nativeDevice = device.clientId && device.clientId !== "web";
                   const DeviceIcon = nativeDevice || /ios|iphone|ipad|android/i.test(device.platform || "") ? Smartphone : Monitor;
                   return (
-                    <div key={device.id} className="flex flex-col justify-between gap-3 rounded-lg border border-white/8 bg-slate-950/35 px-3.5 py-3 sm:flex-row sm:items-center">
+                    <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                       <div className="flex min-w-0 items-start gap-3">
-                        <div className="grid size-9 shrink-0 place-items-center rounded-md border border-white/8 bg-white/[0.035] text-slate-300"><DeviceIcon className="h-4 w-4" /></div>
+                        <div className="grid size-8 shrink-0 place-items-center rounded-md bg-[#102940] text-cyan-200"><DeviceIcon className="h-4 w-4" /></div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="truncate font-medium text-white">{device.name || "EmuHub device"}</p>
                             {device.current && <Badge className="border border-blue-300/20 bg-blue-400/10 text-blue-100 hover:bg-blue-400/10">Current</Badge>}
                             {device.revokedAt ? <Badge variant="secondary">Revoked</Badge> : <Badge className="border border-emerald-300/20 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/10">Active</Badge>}
                           </div>
-                          <p className="mt-1 text-xs text-slate-500">{device.platform || "Unknown platform"} · {nativeDevice ? device.clientId : "Web browser"}</p>
-                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                            <span className="flex items-center gap-1"><Clock3 className="h-3 w-3" />Last seen {dateTimeLabel(device.lastSeenAt)}</span>
-                            <span>First sign-in {dateTimeLabel(device.createdAt)}</span>
-                          </div>
+                          <p className="text-xs text-slate-400" title={`First sign-in ${dateTimeLabel(device.createdAt)}`}>
+                            {device.platform || "Unknown platform"} · {nativeDevice ? device.clientId : "Web browser"}
+                            <span className="ml-2 inline-flex items-center gap-1"><Clock3 className="size-3" />Last seen {dateTimeLabel(device.lastSeenAt)}</span>
+                          </p>
                         </div>
                       </div>
                       {!device.current && !device.revokedAt && (
@@ -1266,7 +1293,7 @@ export default function Profile() {
 
                   <section className="rounded-lg border border-cyan-400/20 bg-[#071423] p-3.5 lg:col-span-2" aria-labelledby="loader-artwork-heading">
                     <h3 id="loader-artwork-heading" className="portal-retro-heading text-white">Loading artwork</h3>
-                    <p className="mt-1 text-xs text-slate-400">Choose the backdrop shown while a Web game opens. This choice stays on this browser; missing game art falls back to the system wallpaper.</p>
+                    <p className="mt-1 text-xs text-slate-400">Choose the loading screen for this browser.</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Web loading artwork">
                       {([
                         { id: "theme", label: "Retro Paradise", detail: "Signature wallpaper and game logo", image: "/retro-paradise-backdrop.webp" },
@@ -1411,9 +1438,9 @@ export default function Profile() {
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                   <div>
                     <CardTitle className="text-base">Favorites</CardTitle>
-                    <CardDescription className="mt-1 text-slate-400">Launch any saved game here, or browse the same collection in the favorites wheel.</CardDescription>
+                    <CardDescription className="mt-1 text-slate-400">Select a game to play or open the wheel.</CardDescription>
                   </div>
-                  <Button size="sm" onClick={() => navigate("/favorites")} variant="outline" className="w-fit shrink-0 border-cyan-400/25 bg-cyan-400/5 text-cyan-100 hover:bg-cyan-400/10">
+                  <Button size="sm" onClick={() => navigate("/favorites")} variant="outline" className="w-fit shrink-0 border-cyan-300/40 bg-[#123349] text-cyan-100 hover:bg-[#19506c]">
                     <Gamepad2 className="mr-2 h-4 w-4" />Open favorites wheel
                   </Button>
                 </div>
@@ -1432,32 +1459,31 @@ export default function Profile() {
                     </div>
                   </div>
                 ) : (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {favorites.map((favorite) => {
-                      const title = formatLaunchDisplayTitle(favorite.systemId, favorite.gameKey, { title: favorite.title });
-                      const nativeOnWeb = getClientRuntimeProfile().family === "web" && isWebNativeOnlySystem(favorite.systemId);
-                      return (
-                        <button
-                          key={`${favorite.systemId}:${favorite.gameKey}`}
-                          type="button"
-                          onClick={() => handleFavoriteLaunch(favorite)}
-                          aria-label={`${nativeOnWeb ? "Native client required for" : "Play"} ${title}`}
-                          className="group flex min-w-0 items-center gap-3 rounded-xl border border-white/8 bg-[linear-gradient(135deg,rgba(15,23,42,0.88),rgba(6,182,212,0.035))] p-3 text-left transition hover:-translate-y-0.5 hover:border-cyan-300/25 hover:bg-cyan-400/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
-                        >
-                          <span className="relative grid h-12 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-white/8 bg-slate-950/70">
-                            <Star className="h-4 w-4 text-cyan-300/45" />
-                            {favorite.logoUrl ? <img src={favorite.logoUrl} alt="" className="absolute inset-1 h-10 w-14 object-contain" onError={(event) => { event.currentTarget.hidden = true; }} /> : null}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-slate-100 group-hover:text-white">{title}</span>
-                            <span className="mt-1 block truncate text-[11px] font-medium uppercase tracking-[0.14em] text-cyan-200/55">{favorite.systemName || favorite.systemId}</span>
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/15 bg-cyan-400/8 px-2.5 py-1 text-[11px] font-semibold text-cyan-100 transition group-hover:border-cyan-300/35 group-hover:bg-cyan-400/15">
-                            {nativeOnWeb ? "Native" : <><Play className="h-3 w-3 fill-current" />Play</>}
-                          </span>
-                        </button>
-                      );
-                    })}
+                  <div className="space-y-3">
+                    <LibrarySearch label="Search favorites by game or system" value={favoriteSearch} change={setFavoriteSearch} count={shownFavorites.length} total={favorites.length} />
+                    {!shownFavorites.length && <p className="py-4 text-center text-sm text-slate-400">No matching favorites</p>}
+                    <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {shownFavorites.map((favorite) => {
+                        const title = formatLaunchDisplayTitle(favorite.systemId, favorite.gameKey, { title: favorite.title });
+                        const nativeOnWeb = getClientRuntimeProfile().family === "web" && isWebNativeOnlySystem(favorite.systemId);
+                        return (
+                          <button key={`${favorite.systemId}:${favorite.gameKey}`} type="button"
+                            onClick={() => handleFavoriteLaunch(favorite)} title={title}
+                            aria-label={`${nativeOnWeb ? "Native client required for" : "Play"} ${title}`}
+                            className="group flex min-w-0 items-center gap-3 rounded-md border border-white/10 bg-[#0c192a] p-2 text-left hover:border-cyan-300/60 hover:bg-[#102a3e] focus-visible:ring-2 focus-visible:ring-cyan-300">
+                            <span className="relative grid h-9 w-14 shrink-0 place-items-center rounded bg-[#040c18]">
+                              <Star className="size-4 text-amber-300" />
+                              {favorite.logoUrl && <img loading="lazy" decoding="async" src={favorite.logoUrl} alt="" className="absolute inset-0 size-full bg-[#040c18] object-contain p-0.5" onError={event => { event.currentTarget.hidden = true; }} />}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-slate-100">{title}</span>
+                              <span className="block truncate text-[11px] font-medium uppercase tracking-wider text-cyan-200">{favorite.systemName || favorite.systemId}</span>
+                            </span>
+                            {nativeOnWeb ? <span className="text-xs text-amber-200">Native</span> : <Play className="mr-1 size-3.5 fill-current text-cyan-300 group-hover:text-white" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </CardContent>
@@ -1466,42 +1492,31 @@ export default function Profile() {
 
           <TabsContent value="saves" className="mt-0">
             <Card className="portal-surface overflow-hidden border-white/10 bg-[#07101f] text-slate-100">
-              <CardHeader className="border-b border-white/8 bg-[linear-gradient(115deg,rgba(14,165,233,0.08),transparent_54%)] p-4">
-                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                  <div className="flex items-start gap-3">
-                    <div className="grid size-8 shrink-0 place-items-center rounded-md border border-cyan-400/20 bg-cyan-500/10 text-cyan-200"><Cloud className="h-4 w-4" /></div>
-                    <div><CardTitle className="text-base">Save data</CardTitle><CardDescription className="mt-0.5 text-slate-400">Supported sessions keep revisions and preserve conflicts.</CardDescription></div>
+              <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 border-b border-white/10 bg-[#0c1d31] p-4">
+                <div className="flex items-center gap-3">
+                  <Cloud className="size-5 shrink-0 text-cyan-200" />
+                  <div>
+                    <CardTitle className="text-base">Cloud saves</CardTitle>
+                    <CardDescription className="mt-0.5 text-xs text-slate-300">
+                      {loading ? "Checking sync…" : saveInventory.globalEnabled === false
+                        ? "Sync is off on this server. Your saves are still available to download."
+                        : saveInventory.automaticSyncEnabled ? "Automatic sync enabled" : "Automatic sync off"}
+                    </CardDescription>
                   </div>
-                  {loading ? (
-                    <Badge variant="secondary" className="w-fit"><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />Loading save policy…</Badge>
-                  ) : saveInventory.automaticSyncEnabled ? (
-                    <Badge className="w-fit border border-emerald-300/20 bg-emerald-400/10 text-[10px] text-emerald-100 hover:bg-emerald-400/10"><CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />Automatic sync enabled</Badge>
-                  ) : (
-                    <Badge variant="secondary" className="w-fit">Cloud saves off</Badge>
-                  )}
                 </div>
+                <Switch
+                  checked={saveInventory.userEnabled !== false && preferences.cloudSavesEnabled}
+                  disabled={loading || saveInventory.globalEnabled === false || savingCloudSaves}
+                  onCheckedChange={(enabled) => void handleCloudSavesToggle(enabled)}
+                  aria-label="Enable cloud saves for this profile"
+                />
               </CardHeader>
               <CardContent className="flex flex-col gap-3 p-4">
-                <div className="flex flex-col justify-between gap-3 rounded-lg border border-white/8 bg-slate-950/35 p-3.5 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="font-medium text-white">Cloud saves for this profile</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">
-                      {saveInventory.globalEnabled === false
-                        ? "Disabled by the EmuHub administrator. Your existing saves remain available to download."
-                        : "Turn off cross-device restore and automatic backup without affecting RetroAchievements."}
-                    </p>
-                  </div>
-                  <Switch
-                    checked={saveInventory.userEnabled !== false && preferences.cloudSavesEnabled}
-                    disabled={saveInventory.globalEnabled === false || savingCloudSaves}
-                    onCheckedChange={(enabled) => void handleCloudSavesToggle(enabled)}
-                    aria-label="Enable cloud saves for this profile"
-                  />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg border border-white/8 bg-slate-950/35 p-3"><p className="text-[11px] text-slate-500">Current saves</p><p className="mt-0.5 text-lg font-semibold text-white">{saves.length}</p><p className="text-[11px] text-slate-600">{bytesLabel(saveSummary.totalBytes)} stored</p></div>
-                  <div className="rounded-lg border border-white/8 bg-slate-950/35 p-3"><p className="text-[11px] text-slate-500">Retained versions</p><p className="mt-0.5 text-lg font-semibold text-white">{saveSummary.versionCount}</p><p className="text-[11px] text-slate-600">Up to {saveInventory.retentionPerGame || 2} per game</p></div>
-                  <div className="rounded-lg border border-white/8 bg-slate-950/35 p-3"><p className="text-[11px] text-slate-500">Storage allowance</p><p className="mt-0.5 text-lg font-semibold text-white">{saveInventory.quotaBytes ? bytesLabel(saveInventory.quotaBytes) : "Server managed"}</p><p className="text-[11px] text-slate-600">{saveInventory.supportedTargets.length ? `${saveInventory.supportedTargets.length} supported runtime targets` : "Target support is server controlled"}</p></div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+                  <span><strong className="text-white">{saves.length}</strong> current saves</span>
+                  <span><strong className="text-white">{Math.max(0, saveSummary.versionCount - saves.length)}</strong> backups</span>
+                  <span>Backup limit: {Math.max(0, (saveInventory.retentionPerGame ?? 3) - 1)} per game</span>
+                  <span className="sm:ml-auto">{bytesLabel(saveSummary.totalBytes)} in current saves{saveInventory.quotaBytes ? <> · Quota: <strong className="text-white">{bytesLabel(saveInventory.quotaBytes)}</strong></> : null}</span>
                 </div>
 
                 {saveSummary.conflictCount > 0 && (
@@ -1519,64 +1534,65 @@ export default function Profile() {
                     <p className="mx-auto mt-1 max-w-lg text-xs leading-5 text-slate-500">A supported game creates its first revision after its save data changes. Unsupported systems remain download-only and are never presented as synchronized.</p>
                   </div>
                 ) : (
-                  <div className="flex max-h-[38rem] flex-col gap-2 overflow-y-auto pr-1">
-                    {saves.map((entry) => {
-                      const entrySize = Number(entry.sizeBytes ?? entry.size ?? 0);
-                      const versionCount = Math.max(1, Number(entry.versionCount || 1));
-                      const conflictCount = Math.max(0, Number(entry.conflictCount || 0));
-                      return (
-                        <div key={entry.id} className="flex flex-col justify-between gap-3 rounded-lg border border-white/8 bg-slate-950/35 px-3.5 py-3 [contain-intrinsic-size:auto_76px] [content-visibility:auto] sm:flex-row sm:items-center">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="truncate font-medium text-white">{formatLaunchDisplayTitle(entry.systemId, entry.gameKey, { title: entry.title })}</p>
-                              {Number.isFinite(Number(entry.revision)) ? <Badge variant="secondary">Revision {entry.revision}</Badge> : <Badge variant="outline">Legacy save</Badge>}
-                              <Badge variant="outline">{versionCount} {versionCount === 1 ? "version" : "versions"}</Badge>
-                              {conflictCount > 0 && <Badge className="border border-amber-300/25 bg-amber-400/10 text-amber-100 hover:bg-amber-400/10">{conflictCount} {conflictCount === 1 ? "conflict" : "conflicts"}</Badge>}
-                            </div>
-                            <p className="mt-1 truncate text-xs text-slate-400">{entry.fileName}</p>
-                            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                              <span>{entry.systemId} · {entry.coreId || "legacy core"} · {entry.kind || "save"}</span>
-                              <span>{bytesLabel(entrySize)}</span>
-                              <span>Updated {dateTimeLabel(entry.updatedAt || entry.modifiedAt || entry.createdAt)}</span>
-                              {entry.sha256 && <span className="font-mono">SHA-256 {entry.sha256.slice(0, 12)}…</span>}
-                            </div>
-                          </div>
-                          <div className="flex shrink-0 flex-wrap gap-2">
-                            {Number.isFinite(Number(entry.revision)) && versionCount > 1 && (
-                              <Button size="sm" variant="ghost" onClick={() => void handleLoadSaveVersions(entry)} disabled={loadingSaveVersions === entry.id} className="text-slate-300 hover:bg-white/5 hover:text-white">
-                                {loadingSaveVersions === entry.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
-                                {saveVersions[entry.id] ? "Hide history" : "History"}
-                              </Button>
-                            )}
-                            <Button size="sm" variant="outline" onClick={() => handleSaveDownload(entry)} className="border-white/12 text-slate-200 hover:bg-white/5"><Download className="mr-2 h-4 w-4" />Download current</Button>
-                            <Button size="sm" variant="ghost" onClick={() => setPendingSaveDeletion(entry)} className="text-rose-200 hover:bg-rose-500/10 hover:text-rose-100"><Trash2 className="mr-2 h-4 w-4" />Delete</Button>
-                          </div>
-                          {saveVersions[entry.id] && (
-                            <div className="w-full border-t border-white/8 pt-3 sm:basis-full">
-                              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Rollback history</p>
-                              <div className="grid gap-2">
-                                {saveVersions[entry.id].map((version) => {
-                                  const isCurrent = version.id === entry.id || (version as SaveEntry & { current?: boolean }).current === true;
-                                  return (
-                                    <div key={version.id} className="flex flex-col justify-between gap-2 rounded-md border border-white/8 bg-black/20 px-3 py-2 sm:flex-row sm:items-center">
-                                      <div className="text-xs text-slate-400"><span className="font-medium text-slate-200">Revision {version.revision}</span> · {dateTimeLabel(version.createdAt || version.updatedAt)} · {bytesLabel(Number(version.sizeBytes ?? version.size ?? 0))}</div>
-                                      <div className="flex gap-2">
-                                        <Button size="sm" variant="ghost" onClick={() => handleSaveDownload(version)} className="h-7 px-2 text-xs text-slate-300"><Download className="mr-1.5 h-3.5 w-3.5" />Download</Button>
-                                        {!isCurrent && (
-                                          <Button size="sm" variant="outline" disabled={!saveInventory.automaticSyncEnabled || restoringSaveVersion === version.id} onClick={() => void handleRestoreSaveVersion(entry, version)} className="h-7 border-amber-300/20 px-2 text-xs text-amber-100 hover:bg-amber-500/10">
-                                            {restoringSaveVersion === version.id ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="mr-1.5 h-3.5 w-3.5" />}Restore
-                                          </Button>
-                                        )}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
+                  <div className="space-y-3">
+                    <LibrarySearch label="Search saves by game, system or core" value={saveSearch} change={setSaveSearch} count={shownSaves.length} total={saves.length} />
+                    {!shownSaves.length && <p className="py-4 text-center text-sm text-slate-400">No matching saves</p>}
+                    <div className="max-h-[38rem] divide-y divide-white/10 overflow-y-auto rounded-lg bg-[#060f1e]">
+                      {shownSaves.map((entry) => {
+                        const title = formatLaunchDisplayTitle(entry.systemId, entry.gameKey, { title: entry.title });
+                        const versionCount = Math.max(1, Number(entry.versionCount || 1));
+                        const older = saveVersions[entry.id]?.filter(version => version.id !== entry.id && !version.current);
+                        const conflictCount = entry.conflictCount || 0;
+                        return (
+                          <article key={entry.id} className="px-3 py-2.5 hover:bg-white/[0.025]">
+                            <div className="grid items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="break-words text-sm font-semibold text-white">{title}</h3>
+                                  {conflictCount > 0 && <Badge className="bg-amber-400/15 text-amber-200">{conflictCount} {conflictCount === 1 ? "conflict" : "conflicts"}</Badge>}
+                                </div>
+                                <details className="mt-0.5 text-xs text-slate-400">
+                                  <summary className="cursor-pointer leading-5 hover:text-white">
+                                    <span className="font-semibold uppercase text-cyan-200">{entry.systemId}</span> · {entry.kind || "save"} · {bytesLabel(Number(entry.sizeBytes ?? entry.size ?? 0))} · {dateTimeLabel(entry.updatedAt || entry.modifiedAt || entry.createdAt)}
+                                  </summary>
+                                  <div className="break-all py-1 leading-5">
+                                    {entry.coreId} · {entry.fileName} · <span>{entry.revision != null ? `Revision ${entry.revision}` : "Legacy save"}</span> · <span>{versionCount} {versionCount === 1 ? "version" : "versions"}</span>
+                                    {entry.sha256 && <p className="font-mono">SHA-256 {entry.sha256}</p>}
+                                  </div>
+                                </details>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1">
+                                {entry.revision != null && versionCount > 1 && (
+                                  <Button type="button" size="sm" variant="ghost" onClick={() => void handleLoadSaveVersions(entry)}
+                                    aria-expanded={Boolean(older)} disabled={loadingSaveVersions !== null} className="gap-1.5 px-2 text-xs text-cyan-200 hover:bg-cyan-400/10 hover:text-cyan-100">
+                                    {loadingSaveVersions === entry.id ? <Loader2 className="size-4 animate-spin" /> : <History className="size-4" />}
+                                    {older ? "Hide history" : `History (${versionCount - 1})`}
+                                  </Button>
+                                )}
+                                <Button size="sm" variant="outline" onClick={() => handleSaveDownload(entry)} className="gap-1.5 border-white/10 bg-[#15243a] px-2 text-xs text-white hover:bg-[#213552] hover:text-white"><Download className="size-4" />Download current</Button>
+                                <Button size="sm" variant="ghost" aria-label={`Delete ${title}`} title="Delete save" onClick={() => setPendingSaveDeletion(entry)} className="px-2 text-rose-300 hover:bg-rose-500/10 hover:text-rose-100"><Trash2 className="size-4" /></Button>
                               </div>
                             </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                            {older && (
+                              <section aria-label={`Backups for ${title}`} className="mt-2 border-l-2 border-cyan-400/60 bg-[#0d1a2c] px-3">
+                                <p className="py-2 text-xs font-semibold text-cyan-100">{older.length ? "Previous saves" : "No previous saves"}</p>
+                                {older.map(version => (
+                                  <div key={version.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 py-1.5 text-xs text-slate-300">
+                                    <span><strong className="text-white">Revision {version.revision}</strong> · {dateTimeLabel(version.createdAt || version.updatedAt)} · {bytesLabel(Number(version.sizeBytes ?? version.size ?? 0))}</span>
+                                    <div className="flex gap-2">
+                                      <Button size="sm" variant="ghost" onClick={() => handleSaveDownload(version)} className="h-8 gap-1.5 px-2 text-xs text-slate-200 hover:bg-white/10 hover:text-white"><Download className="size-3.5" />Download</Button>
+                                      <Button size="sm" variant="outline" disabled={!saveInventory.automaticSyncEnabled || Boolean(restoringSaveVersion)} onClick={() => setPendingRestore({ entry, version })} className="h-8 gap-1.5 border-amber-300/20 bg-[#222235] px-2 text-xs text-amber-100 hover:bg-amber-400/10 hover:text-amber-100">
+                                        {restoringSaveVersion === version.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}Restore
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </section>
+                            )}
+                          </article>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </CardContent>
@@ -1818,7 +1834,7 @@ export default function Profile() {
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                   <div className="flex items-start gap-3">
                     <div className="grid size-8 shrink-0 place-items-center rounded-md border border-violet-300/20 bg-violet-400/10 text-violet-100"><Link2 className="h-4 w-4" /></div>
-                    <div><CardTitle className="text-base">RetroAchievements</CardTitle><CardDescription className="mt-0.5 max-w-2xl text-slate-400">Connect your account over HTTPS. EmuHub stores only the encrypted revocable token.</CardDescription></div>
+                    <div><CardTitle className="text-base">RetroAchievements</CardTitle><CardDescription className="mt-0.5 max-w-2xl text-slate-400">Link your account to track achievements as you play.</CardDescription></div>
                   </div>
                   <Badge className="w-fit border border-violet-300/20 bg-violet-400/10 text-[10px] text-violet-100 hover:bg-violet-400/10">{preferences.achievementMode === "hardcore" ? "Hardcore mode" : "Casual mode"}</Badge>
                 </div>
@@ -1894,6 +1910,21 @@ export default function Profile() {
             >
               {revokingDevice ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Signing out…</> : "Sign out"}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={Boolean(pendingRestore)} onOpenChange={open => { if (!open) setPendingRestore(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore revision {pendingRestore?.version.revision}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This replaces the current save for {pendingRestore?.entry.title || pendingRestore?.entry.gameKey}. Close the game on all devices first to avoid syncing over this change.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep current save</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (pendingRestore) void handleRestoreSaveVersion(pendingRestore.entry, pendingRestore.version); }}>Restore backup</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

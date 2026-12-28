@@ -578,8 +578,26 @@ test('stale writes preserve both versions and never replace the current save', (
     const inventory = harness.store.listInventory(USER_A);
     assert.equal(inventory.length, 1);
     assert.equal(inventory[0].revision, second.version.revision);
-    assert.equal(inventory[0].versionCount, 2);
+    assert.equal(inventory[0].versionCount, 3);
+    assert.deepEqual(harness.store.getVersionForUser(USER_A, first.version.id).buffer, Buffer.from('first'));
     assert.equal(inventory[0].conflictCount, 1);
+  } finally {
+    harness.close();
+  }
+});
+
+test('keeps two previous saves plus the current save by default', () => {
+  const harness = createHarness();
+  try {
+    const { store } = harness;
+    const ticket = issueSnesTicket(store);
+    let current;
+    for (let revision = 0; revision < 5; revision++) {
+      current = store.syncForTicket(ticket.token, USER_A, Buffer.from(String(revision)), { baseRevision: revision });
+    }
+    const versions = store.listVersionsForUser(USER_A, current.version.id);
+    assert.deepEqual(versions.map(v => v.revision), [5, 4, 3]);
+    assert.equal(versions[0].current, true);
   } finally {
     harness.close();
   }

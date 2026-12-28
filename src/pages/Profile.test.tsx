@@ -224,6 +224,9 @@ describe("Profile favorites", () => {
     expect(await screen.findByRole("button", { name: "Play Super Mario World" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Play Wonder Dog" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open favorites wheel" })).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: /Search favorites/ });
+    fireEvent.change(search, { target: { value: "snes MARIO" } });
+    expect(screen.queryByRole("button", { name: "Play Wonder Dog" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Play Super Mario World" }));
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/play/snes/Super%20Mario%20World%20(USA)"));
@@ -299,7 +302,7 @@ describe("Profile security", () => {
     renderProfile();
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "Security" }), { button: 0, ctrlKey: false });
     expect(await screen.findByRole("heading", { name: "Signed-in devices" })).toBeInTheDocument();
-    expect(screen.getByText("One row per signed-in browser or native client. Repeat sign-ins reuse the same row.")).toBeInTheDocument();
+    expect(screen.getByText("Sign out any device you no longer use.")).toBeInTheDocument();
     expect(await screen.findByText("iPhone")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Revoke session" }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Revoke iPhone?");
@@ -347,6 +350,11 @@ describe("Profile saves", () => {
           downloadUrl: "/api/remote/saves/versions/save-1",
         }],
       });
+      if (path === "/api/remote/saves/versions/save-1/history") return response({ versions: [
+        { id: "save-1", revision: 4, current: true },
+        { id: "save-2", revision: 3 },
+        { id: "save-3", revision: 2 },
+      ] });
       return baseResponse(path);
     });
 
@@ -359,6 +367,18 @@ describe("Profile saves", () => {
     expect(screen.getAllByText("1 conflict").length).toBeGreaterThan(0);
     expect(screen.queryByText("Manual upload stays off")).not.toBeInTheDocument();
     expect(screen.getByText("512.0 MB")).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: /Search saves/ });
+    fireEvent.change(search, { target: { value: "other game" } });
+    expect(screen.getByText("No matching saves")).toBeVisible();
+    fireEvent.change(search, { target: { value: "chrono snes9x" } });
+    fireEvent.click(screen.getByRole("button", { name: "History (2)" }));
+    const backups = await screen.findByRole("region", { name: "Backups for Chrono Trigger" });
+    expect(within(backups).queryByText("Revision 4")).toBeNull();
+    const actions = within(backups).getAllByRole("button", { name: "Restore" });
+    expect(actions).toHaveLength(2);
+    fireEvent.click(actions[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Keep current save" }));
+    expect(account.accountFetch).not.toHaveBeenCalledWith(expect.stringMatching(/restore$/), expect.anything());
   });
 });
 

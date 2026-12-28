@@ -771,6 +771,11 @@ function normalizeDesktopNativeSettings(value = {}, fallback = {}) {
   };
 }
 
+// Older installations could select 20 total copies. Never prune those on upgrade.
+function validSaveRetention(count) {
+  return Number.isInteger(count) && ((count >= 1 && count <= 11) || count === 20);
+}
+
 function sanitizeSettingsForClient(settings = {}, retroAchievementsRuntimeStatus = null) {
   const next = JSON.parse(JSON.stringify(settings || {}));
   next._credentialStatus = {
@@ -786,7 +791,7 @@ function sanitizeSettingsForClient(settings = {}, retroAchievementsRuntimeStatus
   next.desktopNative = normalizeDesktopNativeSettings(settings?.desktopNative);
   next.cloudSaves = {
     enabled: settings?.cloudSaves?.enabled !== false,
-    retentionPerGame: [1, 2, 3, 5, 10, 20].includes(Number(settings?.cloudSaves?.retentionPerGame))
+    retentionPerGame: validSaveRetention(Number(settings?.cloudSaves?.retentionPerGame))
       ? Number(settings.cloudSaves.retentionPerGame)
       : DEFAULT_SAVE_SYNC_RETENTION_PER_GAME,
   };
@@ -922,7 +927,7 @@ function normalizeSettingsForStorage(rawSettings = {}) {
     enabled: Object.hasOwn(incomingCloudSaves, 'enabled')
       ? incomingCloudSaves.enabled === true
       : existingCloudSaves.enabled !== false,
-    retentionPerGame: [1, 2, 3, 5, 10, 20].includes(retentionPerGame)
+    retentionPerGame: validSaveRetention(retentionPerGame)
       ? retentionPerGame
       : DEFAULT_SAVE_SYNC_RETENTION_PER_GAME,
   };
