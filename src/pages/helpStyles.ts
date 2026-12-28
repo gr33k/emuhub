@@ -104,7 +104,7 @@ export const helpStyles = `.emuhub-help {
 .help-system-picture strong { padding-left: 12px; text-align: center; }
 .help-system-logo, .help-system-corner { width: 100%; height: 130px; padding: 12px; object-fit: contain; filter: drop-shadow(0 5px 7px #0008); }
 .help-system-logo { padding: 16px 4px 16px 16px; }
-.help-system-pixel img { width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 5px 7px #0008); }
+.help-system-picture > :only-child { grid-column: 1 / -1; padding: 12px; }
 .help-core-controller { padding: 14px; margin-bottom: 14px; border: 1px solid var(--help-edge); border-radius: 6px; background: rgba(2,11,25,.58); }
 .help-core-controller h3 { margin: 0; font-size: 13px; color: var(--help-accent); }
 .help-core-table-head { color: #9bb0ce; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; min-height: 30px; }

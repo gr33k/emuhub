@@ -50,35 +50,48 @@ function SystemPicker({ id, onChange }: { id: string; onChange: (id: string) => 
   </div>;
 }
 
+// Some wheel themes draw handhelds inside the wallpaper, or use game boxes
+// instead of hardware. Help always needs a standalone picture beside the logo.
+const helpPhotos = new Set([
+  'fds', 'gb', 'gbc', 'gba', 'nds', '3ds', 'vb', 'pokemini', 'lynx', 'segaGG', 'ngp', 'ws',
+  'dreamcast', 'neogeoaes', 'supergrafx', 'vita', 'wiiu', 'switch', 'switch2', 'xbox', 'xbox360',
+]);
+const pcSoftware = new Set(['doom', 'wolf3d', 'quake', 'quake2', 'scummvm', 'lowresnx', 'retro8', 'tic80']);
+
 function SystemPicture({ id }: { id: string }) {
+  const hardware = pcSoftware.has(id) ? 'dos' : id;
+  const bundled = helpPhotos.has(hardware);
   const [wheel, setWheel] = useState<SystemConfig | null>();
   useEffect(() => {
+    if (bundled || wheel !== undefined) return;
     let active = true;
     fetchSystemConfig('main').catch(() => null).then(config => {
       if (active) setWheel(config);
     });
     return () => { active = false; };
-  }, []);
+  }, [bundled, wheel]);
 
-  // Keep the wheel wallpaper out of Help when there's no standalone cutout.
-  const corner = wheel?.items?.[id]?.has_corner ?? wheel?.defaults?.has_corner;
+  const corner = wheel?.items?.[hardware]?.has_corner ?? wheel?.defaults?.has_corner;
+  const photo = bundled ? '/help-systems/' + hardware + '.png'
+    : corner ? assetUrl('main', 'corner', hardware + '.png') : null;
   return <div className="help-system-picture">
-    {wheel !== undefined && <SystemArtwork key={id} id={id} corner={!!corner} />}
+    {(photo || wheel !== undefined) && <SystemArtwork key={id} id={id} photo={photo} hardware={hardware} />}
   </div>;
 }
 
-function SystemArtwork({ id, corner }: { id: string; corner: boolean }) {
+function SystemArtwork({ id, photo, hardware }: { id: string; photo: string | null; hardware: string }) {
   const [showLogo, setShowLogo] = useState(true);
-  const [missingArt, setMissingArt] = useState(false);
+  const [failedPhoto, setFailedPhoto] = useState<string>();
   const name = SYSTEMS[id].name;
   const logo = assetUrl('main', 'logo', id + '.png');
+  const src = photo && photo !== '/placeholder.svg' && !failedPhoto
+    ? photo : '/default-theme/main/corners/' + hardware + '.png';
+  const showPhoto = failedPhoto !== src;
   return <>
     {showLogo && logo !== '/placeholder.svg'
-      ? <img className="help-system-logo" src={logo} alt="" onError={() => setShowLogo(false)} />
+      ? <img className="help-system-logo" src={logo} alt={showPhoto ? '' : name} onError={() => setShowLogo(false)} />
       : <strong>{name}</strong>}
-    {corner && !missingArt
-      ? <img className="help-system-corner" alt={name} src={assetUrl('main', 'corner', id + '.png')} onError={() => setMissingArt(true)} />
-      : <span role="img" aria-label={name}><PlatformIcon systemId={id} className="help-system-pixel size-24" /></span>}
+    {showPhoto && <img className="help-system-corner" alt={hardware === id ? name : 'PC'} src={src} onError={() => setFailedPhoto(src)} />}
   </>;
 }
 
