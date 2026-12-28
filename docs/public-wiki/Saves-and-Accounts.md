@@ -27,4 +27,6 @@ The public release includes the browser. The native rows below describe separate
 3. Start the same title on the intended second client and load that save in the game.
 4. Advance it, exit, and confirm the newer save returns to the first client.
 
-The store retains conflicting stale uploads rather than silently replacing the current revision. Stop when a restore or upload fails and keep the local save. Do not copy a whole emulator installation, firmware folder or virtual hard disk into a cloud-save upload.
+Close the game on one device before starting it on another. If an older session uploads late, the newest confirmed save stays active. Nightly puts the late copy in **Profile > Saves > History** under the usual backup limit. The Web Player pauses sync for that session. Reopen the game to load the current save, or close it everywhere and restore the copy you want from History. A higher revision number can mean a later upload, not more progress.
+
+If EmuHub cannot tell which save the session started from, keep the local copy and review the versions before restoring. Do not copy a whole emulator installation, firmware folder or virtual hard disk into a cloud-save upload.

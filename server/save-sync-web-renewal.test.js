@@ -113,6 +113,7 @@ async function setup(t, { initiallySaved = true } = {}) {
     revokeNextUpload() { forcedUnauthorized = true; },
     get sessionRequests() { return sessionRequests; },
     get pillState() { return pill.dataset.state; },
+    attemptSave(value) { runtimeHandlers.get('saveSaveFiles')(Buffer.from(value)); },
     async upload(value) {
       const result = await new Promise(resolve => {
         uploadDone = resolve;
@@ -134,12 +135,15 @@ test('proactive ticket renewal preserves the last hydrated save as the upload ba
   assert.deepEqual(client.putBases, [1]);
   assert.equal(client.sessionRequests, 2);
   assert.equal(result.conflict, true);
-  assert.equal(client.pillState, 'conflict');
+  assert.equal(client.pillState, 'ready');
+  client.attemptSave('another stale upload');
+  await new Promise(setImmediate);
+  assert.deepEqual(client.putBases, [1]);
   const current = client.readCurrent();
   assert.equal(current.version.id, newer.id);
   assert.equal(current.buffer.toString(), 'newer device save');
   const recovery = client.readVersion(result.version.id);
-  assert.equal(recovery.version.status, 'conflict');
+  assert.equal(recovery.version.status, 'history');
   assert.equal(recovery.buffer.toString(), 'older device progress');
 });
 
@@ -149,6 +153,7 @@ test('401 retry keeps revision zero if the session began before the first remote
   client.revokeNextUpload();
   const result = await client.upload('other session started without a cloud save');
   assert.deepEqual(client.putBases, [0,0]);
+  assert.equal(result.version.status, 'history');
   assert.equal(client.sessionRequests, 2);
   assert.equal(result.conflict, true);
   assert.equal(client.readCurrent().version.id, newer.id);

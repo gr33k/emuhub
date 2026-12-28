@@ -29,7 +29,11 @@ test('runtime save session is guest-safe and frontend-cookie aware', () => {
   assert.match(block, /Arcade score retention is disabled by the EmuHub administrator/);
   assert.match(block, /X-EmuHub-Remote-Session/);
   assert.match(block, /X-EmuHub-Launch-Token/);
-  assert.match(block, /verifyRemoteLaunchToken/);
+  assert.match(block, /verifyRemoteLaunchForRequest\(req, launchToken, launchSessionId\)/);
+  const verifier = serverSource.match(/function verifyRemoteLaunchForRequest\([^]*?\n\}/)?.[0] || '';
+  assert.match(verifier, /verifyRemoteLaunchToken\(CONFIG_DIR, token, sessionId, getRemoteAccessSettings\(\)\)/);
+  assert.match(verifier, /if \(!verified\) return null/);
+  assert.match(verifier, /isPairedSessionAllowed\(req, session,[^\n]+\)\s*\? verified : null/);
   assert.match(block, /SAVE_SYNC_SESSION_MISMATCH/);
 });
 

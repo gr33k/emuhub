@@ -300,7 +300,11 @@
     }
     if (response.status === 409 && payload.code === 'SAVE_SYNC_CONFLICT') {
       state.blocked = true;
-      setStatus('conflict', 'Conflict saved', 'Both copies were preserved. Open Profile to review the conflict.');
+      if (payload.version?.status === 'history') {
+        setStatus('ready', 'Saved to History', 'A newer save is active. Sync paused. Reopen the game to continue from the current save.');
+      } else {
+        setStatus('conflict', 'Conflict saved', 'Both copies were preserved. Open Profile to review the conflict.');
+      }
       return;
     }
     if (!response.ok) throw new Error(payload.error || `Save upload failed (${response.status})`);

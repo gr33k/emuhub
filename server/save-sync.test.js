@@ -570,7 +570,7 @@ test('stale writes preserve both versions and never replace the current save', (
     });
 
     assert.equal(conflict.conflict, true);
-    assert.equal(conflict.version.status, 'conflict');
+    assert.equal(conflict.version.status, 'history');
     assert.equal(conflict.current.revision, second.version.revision);
     assert.deepEqual(harness.store.readCurrentForTicket(ticket.token, USER_A).buffer, Buffer.from('second'));
     assert.deepEqual(harness.store.getVersionForUser(USER_A, conflict.version.id).buffer, conflictBytes);
@@ -580,7 +580,34 @@ test('stale writes preserve both versions and never replace the current save', (
     assert.equal(inventory[0].revision, second.version.revision);
     assert.equal(inventory[0].versionCount, 3);
     assert.deepEqual(harness.store.getVersionForUser(USER_A, first.version.id).buffer, Buffer.from('first'));
-    assert.equal(inventory[0].conflictCount, 1);
+    assert.equal(inventory[0].conflictCount, 0);
+    const replay = harness.store.syncForTicket(ticket.token, USER_A, conflictBytes, { baseRevision: 1 });
+    assert.equal(replay.conflict, true);
+    assert.equal(replay.deduplicated, true);
+    assert.equal(replay.version.id, conflict.version.id);
+    const versions = harness.store.listVersionsForUser(USER_A, second.version.id);
+    assert.equal(versions.length, 3);
+    assert.equal(versions[0].id, second.version.id);
+    assert.equal(versions[1].id, conflict.version.id);
+    const restored = harness.store.restoreVersionForUser(USER_A, conflict.version.id);
+    assert.equal(restored.version.revision, 4);
+    assert.deepEqual(harness.store.readCurrentForTicket(ticket.token, USER_A).buffer, conflictBytes);
+  } finally {
+    harness.close();
+  }
+});
+
+test('unknown and future save bases still require review', () => {
+  const harness = createHarness();
+  try {
+    const ticket = issueSnesTicket(harness.store);
+    const current = harness.store.syncForTicket(ticket.token, USER_A, Buffer.from('current'), { baseRevision: 0 });
+    for (const baseRevision of [undefined, 99]) {
+      const response = harness.store.syncForTicket(ticket.token, USER_A, Buffer.from('unconfirmed'), { baseRevision });
+      assert.equal(response.version.status, 'conflict');
+      assert.equal(response.current.id, current.version.id);
+    }
+    assert.equal(harness.store.listInventory(USER_A)[0].conflictCount, 2);
   } finally {
     harness.close();
   }
