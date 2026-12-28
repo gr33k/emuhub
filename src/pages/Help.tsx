@@ -60,7 +60,7 @@ function SystemPicture({ id }: { id: string }) {
     return () => { active = false; };
   }, []);
 
-  // Some handhelds are part of the wheel scene rather than a separate cutout.
+  // Keep the wheel wallpaper out of Help when there's no standalone cutout.
   const corner = wheel?.items?.[id]?.has_corner ?? wheel?.defaults?.has_corner;
   return <div className="help-system-picture">
     {wheel !== undefined && <SystemArtwork key={id} id={id} corner={!!corner} />}
@@ -69,17 +69,16 @@ function SystemPicture({ id }: { id: string }) {
 
 function SystemArtwork({ id, corner }: { id: string; corner: boolean }) {
   const [showLogo, setShowLogo] = useState(true);
-  const [art, setArt] = useState<'corner' | 'scene' | 'icon'>(corner ? 'corner' : 'scene');
+  const [missingArt, setMissingArt] = useState(false);
   const name = SYSTEMS[id].name;
   const logo = assetUrl('main', 'logo', id + '.png');
   return <>
     {showLogo && logo !== '/placeholder.svg'
       ? <img className="help-system-logo" src={logo} alt="" onError={() => setShowLogo(false)} />
       : <strong>{name}</strong>}
-    {art === 'icon' ? <PlatformIcon systemId={id} className="size-8" /> :
-      <img key={art} className={'help-system-' + art} alt={name}
-        src={art === 'corner' ? assetUrl('main', 'corner', id + '.png') : '/default-theme/main/backgrounds/' + id + '.png'}
-        onError={() => setArt(art === 'corner' ? 'scene' : 'icon')} />}
+    {corner && !missingArt
+      ? <img className="help-system-corner" alt={name} src={assetUrl('main', 'corner', id + '.png')} onError={() => setMissingArt(true)} />
+      : <span role="img" aria-label={name}><PlatformIcon systemId={id} className="help-system-pixel size-24" /></span>}
   </>;
 }
 

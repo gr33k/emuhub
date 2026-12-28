@@ -12,9 +12,9 @@ describe('System controls artwork', () => {
     expect(screen.queryByAltText('gb')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'System controls' }));
     expect(screen.getByRole('combobox', { name: 'System' })).toHaveTextContent('Game Boy');
-    expect(screen.getByAltText('gb')).toHaveAttribute('src', '/default-theme/icons/gb.png');
+    expect(screen.getByRole('combobox', { name: 'System' }).querySelector('img')).toHaveAttribute('src', '/default-theme/icons/gb.png');
     const picture = await screen.findByRole('img', { name: 'Game Boy' });
-    expect(picture).toHaveAttribute('src', '/default-theme/main/backgrounds/gb.png');
+    expect(picture.querySelector('img')).toHaveAttribute('src', '/default-theme/icons/gb.png');
     fireEvent.click(screen.getByRole('button', { name: 'Gamepad' }));
     expect(picture).toBeVisible();
     expect(screen.getByRole('img', { name: /8BitDo SN30 Pro button positions/ })).toBeVisible();
@@ -42,8 +42,9 @@ describe('System controls artwork', () => {
   it('uses the linked system and keeps its name when artwork is unavailable', async () => {
     render(<MemoryRouter initialEntries={['/help?system=psx']}><Help /></MemoryRouter>);
     const picture = await screen.findByRole('img', { name: 'PlayStation' });
-    fireEvent.error(picture);
-    expect(picture).not.toBeInTheDocument();
+    const icon = picture.querySelector('img')!;
+    fireEvent.error(icon);
+    expect(icon).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'System' })).toHaveTextContent('PlayStation');
     expect(screen.getByRole('combobox', { name: 'Core' })).toBeVisible();
   });
