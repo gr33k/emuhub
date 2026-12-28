@@ -35953,6 +35953,22 @@ function collectRawCdBundleFiles(srcPath) {
     return auth?.authSource === 'bearer' && auth.payload?.authOrigin === 'lan_pair'
       && auth.payload.clientId === 'ps5-native' ? auth : null;
   };
+  if (!includeAdminDiagnostics) {
+    require('./ps5-game-digest.cjs').mountGameDigest(server, {
+      json: express.json, configDir: CONFIG_DIR, dataDir: DATA_DIR, romsDir: ROMS_DIR,
+      authenticate(req) {
+        const auth = authenticatePairedPs5(req);
+        if (!auth || !accountStoreReady || !isRemoteClientAllowed(getRemoteAccessSettings(), 'ps5-native')) return null;
+        // An asynchronous lookup can outlive the request middleware's account snapshot.
+        return isPairedSessionAllowed(req, auth.payload, accountStore, accountStore.getUserById(auth.user.id)) ? auth : null;
+      },
+      visible(system, key, source) {
+        if (!isVisibleSystemId(system) || loadHiddenGames(system).has(key)) return false;
+        const game = resolveAccountRuntimeGame(system, key);
+        return game?.gameKey === key && game.game?.source_file === source;
+      },
+    });
+  }
   require('./ps5-switch-catalog.cjs').mountPs5SwitchCatalog(server, {
     configDir: CONFIG_DIR,
     authenticatePaired: authenticatePairedPs5,
