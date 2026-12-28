@@ -73,8 +73,16 @@ export const helpStyles = `.emuhub-help {
 .help-gamepad-panel .help-control-line { grid-template-columns: minmax(55px,30%) minmax(0,1fr); min-height: 55px; }
 .help-core-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .help-selectors { display: flex; justify-content: flex-end; gap: 10px; min-width: 42%; }
-.help-selectors label { display: grid; gap: 5px; flex: 1 1 0; min-width: 0; color: #aac0dc; font-size: 11px; font-weight: 700; }
-.help-selectors select { width: 100%; min-width: 0; height: 37px; padding: 0 11px; border: 1px solid rgba(140,176,226,.48); border-radius: 5px; background: #0c1e37; color: #f2f7ff; color-scheme: dark; font: 600 12px/1.2 "Avenir Next","Helvetica Neue",sans-serif; }
+.help-selectors > label, .help-system-field { display: grid; gap: 5px; flex: 1 1 0; min-width: 0; color: #aac0dc; font-size: 11px; font-weight: 700; }
+.help-selectors select, .help-system-trigger { width: 100%; min-width: 0; height: 37px; padding: 0 11px; border: 1px solid rgba(140,176,226,.48); border-radius: 5px; background: #0c1e37; color: #f2f7ff; color-scheme: dark; font: 600 12px/1.2 "Avenir Next","Helvetica Neue",sans-serif; }
+.help-system-trigger { display: grid; grid-template-columns: auto minmax(0,1fr) auto; text-align: left; gap: 9px; padding-left: 8px; }
+.help-system-trigger > span:nth-child(2) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.help-system-menu { max-height: min(360px, var(--radix-select-content-available-height)); max-width: calc(100vw - 20px); background: #0b172a; color: #edf5ff; border-color: #364e6b; }
+.help-system-menu [role=option] { padding: 6px 28px 6px 6px; cursor: pointer; }
+.help-system-menu [role=option] > .absolute { left: auto; right: 8px; }
+.help-system-menu [data-state=checked] { color: #8de6ff; }
+.help-system-menu [data-highlighted] { background: #183b56; color: white; }
+.help-system-option { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
 .help-selectors option { background: #10233e; color: white; }
 .help-core-body { display: grid; grid-template-columns: minmax(0,1.16fr) minmax(230px,.84fr); gap: 16px; margin-top: 13px; }
 .help-core-list { min-width: 0; }
@@ -87,7 +95,16 @@ export const helpStyles = `.emuhub-help {
 .help-core-row:last-child { border-bottom: 0; }
 .help-core-binding { display: inline-flex; width: fit-content; max-width: 100%; padding: 4px 8px; border: 1px solid rgba(140,176,226,.34); border-radius: 4px; background: rgba(107,145,198,.11); color: #edf5ff; font: 700 11px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap: anywhere; }
 .help-core-action { font-weight: 700; }
-.help-core-reference { min-width: 0; margin-top: 43px; }
+.help-core-reference { min-width: 0; }
+.help-system-picture {
+  display: grid; grid-template-columns: 42% 58%; place-items: center; height: 132px; margin-bottom: 14px;
+  overflow: hidden; border: 1px solid var(--help-edge); border-radius: 6px;
+  background: radial-gradient(ellipse at 72% 90%,var(--portal-accent-soft),transparent 70%),rgba(2,11,25,.64);
+}
+.help-system-picture strong { padding-left: 12px; text-align: center; }
+.help-system-logo, .help-system-corner { width: 100%; height: 130px; padding: 12px; object-fit: contain; filter: drop-shadow(0 5px 7px #0008); }
+.help-system-logo { padding: 16px 4px 16px 16px; }
+.help-system-pixel img { width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 5px 7px #0008); }
 .help-core-controller { padding: 14px; margin-bottom: 14px; border: 1px solid var(--help-edge); border-radius: 6px; background: rgba(2,11,25,.58); }
 .help-core-controller h3 { margin: 0; font-size: 13px; color: var(--help-accent); }
 .help-core-table-head { color: #9bb0ce; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; min-height: 30px; }
@@ -176,8 +193,10 @@ export const helpStyles = `.emuhub-help {
   .help-about-art img { max-width: 300px; }
   .help-credit-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .help-credits-heading { align-items: start; flex-direction: column; }
-  .help-core-body { grid-template-columns: 1fr; }
-  .help-core-reference { margin-top: 0; }
+  .help-core-body { grid-template-columns: minmax(0, 1fr); }
+  .help-core-reference { display: contents; }
+  .help-system-picture { order: -1; margin-bottom: 0; }
+  .help-core-controller { margin-bottom: 0; }
   .help-during-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
