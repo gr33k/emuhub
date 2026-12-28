@@ -80,7 +80,8 @@ it('shows private Switch assets and sends key uploads to the protected endpoint'
   const { container } = render(<BiosManager />);
   fireEvent.click(await screen.findByRole('button', { name: /Nintendo Switch/i }));
   expect(await screen.findByRole('heading', { name: 'Nintendo Switch' })).toBeVisible();
-  expect(screen.getByText(/Private native-client assets.*Asset presence does not prove game compatibility/i)).toBeVisible();
+  expect(screen.getByText(/Automatic setup covers firmware only, not personal key files/)).toBeVisible();
+  expect(screen.getByText(/Keys and firmware are not included in public BIOS bundles/)).toBeVisible();
   fireEvent.click(screen.getAllByRole('button', { name: 'Replace' })[0]);
   const input = container.querySelector('input[type="file"]') as HTMLInputElement;
   const file = new File(['header_key = aabbccddeeff00112233445566778899\n'], 'prod.keys');
