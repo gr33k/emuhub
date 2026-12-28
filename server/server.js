@@ -299,6 +299,7 @@ const {
   snapshotArtifactFiles,
   summarizeExtraCoreMaintenance,
 } = require('./core-maintenance');
+const coreUpdate = require('./core-update-policy');
 const {
   SCUMMVM_VKEYBD_ARCHIVE_ENTRY,
   stageMinimalScummVMPlayerAssets,
@@ -13422,7 +13423,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
     ? options.onCoreProgress
     : null;
   const channel = sanitizeCoreChannel(selectedChannel);
-  const forceCoreRefresh = options.forceCoreRefresh === true;
+  const manifestOnly = ['manifest_changed', 'missing_families'].includes(options.runtimeCheck?.reason);
   const skipExtraCores = options.skipExtraCores === true;
   const channelBase = `${EMULATORJS_CDN_BASE}/${channel}/data/`;
   const githubDataBase = 'https://raw.githubusercontent.com/EmulatorJS/EmulatorJS/main/data/';
@@ -13447,6 +13448,20 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
   // 2. Download runtime files (loader, emulator, css) as one coherent bundle.
   // Never mix loader.js from one source with emulator.min.js from another.
   const runtimeFiles = ['loader.js', 'emulator.min.js', 'emulator.min.css'];
+  const trackedFiles = [...runtimeFiles, 'emulator.css', 'src/emulator.js', 'src/GameManager.js', 'src/compression.js'];
+  const receiptPath = path.join(CONFIG_DIR, 'emulatorjs-runtime-receipt.json');
+  let previous = {};
+  try { previous = JSON.parse(fs.readFileSync(receiptPath, 'utf8')); } catch {}
+  const verifyRuntime = () => {
+    const existing = coreUpdate.receipt(EMULATORJS_DIR, trackedFiles);
+    if (Object.keys(existing).some(name => existing[name] !== previous?.[name])) {
+      throw new Error('Existing Web runtime is custom or unverified. Kept installed files; review the runtime before upgrading.');
+    }
+  };
+  if (options.runtimeCheck && String(version) !== options.runtimeCheck.availableVersion) {
+    throw new Error('Runtime version changed during update. Check again.');
+  }
+  if (!manifestOnly) verifyRuntime();
   const runtimeSources = [
     { base: channelBase, label: `${channel} CDN` },
     { base: githubDataBase, label: 'GitHub main fallback' },
@@ -13455,7 +13470,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
   let selectedRuntimeLabel = null;
   let runtimeFailure = null;
 
-  for (const source of runtimeSources) {
+  for (const source of manifestOnly ? [] : runtimeSources) {
     const tmpRuntimeDir = path.join(EMULATORJS_DIR, `.runtime-download-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     try {
       ensureDirectory(tmpRuntimeDir);
@@ -13478,6 +13493,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
         throw new Error('downloaded emulator.min.js is too small (likely corrupt)');
       }
 
+      verifyRuntime();
       for (const file of runtimeFiles) {
         fs.copyFileSync(path.join(tmpRuntimeDir, file), path.join(EMULATORJS_DIR, file));
       }
@@ -13494,6 +13510,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
     }
   }
 
+  if (manifestOnly) selectedRuntimeBase = channelBase;
   if (!selectedRuntimeBase) {
     throw new Error(`Failed to download a valid EmulatorJS runtime bundle: ${runtimeFailure?.message || 'unknown error'}`);
   }
@@ -13516,6 +13533,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
   ];
   for (const file of srcFiles) {
     const dest = path.join(EMULATORJS_DIR, file);
+    if (manifestOnly || (!trackedFiles.includes(file) && coreUpdate.present(dest))) continue;
     try {
       const { url } = await downloadFirstAvailable(orderedRuntimeBases.map((base) => `${base}${file}`), dest, { rejectHtml: true });
       log(`  ✓ ${file}`);
@@ -13536,6 +13554,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
   for (const cFile of ['extract7z.js', 'extractzip.js', 'libunrar.js', 'libunrar.wasm']) {
     try {
       const primaryDest = path.join(EMULATORJS_DIR, 'compression', cFile);
+      if (manifestOnly || coreUpdate.present(primaryDest)) continue;
       const compressionCandidates = [];
       for (const base of orderedRuntimeBases) {
         compressionCandidates.push(`${base}compression/${cFile}`);
@@ -13546,7 +13565,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
         sanitizeCompressionHelperScript(primaryDest, log);
       }
       const secondaryDest = path.join(EMULATORJS_DIR, 'src', 'compression', cFile);
-      if (primaryDest !== secondaryDest) {
+      if (primaryDest !== secondaryDest && !coreUpdate.present(secondaryDest)) {
         fs.copyFileSync(primaryDest, secondaryDest);
       }
       log(`  ✓ compression/${cFile}`);
@@ -13571,6 +13590,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
   log('Downloading localization files…');
   for (const lFile of locFiles) {
     const dest = path.join(localizationDir, lFile);
+    if (manifestOnly || coreUpdate.present(dest)) continue;
     try {
       await downloadToFile(`${cdnBase}localization/${lFile}`, dest);
       log(`  ✓ localization/${lFile}`);
@@ -13589,8 +13609,10 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
   }
   // Also download retroarch settings language file
   try {
-    await downloadToFile(`${cdnBase}localization/retroarch.json`, path.join(localizationDir, 'retroarch.json'));
-    log(`  ✓ localization/retroarch.json`);
+    if (!manifestOnly && !coreUpdate.present(path.join(localizationDir, 'retroarch.json'))) {
+      await downloadToFile(`${cdnBase}localization/retroarch.json`, path.join(localizationDir, 'retroarch.json'));
+      log(`  ✓ localization/retroarch.json`);
+    }
   } catch {
     if (channel !== 'stable') {
       try {
@@ -13607,7 +13629,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
   let retroArchAssets = null;
   options.onSetupStep?.(2);
   try {
-    retroArchAssets = await ensureRetroArchAssetsAvailable(log, forceCoreRefresh, {
+    retroArchAssets = manifestOnly ? { status: 'unchanged' } : await ensureRetroArchAssetsAvailable(log, false, {
       onProgress: options.onTransferProgress,
     });
   } catch (error) {
@@ -13629,9 +13651,10 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
     });
     if (coresJsonRes.ok) {
       cdnCoreManifest = await coresJsonRes.json();
+      if (!normalizeCdnManifestCoreNames(cdnCoreManifest).length) throw new Error('Invalid CDN manifest');
       // Save manifest locally for CDN core status endpoint
       const manifestPath = path.join(EMULATORJS_DIR, 'cores', 'cores.json');
-      fs.writeFileSync(manifestPath, JSON.stringify(cdnCoreManifest, null, 2));
+      writeFileAtomic(manifestPath, JSON.stringify(cdnCoreManifest, null, 2));
       log(`  ✓ cores.json — ${cdnCoreManifest.length} cores listed`);
     } else {
       log(`  ⚠ cores.json not available (${coresJsonRes.status}), falling back to hardcoded list`);
@@ -13640,17 +13663,26 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
     log(`  ⚠ Failed to fetch cores.json: ${err.message}, falling back to hardcoded list`);
   }
 
+  if (options.runtimeCheck && !normalizeCdnManifestCoreNames(cdnCoreManifest).length) {
+    throw new Error('CDN manifest unavailable; cannot verify changes');
+  }
   // Build unique core list: prefer manifest, fall back to CORE_MAP + known alts
   let uniqueCores;
   if (cdnCoreManifest.length > 0) {
-    uniqueCores = [...new Set(cdnCoreManifest.map(c => c.name))];
+    uniqueCores = normalizeCdnManifestCoreNames(cdnCoreManifest);
   } else {
     const altCores = ['mame2003_plus', 'mame2003', 'desmume2015', 'desmume',
       'parallel_n64', 'nestopia', 'mednafen_psx_hw', 'vice_x64'];
     if (channel === 'nightly') altCores.push('freeintv');
     uniqueCores = [...new Set([...Object.values(CORE_MAP), ...altCores])];
   }
-  uniqueCores = uniqueCores.filter((core) => !UNAVAILABLE_CORES.has(core));
+  // Filter before reports too: a CDN report can mask an installed custom archive.
+  const enabledExtraCoreIds = new Set(loadExtraCoresConfig().enabledCores || []);
+  const coresRoot = path.join(EMULATORJS_DIR, 'cores');
+  uniqueCores = uniqueCores.filter(core => isSafeCoreId(core) && !UNAVAILABLE_CORES.has(core)
+    && !enabledExtraCoreIds.has(core) && !isRetroAchievementsCoreId(core)
+    && !coreUpdate.present(path.join(coresRoot, core + '-manifest.json'))
+    && (!manifestOnly || options.runtimeCheck.newCoreFamilies.includes(core)));
   log(`Downloading ${uniqueCores.length} emulator cores…`);
   let coresDownloaded = 0;
   let coresFailed = 0;
@@ -13691,6 +13723,10 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
 
   for (const [index, core] of uniqueCores.entries()) {
     const reportDest = path.join(EMULATORJS_DIR, 'cores', 'reports', `${core}.json`);
+    if (coreUpdate.present(reportDest)) {
+      emitCoreProgress(index + 1, 'reports', core);
+      continue;
+    }
     const bundledReport = installBundledCdnCoreReport(core, reportDest, log);
     const reportResult = bundledReport.available
       ? { ok: true }
@@ -13704,18 +13740,8 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
     emitCoreProgress(index + 1, 'reports', core);
   }
 
-  // CDN cores are the default. Only skip a CDN core when the user explicitly
-  // enabled an extra-core override with the exact same core ID.
-  const enabledExtraCoreIds = new Set(loadExtraCoresConfig().enabledCores || []);
-
   for (const [index, core] of uniqueCores.entries()) {
     await yieldLoop();
-    // Skip cores handled by extra-core install — CDN variants would shadow shimmed files
-    if (enabledExtraCoreIds.has(core) && isKnownExtraCoreId(core)) {
-      log(`  ⊘ ${core} (handled by extra-core pipeline, skipping CDN variants)`);
-      emitCoreProgress(uniqueCores.length + index + 1, 'cores', core);
-      continue;
-    }
 
     const variants = [
       `${core}-wasm.data`,
@@ -13730,7 +13756,16 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
       await yieldLoop();
       const dest = path.join(EMULATORJS_DIR, 'cores', coreFile);
       const sourceUrl = `${cdnBase}cores/${coreFile}`;
-      const metadataEntry = coreFileMetadata[sourceUrl] || null;
+      if (coreUpdate.present(dest)) {
+        if (!fs.lstatSync(dest).isFile() || !isValidCoreArchive(dest)) {
+          throw new Error('Invalid existing archive preserved for review: ' + coreFile);
+        }
+        variantExisted++;
+        coresDownloaded++;
+        coreVariantsAlreadyCurrent++;
+        unchangedCoreVariants.push(coreFile);
+        continue;
+      }
 
       const bundledArchive = installBundledCdnCoreArchive(coreFile, dest, log);
       if (bundledArchive.available) {
@@ -13747,82 +13782,20 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
         continue;
       }
 
-      const hasValidCachedVariant = fs.existsSync(dest) && fs.statSync(dest).size > 1000 && isValidCoreArchive(dest);
-      if (hasValidCachedVariant && !forceCoreRefresh) {
-        variantExisted++;
-        coresDownloaded++;
-        continue;
-      }
 
-      if (hasValidCachedVariant && forceCoreRefresh) {
-        const localSize = fs.statSync(dest).size;
-        if (!metadataEntry?.lastModified) {
-          try {
-            const head = await fetchHeadMetadata(sourceUrl);
-            if (head.lastModified && head.size && head.size === localSize) {
-              coreFileMetadata[sourceUrl] = {
-                lastModified: head.lastModified,
-                etag: head.etag || null,
-                size: head.size,
-                updatedAt: new Date().toISOString(),
-              };
-              coreFileMetadataDirty = true;
-              variantExisted++;
-              coresDownloaded++;
-              coreVariantsAlreadyCurrent++;
-              unchangedCoreVariants.push(coreFile);
-              continue;
-            }
-          } catch {}
+      const staged = dest + '.incoming-' + crypto.randomUUID();
+      let result;
+      try {
+        result = await tryDownloadToFileWithMetadata(sourceUrl, staged);
+        if (result.ok) {
+          if (!isValidCoreArchive(staged)) throw new Error('Invalid CDN archive: ' + coreFile);
+          fs.copyFileSync(staged, dest, fs.constants.COPYFILE_EXCL);
+        } else if (!result.notFound) {
+          throw new Error('No usable response for ' + coreFile);
         }
-        const tmpDest = `${dest}.download-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        const result = await tryDownloadToFileWithMetadata(sourceUrl, tmpDest, {
-          headers: metadataEntry?.lastModified ? { 'If-Modified-Since': metadataEntry.lastModified } : {},
-          allowNotModified: !!metadataEntry?.lastModified,
-        });
-        if (result.notModified) {
-          try { fs.rmSync(tmpDest, { force: true }); } catch {}
-          if (result.lastModified || result.etag || metadataEntry) {
-            coreFileMetadata[sourceUrl] = {
-              lastModified: result.lastModified || metadataEntry?.lastModified || null,
-              etag: result.etag || metadataEntry?.etag || null,
-              size: localSize,
-              updatedAt: new Date().toISOString(),
-            };
-            coreFileMetadataDirty = true;
-          }
-          variantExisted++;
-          coresDownloaded++;
-          coreVariantsAlreadyCurrent++;
-          unchangedCoreVariants.push(coreFile);
-        } else if (result.ok) {
-          fs.renameSync(tmpDest, dest);
-          coreFileMetadata[sourceUrl] = {
-            lastModified: result.lastModified || null,
-            etag: result.etag || null,
-            size: result.size,
-            updatedAt: new Date().toISOString(),
-          };
-          coreFileMetadataDirty = true;
-          log(`  ↺ ${coreFile} (${(result.size / 1024).toFixed(1)} KB refreshed)`);
-          variantDownloaded++;
-          coresDownloaded++;
-          coreVariantsRefreshed++;
-          updatedCoreVariants.push(coreFile);
-        } else {
-          try { fs.rmSync(tmpDest, { force: true }); } catch {}
-          variantExisted++;
-          coresDownloaded++;
-        }
-        continue;
+      } finally {
+        fs.rmSync(staged, { force: true });
       }
-
-      if (fs.existsSync(dest)) {
-        fs.rmSync(dest, { force: true });
-        log(`  ↺ ${coreFile} (re-downloading invalid cached file)`);
-      }
-
-      const result = await tryDownloadToFileWithMetadata(sourceUrl, dest);
       if (result.ok) {
         coreFileMetadata[sourceUrl] = {
           lastModified: result.lastModified || null,
@@ -13848,9 +13821,11 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
       requiredCoreFamilyIds.push(core);
       log(`  ⚠ ${core}: no required CDN core variant is usable (${variantFailed} unavailable)`);
     } else if (variantFailed > 0) {
-      optionalCoreVariantsUnavailable += variantFailed;
-      optionalUnavailableCoreVariants.push(...failedVariants);
-      log(`  • ${core}: ${variantFailed} optional variant(s) unavailable`);
+      const unexpected = coreUpdate.unexpectedMissing(channel, core, failedVariants,
+        variants.filter(name => !failedVariants.includes(name)));
+      optionalCoreVariantsUnavailable += unexpected.length;
+      optionalUnavailableCoreVariants.push(...unexpected);
+      if (unexpected.length) log(`  • ${core}: ${unexpected.length} optional variant(s) unavailable`);
     }
     // Batch summary for this core
     if (variantExisted > 0 && variantDownloaded === 0) {
@@ -13863,8 +13838,7 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
     for (const assetName of auxiliaryAssets) {
       await yieldLoop();
       const dest = path.join(EMULATORJS_DIR, 'cores', assetName);
-      const hadAsset = fs.existsSync(dest) && fs.statSync(dest).size > 1000;
-      if (hadAsset && !forceCoreRefresh) continue;
+      if (coreUpdate.present(dest)) continue;
       const tmpDest = `${dest}.download-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const result = await tryDownloadToFile(`${cdnBase}cores/${assetName}`, tmpDest, { rejectHtml: true });
       if (result.ok) {
@@ -13886,11 +13860,12 @@ async function downloadEmulatorJsRuntime(progressCallback, selectedChannel = 'st
 
   options.onSetupStep?.(4);
   // 7. Repair emulator.min.js only for stale appended patches/trailing footers.
-  repairEmulatorJsRuntime(log);
+  if (!manifestOnly) repairEmulatorJsRuntime(log);
   const finalRuntimeValidation = validateEmulatorJsRuntime();
   if (!finalRuntimeValidation.valid) {
     throw new Error(`Downloaded runtime bundle is invalid: ${finalRuntimeValidation.reasons.join('; ')}`);
   }
+  if (!manifestOnly) writeFileAtomic(receiptPath, JSON.stringify(coreUpdate.receipt(EMULATORJS_DIR, trackedFiles)));
 
   // 7b. Download enabled extra cores from thec0de.com
   if (!skipExtraCores) {
@@ -17637,6 +17612,7 @@ async function installExtraCore(coreId, options = {}) {
   const stagedDataFile = path.join(tmpDir, `${coreId}-staged-wasm.data`);
   const rollbackDir = path.join(tmpDir, 'rollback');
   let artifactSnapshot = null;
+  let keepRecovery = false;
 
   try {
     ensureDirectory(coresDir);
@@ -17669,6 +17645,16 @@ async function installExtraCore(coreId, options = {}) {
       }
     }
 
+    const checkOwnership = () => {
+      if (options.verifiedUpdate && !loadExtraCoresConfig().enabledCores?.includes(coreId)) {
+        throw new Error('Core disabled during update: ' + coreId);
+      }
+      const reason = coreUpdate.protectedReason(coresDir, coreId, BUNDLED_CDN_CORE_ARCHIVES);
+      if (reason || (isRetroAchievementsCoreId(coreId) && coreUpdate.present(dataFile))) {
+        throw new Error(coreId + ': keeping ' + (reason || 'achievement build'));
+      }
+    };
+    checkOwnership();
     const sevenZip = getSevenZipCommand();
     const bundledCoreDirCandidates = [
       path.join(__dirname, `${coreId}-core`),
@@ -17809,10 +17795,12 @@ async function installExtraCore(coreId, options = {}) {
       throw new Error(`archive validation failed: ${archiveValidation.reasons.join(', ')}`);
     }
 
+    checkOwnership();
     // Snapshot every active artifact only after the staged archive is known-good.
     // All subsequent replacements are atomic and any thrown error restores this set.
     artifactSnapshot = snapshotArtifactFiles(
-      getExtraCoreTransactionArtifactPaths(coreId, coresDir),
+      registerSystems ? getExtraCoreTransactionArtifactPaths(coreId, coresDir)
+        : [...coreUpdate.artifacts(coreId), coreId + '-manifest.json'].map(name => path.join(coresDir, name)),
       rollbackDir,
     );
     copyFileAtomic(stagedDataFile, dataFile);
@@ -17859,7 +17847,8 @@ async function installExtraCore(coreId, options = {}) {
     }
 
     writeExtraCoreReport(coreId);
-    writeExtraCoreManifest(coreId, shimmed.branch, coresDir, sourceInfo);
+    const installedSha256 = coreUpdate.receipt(coresDir, coreUpdate.artifacts(coreId));
+    writeExtraCoreManifest(coreId, shimmed.branch, coresDir, { ...sourceInfo, installedSha256 });
     if (!hasCompleteExtraCore(coreId, coresDir)) {
       throw new Error('installed core failed archive/alias/manifest/report validation');
     }
@@ -17879,6 +17868,7 @@ async function installExtraCore(coreId, options = {}) {
       try {
         await probeStockRetroAchievementsCore({ coresDir, systemId: stockLane.systemId });
       } catch (error) {
+        if (options.verifiedUpdate) throw new Error('Achievement readiness check failed: ' + error.message);
         log('Achievement readiness check failed: ' + error.message);
       }
       invalidateRetroAchievementsRuntimeStatusCache();
@@ -17902,12 +17892,16 @@ async function installExtraCore(coreId, options = {}) {
       } catch (restoreError) {
         const combined = new Error(`${error.message}; rollback failed: ${restoreError.message}`);
         combined.cause = error;
+        combined.message += '; recovery files kept at ' + rollbackDir;
+        keepRecovery = true;
         throw combined;
       }
     }
     throw error;
   } finally {
-    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+    if (!keepRecovery) {
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+    }
     activeExtraCoreInstalls.delete(coreId);
   }
 }
@@ -18548,7 +18542,7 @@ function patchEmulatorJsChunkedFsWritesSource(content) {
 
   const writeBlock = [
     '                    if (fileName.endsWith("/")) {',
-    '                        this.writeFsFileSafely(`/${fileName.replace(/\\/+$/, "")}/.emuhub-dir`, new Uint8Array(0), this.localization("Download Game Data"));',
+    '                        this.gameManager.FS.mkdir(fileName);',
     '                        return;',
     '                    }',
     '                    if (fileName === "!!notCompressedData") {',
@@ -21573,6 +21567,7 @@ function writeExtraCoreManifest(coreId, branch, coresDir = path.join(EMULATORJS_
   );
   const manifest = {
     coreId,
+    installedSha256: sourceField('installedSha256'),
     shimVersion: getExtraCoreShimVersion(coreId),
     archiveFormat: getExpectedExtraCoreArchiveFormat(coreId),
     branch,
@@ -21696,6 +21691,15 @@ function extraCoreNeedsDownload(coreId, catalog = null, coresDir = path.join(EMU
 async function getExtraCoreUpdateStatus(coreId, catalog = null, coresDir = path.join(EMULATORJS_DIR, 'cores'), options = {}) {
   const forceRemoteRefresh = options.forceRemoteRefresh === true;
   const manifestPath = path.join(coresDir, `${coreId}-manifest.json`);
+  const base = coreId + '-wasm.data';
+  const pin = BUNDLED_CDN_CORE_ARCHIVES.get(base);
+  const installedPath = path.join(coresDir, base);
+  if ((isRetroAchievementsCoreId(coreId) && coreUpdate.present(installedPath)) || (pin && fs.lstatSync(installedPath, { throwIfNoEntry: false })?.isFile()
+      && computeFileHashes(installedPath).sha256 === pin.sha256)) {
+    const installed = isNonEmptyFile(installedPath);
+    return { installed, updateAvailable: installed ? false : null, state: installed ? 'known' : 'unknown',
+      reason: installed ? 'bundled_build' : 'missing_bundled_build' };
+  }
   const compatibility = getKnownExtraCoreCompatibilityStatus(coreId, coresDir);
   if (compatibility.complete) {
     let installedAt = null;
@@ -21846,7 +21850,7 @@ async function getExtraCoreUpdateStatus(coreId, catalog = null, coresDir = path.
 
 /**
  * Ensure an extra core has all aliases, report, and manifest. Rebuilds missing pieces.
- * Always recreates aliases to ensure they match the current base archive.
+ * Do not claim unverified aliases or rewrite an already complete install.
  * Returns true if the core is now complete, false otherwise.
  */
 function ensureExtraCoreComplete(coreId, log = () => {}, coresDir = path.join(EMULATORJS_DIR, 'cores')) {
@@ -21875,19 +21879,22 @@ function ensureExtraCoreComplete(coreId, log = () => {}, coresDir = path.join(EM
     }
   } catch {}
 
-  // ALWAYS recreate aliases — unconditionally overwrite to guarantee content matches base
+  if (hasCompleteExtraCore(coreId, coresDir)) return true;
+  if (coreUpdate.protectedReason(coresDir, coreId, BUNDLED_CDN_CORE_ARCHIVES)) return false;
   const aliases = createExtraCoreAliases(coreId, coresDir);
   if (aliases.length > 0) {
     log(`  ✓ ${coreId}: wrote ${aliases.length} alias file(s)`);
   }
 
-  // ALWAYS write report from current base archive hash
-  writeExtraCoreReport(coreId);
+  const report = path.join(coresDir, 'reports', coreId + '.json');
+  if (!coreUpdate.present(report)) writeExtraCoreReport(coreId);
 
   // ALWAYS write manifest from current base archive
   const inspection = inspectShimmedCoreArchive(path.join(coresDir, `${coreId}-wasm.data`), coreId);
   const branch = inspection.valid ? detectShimmedCoreBranch(inspection.content) : 'unknown';
-  writeExtraCoreManifest(coreId, branch, coresDir);
+  writeExtraCoreManifest(coreId, branch, coresDir, {
+    installedSha256: coreUpdate.receipt(coresDir, coreUpdate.artifacts(coreId)),
+  });
   log(`  ✓ ${coreId}: manifest written (v${getExtraCoreShimVersion(coreId)})`);
 
   return true;
@@ -39416,7 +39423,9 @@ mgmt.get('/api/admin/theme/optimize-existing-wallpapers-active', (req, res) => {
 
 mgmt.post('/api/admin/update-cores', guardConfigCheck, (req, res) => {
   const channel = sanitizeCoreChannel(req.body?.coreChannel || getConfiguredCoreChannel());
-  const job = startCoreUpdateJob(channel);
+  const selection = coreUpdate.selection(req.body, loadExtraCoresConfig().enabledCores || []);
+  if (!selection) return res.status(400).json({ error: 'Reload Admin and check core updates again.' });
+  const job = startCoreUpdateJob(channel, selection);
   res.json({ jobId: job.id, status: job.status, mode: job.mode });
 });
 
@@ -39578,7 +39587,11 @@ async function getCdnLaneUpdateStatus(requestedChannel) {
   const installedVersion = String(installedMeta?.version || '').trim() || null;
   const localCoreSet = new Set(localCoreNames);
   const remoteCoreSet = new Set(remoteCoreNames);
-  const newCoreFamilies = remoteCoreNames.filter((coreId) => !localCoreSet.has(coreId));
+  const extras = new Set(loadExtraCoresConfig().enabledCores || []);
+  const missing = new Set(listConfigEntries().map(entry => CORE_MAP[entry.id])
+    .filter(id => remoteCoreSet.has(id) && !extras.has(id) && !isCorePresent(id)
+      && !coreUpdate.present(path.join(EMULATORJS_DIR, 'cores', id + '-manifest.json'))));
+  const newCoreFamilies = remoteCoreNames.filter((coreId) => !localCoreSet.has(coreId) || missing.has(coreId));
   const removedCoreFamilies = localCoreNames.filter((coreId) => !remoteCoreSet.has(coreId));
   let reason = 'current';
   if (!hasCompleteEmulatorJsRuntime() || !installedVersion || localCoreNames.length === 0) {
@@ -39587,6 +39600,8 @@ async function getCdnLaneUpdateStatus(requestedChannel) {
     reason = 'channel_changed';
   } else if (installedVersion !== availableVersion) {
     reason = 'version_changed';
+  } else if (missing.size) {
+    reason = 'missing_families';
   } else if (newCoreFamilies.length > 0 || removedCoreFamilies.length > 0) {
     reason = 'manifest_changed';
   }
@@ -42557,7 +42572,49 @@ function startConfigCheckJob(channel, mode) {
   return job;
 }
 
-function startCoreUpdateJob(channel) {
+async function updateCheckedRuntime(log, channel, options) {
+  const rollback = fs.mkdtempSync(path.join(EMULATORJS_DIR, '.update-'));
+  const paths = [
+    ...EMULATORJS_REQUIRED_RUNTIME_FILES, 'src/GameManager.js', 'src/compression.js', 'cores/cores.json',
+  ].map(name => path.join(EMULATORJS_DIR, name));
+  paths.push(path.join(CONFIG_DIR, 'emulatorjs-cores.json'), path.join(CONFIG_DIR, 'emulatorjs-runtime-receipt.json'));
+  let snapshot;
+  let keep = false;
+  try {
+    if (paths.some(file => fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink())) {
+      throw new Error('Custom runtime link detected. No changes made.');
+    }
+    snapshot = snapshotArtifactFiles(paths, rollback);
+    const meta = await downloadEmulatorJsRuntime(log, channel, options);
+    if (meta.requiredCoreFamiliesFailed || meta.retroArchAssets?.status === 'unavailable') {
+      throw new Error('Required runtime files unavailable: ' + (meta.requiredCoreFamilyIds?.join(', ') || 'RetroArch assets'));
+    }
+    const runtime = fs.readFileSync(path.join(EMULATORJS_DIR, 'emulator.min.js'), 'utf8');
+    if (!runtime.includes('mednafen_supergrafx-ra-casual')) {
+      throw new Error('Web runtime failed the SuperGrafx compatibility check');
+    }
+    return meta;
+  } catch (error) {
+    if (snapshot) {
+      try {
+        restoreArtifactFiles(snapshot.filter(({ filePath, existed, backupPath }) => {
+          if (!coreUpdate.present(filePath)) return existed;
+          return !existed || !fs.readFileSync(filePath).equals(fs.readFileSync(backupPath));
+        }));
+        computeRuntimeRevision();
+        invalidateCoreStatusCache();
+      } catch (restoreError) {
+        keep = true;
+        throw new Error(error.message + '; recovery files kept at ' + rollback + ': ' + restoreError.message);
+      }
+    }
+    throw error;
+  } finally {
+    if (!keep) fs.rmSync(rollback, { recursive: true, force: true });
+  }
+}
+
+function startCoreUpdateJob(channel, selection) {
   if (activeConfigJob && activeConfigJob.status === 'running') return activeConfigJob;
 
   const job = {
@@ -42624,11 +42681,13 @@ function startCoreUpdateJob(channel) {
     console.log('[EmuHub] ▶ Update Cores started (background)');
     serverLog('info', 'update-cores', 'Update Cores started (background)');
     try {
-      jobLog('Starting full core refresh: CDN runtime, CDN core variants, and enabled extra cores...', {
-        phaseId: 'cdn',
-      });
-      const meta = await downloadEmulatorJsRuntime(detailLog, channel, {
-        forceCoreRefresh: true,
+      const runtimeCheck = selection.includeRuntime ? await getCdnLaneUpdateStatus(channel) : null;
+      if (selection.includeRuntime && runtimeCheck.updateAvailable == null) {
+        throw new Error(runtimeCheck.checkError || 'Unable to verify Web runtime update');
+      }
+      const refreshRuntime = runtimeCheck?.updateAvailable === true;
+      const meta = refreshRuntime ? await updateCheckedRuntime(detailLog, channel, {
+        runtimeCheck,
         skipExtraCores: true,
         skipDolphinBundle: true,
         onTransferProgress: (transfer) => pushEvent(
@@ -42652,22 +42711,23 @@ function startCoreUpdateJob(channel) {
             progress,
           },
         ),
-      });
-      invalidateCoreStatusCache();
+      }) : { retroArchAssets: { status: 'unchanged' } };
+      if (refreshRuntime) invalidateCoreStatusCache();
       const requiredCdnFailures = meta.requiredCoreFamiliesFailed || 0;
       const optionalCdnUnavailable = meta.optionalCoreVariantsUnavailable || 0;
       const retroArchAssetsFailed = meta.retroArchAssets?.status === 'unavailable';
       const cdnStatus = requiredCdnFailures > 0 || retroArchAssetsFailed
         ? 'error'
         : (optionalCdnUnavailable > 0 ? 'warn' : 'ok');
-      sendStep('Refresh CDN cores', cdnStatus,
+      if (!refreshRuntime) sendStep('Web runtime', 'skipped', 'No runtime changes requested or needed', { phaseId: 'cdn' });
+      else sendStep('Refresh CDN cores', cdnStatus,
         `${meta.channel} v${meta.version} — ${meta.coreVariantsRefreshed || 0} refreshed, ${meta.coreVariantsAlreadyCurrent || 0} current, ${requiredCdnFailures} required families failed, ${optionalCdnUnavailable} optional variants unavailable; RetroArch assets ${meta.retroArchAssets?.status || 'unknown'}`, {
           phaseId: 'cdn',
           issues: cdnStatus === 'ok' ? [] : buildCdnMaintenanceIssues(meta, cdnStatus),
         });
 
-      const extraConfig = loadExtraCoresConfig();
-      const enabledExtras = extraConfig.enabledCores || [];
+      const enabled = new Set(loadExtraCoresConfig().enabledCores || []);
+      const enabledExtras = selection.coreIds.filter(id => enabled.has(id));
       const extraResults = {
         current: [],
         refreshed: [],
@@ -42712,7 +42772,7 @@ function startCoreUpdateJob(channel) {
               continue;
             }
 
-            if (updateStatus.state === 'unknown' || updateStatus.updateAvailable === null) {
+            if (updateStatus.state === 'unknown' || typeof updateStatus.updateAvailable !== 'boolean') {
               const message = updateStatus.checkError || updateStatus.reason || 'update status unknown';
               extraResults.checkFailed.push({ coreId, message, code: 'check_failed' });
               serverLog('error', 'update-cores-extra', `${coreId}: update check failed: ${message}`);
@@ -42729,8 +42789,9 @@ function startCoreUpdateJob(channel) {
               await installExtraCore(coreId, {
                 log: detailLog,
                 patchRuntime: false,
-                registerSystems: true,
+                registerSystems: false,
                 skipIfCurrent: false,
+                verifiedUpdate: true,
               });
               if (!hasCompleteExtraCore(coreId)) {
                 throw new Error('installed package failed archive/alias/manifest/report revalidation');
@@ -42744,11 +42805,12 @@ function startCoreUpdateJob(channel) {
             }
           }
         }
-        const mainSystems = rebuildMainConfigFromRegisteredSystems();
-        invalidateConfigCache();
-        detailLog(`Rebuilt main.json (${mainSystems.length} systems)`);
+        if (extraResults.refreshed.length) {
+          invalidateCoreStatusCache();
+          computeRuntimeRevision();
+        }
       } else {
-        jobLog('No enabled extra cores to refresh.', { phaseId: 'extra' });
+        jobLog('No extra cores selected.', { phaseId: 'extra' });
       }
 
       const extraSummary = summarizeExtraCoreMaintenance(extraResults);
@@ -42768,29 +42830,31 @@ function startCoreUpdateJob(channel) {
             : [],
         });
 
-      try {
-        const dolphinBundle = await ensureDolphinSystemBundleIfNeeded(detailLog);
-        if (dolphinBundle.checked) {
-          sendStep('Refresh Dolphin system bundle', 'ok', `dolphin-sys.zip ${(dolphinBundle.size / 1024 / 1024).toFixed(2)} MB`, {
-            phaseId: 'dolphin',
-          });
-        } else {
-          sendStep('Refresh Dolphin system bundle', 'skipped', 'Dolphin is not enabled for any configured system', {
-            phaseId: 'dolphin',
-          });
+      if (extraResults.refreshed.includes('dolphin')) {
+        try {
+          const dolphinBundle = await ensureDolphinSystemBundleIfNeeded(detailLog);
+          if (dolphinBundle.checked) {
+            sendStep('Refresh Dolphin system bundle', 'ok', `dolphin-sys.zip ${(dolphinBundle.size / 1024 / 1024).toFixed(2)} MB`, {
+              phaseId: 'dolphin',
+            });
+          } else {
+            sendStep('Refresh Dolphin system bundle', 'skipped', 'Dolphin is not enabled for any configured system', {
+              phaseId: 'dolphin',
+            });
+          }
+        } catch (err) {
+          sendStep('Refresh Dolphin system bundle', 'warn', err.message, { phaseId: 'dolphin' });
         }
-      } catch (err) {
-        sendStep('Refresh Dolphin system bundle', 'warn', err.message, { phaseId: 'dolphin' });
       }
 
-      const stockRetroAchievementsCapabilities = await scheduleStockRetroAchievementsCoreCapabilityRefresh({
-        coresDir: EMULATORJS_CORES_DIR,
-      });
+      const stockRetroAchievementsCapabilities = refreshRuntime
+        ? await scheduleStockRetroAchievementsCoreCapabilityRefresh({ coresDir: EMULATORJS_CORES_DIR })
+        : {};
       const stockRetroAchievementsReady = Object.values(stockRetroAchievementsCapabilities)
         .filter((result) => result.ready === true).length;
       const stockRetroAchievementsFailed = Object.values(stockRetroAchievementsCapabilities).length
         - stockRetroAchievementsReady;
-      sendStep(
+      if (refreshRuntime) sendStep(
         'Qualify stock RetroAchievements cores',
         stockRetroAchievementsFailed > 0 ? 'warn' : 'ok',
         `${stockRetroAchievementsReady} ready, ${stockRetroAchievementsFailed} unavailable`,
@@ -42808,8 +42872,7 @@ function startCoreUpdateJob(channel) {
         `extra checks failed: ${extraSummary.checkFailed}`,
         `extra not attempted: ${extraSummary.notAttempted}`,
         `extra refreshes failed: ${extraSummary.refreshFailed}`,
-        `RetroAchievements stock cores ready: ${stockRetroAchievementsReady}`,
-        `RetroAchievements stock cores unavailable: ${stockRetroAchievementsFailed}`,
+        ...(refreshRuntime ? [`RetroAchievements: ${stockRetroAchievementsReady} ready, ${stockRetroAchievementsFailed} unavailable`] : []),
       ];
       sendStep('Update Cores summary', 'info', summaryParts.join(' • '), { phaseId: 'summary' });
       const updatedCdnFamilies = (meta.updatedCoreVariants || []).map((fileName) => (

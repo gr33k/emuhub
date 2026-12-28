@@ -40,6 +40,18 @@ test('adds the isolated PCE companion to the readable no-generated-cue family', 
   assert.ok(result.content.includes(PCE_SOURCE_REPLACEMENT));
 });
 
+test('SuperGrafx cartridge stays a cartridge after fresh and prepatched runtime updates', () => {
+  for (const sep of [',', ', ']) {
+    for (const cores of [['mednafen_pce'], ['mednafen_pce', 'mednafen_pce_fast-ra-casual']]) {
+      const input = '[' + [...cores, 'smsplus'].map(id => JSON.stringify(id)).join(sep) + ']';
+      const {content} = patchEmulatorJsGpgxCueGuard(input);
+      const ids = JSON.parse(content);
+      assert.deepEqual(ids, ['mednafen_pce', 'mednafen_pce_fast-ra-casual', 'mednafen_supergrafx-ra-casual', 'smsplus']);
+      assert.equal(patchEmulatorJsGpgxCueGuard(content).changed, false);
+    }
+  }
+});
+
 test('cue guard patch is idempotent and leaves unrelated runtime text unchanged', () => {
   const once = patchEmulatorJsGpgxCueGuard(`${MINIFIED_ANCHOR},${PCE_MINIFIED_ANCHOR}`).content;
   assert.deepEqual(patchEmulatorJsGpgxCueGuard(once), { content: once, changed: false });

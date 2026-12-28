@@ -619,6 +619,29 @@ describe('AdminDashboard approved overview', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([input, init]) => (
       requestPath(input) === '/api/admin/update-cores' && init?.method === 'POST'
     ))).toBe(true));
+    const request = fetchMock.mock.calls.find(([url]) => requestPath(url) === '/api/admin/update-cores');
+    expect(JSON.parse(String(request?.[1]?.body))).toEqual({
+      coreChannel: 'stable', coreIds: ['dolphin', 'pcsx2'], includeRuntime: true,
+    });
+  });
+
+  it('requests only the available extra without a runtime refresh', async () => {
+    const fetchMock = createFetch({
+      updateResponses: [{ body: {
+        success: true,
+        cdn: { channel: 'stable', updateAvailable: false },
+        updates: { fceumm: { updateAvailable: true }, pcsx2: { updateAvailable: false } },
+        summary: { updatesAvailable: 1, cdnUpdateAvailable: false, extraUpdatesAvailable: 1, checkFailed: 0 },
+      } }],
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Check core updates' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Install core updates' }));
+    const request = fetchMock.mock.calls.find(([url]) => requestPath(url) === '/api/admin/update-cores');
+    expect(JSON.parse(String(request?.[1]?.body))).toEqual({
+      coreChannel: 'stable', coreIds: ['fceumm'], includeRuntime: false,
+    });
   });
 
   it('shows warning steps and structured issues in Attention needed without opening raw activity', async () => {

@@ -752,9 +752,9 @@ export default function AdminDashboard() {
   const mediaCoveragePercent = totalMediaAssets > 0
     ? Math.round((presentMediaAssets / totalMediaAssets) * 100)
     : 0;
-  const extraCoreUpdateIds = Object.entries(extraCoreUpdates)
-    .filter(([, status]) => status.updateAvailable)
-    .map(([coreId]) => coreId);
+  const extraCoreUpdateIds = useMemo(() => Object.entries(extraCoreUpdates)
+    .filter(([, status]) => status.updateAvailable === true)
+    .map(([coreId]) => coreId), [extraCoreUpdates]);
   const cdnLaneUpdateAvailable = cdnLaneUpdate?.updateAvailable === true;
   const totalUpdateCount = extraCoreUpdateIds.length + (cdnLaneUpdateAvailable ? 1 : 0);
   const policyLabel = remotePolicy === 'auth_required'
@@ -820,7 +820,7 @@ export default function AdminDashboard() {
       const res = await fetch(`${API_BASE}/api/admin/update-cores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ coreChannel }),
+        body: JSON.stringify({ coreChannel, coreIds: extraCoreUpdateIds, includeRuntime: cdnLaneUpdateAvailable }),
       });
       const data = await res.json();
       if (res.ok && data.jobId) {
@@ -843,7 +843,7 @@ export default function AdminDashboard() {
       setCoreRefreshRunning(false);
       setJobOutcome('error');
     }
-  }, [connectSSE, coreChannel]);
+  }, [connectSSE, coreChannel, extraCoreUpdateIds, cdnLaneUpdateAvailable]);
 
   const attentionItems = useMemo<AttentionItem[]>(() => {
     const items: AttentionItem[] = [];
@@ -1018,7 +1018,7 @@ export default function AdminDashboard() {
       : updateCheckState === 'loading' ? 'Checking for updates…'
         : updateCheckState === 'error' ? 'Update check unavailable'
           : updateCheckState === 'idle' ? 'Not checked yet'
-            : totalUpdateCount > 0 ? `${totalUpdateCount} update${totalUpdateCount === 1 ? '' : 's'} ready` : 'Up to date';
+            : totalUpdateCount > 0 ? `${totalUpdateCount} update${totalUpdateCount === 1 ? '' : 's'} ready: ${[...(cdnLaneUpdateAvailable ? ['Web runtime'] : []), ...extraCoreUpdateIds].join(', ')}` : 'Up to date';
 
   return (
     <div className="w-full min-w-0 space-y-3.5 pb-2">
@@ -1359,7 +1359,7 @@ export default function AdminDashboard() {
               <AttentionSummaryRow count={missingConfigCount} label="systems needing configuration" href="/configs" />
               <div className="flex min-h-10 items-center gap-2 text-[11px]">
                 <span className={`size-1.5 shrink-0 rounded-full ${updateCheckState === 'idle' || updateCheckState === 'loading' ? 'bg-slate-500' : updateCheckState === 'error' ? 'bg-red-400' : totalUpdateCount > 0 ? 'bg-primary' : 'bg-emerald-400'}`} />
-                <span className="text-slate-300">{updateCheckState === 'idle' ? 'Update check not run yet' : updateCheckState === 'error' ? 'Update check unavailable' : updateCheckState === 'loading' ? 'Checking emulator updates' : totalUpdateCount > 0 ? `${totalUpdateCount} emulator updates available` : 'Emulators up to date'}</span>
+                <span className="text-slate-300">{updateCheckState === 'idle' ? 'Update check not run yet' : updateCheckState === 'error' ? 'Update check unavailable' : updateCheckState === 'loading' ? 'Checking emulator updates' : totalUpdateCount > 0 ? `${totalUpdateCount} emulator update${totalUpdateCount === 1 ? '' : 's'} available` : 'Emulators up to date'}</span>
               </div>
             </div>
           </section>
