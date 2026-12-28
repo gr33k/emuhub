@@ -94,9 +94,9 @@ function preloadAdminPage(url: string) {
 }
 
 function AdminSidebar() {
-  const { state } = useSidebar();
+  const { state, isMobile } = useSidebar();
   const location = useLocation();
-  const collapsed = state === 'collapsed';
+  const collapsed = !isMobile && state === 'collapsed';
   const usersSelected = location.pathname === '/settings' && new URLSearchParams(location.search).get('tab') === 'users';
   const [savedFrontendUrl, setSavedFrontendUrl] = useState('');
   const runtime = (window as Window & {
@@ -123,19 +123,17 @@ function AdminSidebar() {
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
       <SidebarContent>
-        <SidebarGroup className="pb-1">
-          <SidebarGroupLabel className="h-auto px-0 py-1 group-data-[collapsible=icon]:hidden">
-            {!collapsed && (
-              <div className="flex min-h-[72px] w-full items-center justify-center px-2 py-3">
-                <img
-                  src={EMUHUB_LOGO_URL}
-                  alt="EmuHub"
-                  className="h-auto w-full max-w-[220px] object-contain drop-shadow-[0_0_18px_rgba(37,99,235,0.18)]"
-                />
-              </div>
-            )}
-          </SidebarGroupLabel>
-        </SidebarGroup>
+        {!collapsed && (
+          <div className="admin-brand-tile grid aspect-[8/5] w-full shrink-0 place-items-center">
+            <img
+              src={EMUHUB_LOGO_URL}
+              alt="EmuHub"
+              width={2030}
+              height={775}
+              className="h-auto w-[86%] drop-shadow-[0_0_18px_rgba(37,99,235,0.18)]"
+            />
+          </div>
+        )}
 
         {navGroups.map((group) => (
           <SidebarGroup key={group.label} className="py-1.5">
