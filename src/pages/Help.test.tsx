@@ -6,6 +6,49 @@ import Help from './Help';
 
 afterEach(cleanup);
 
+describe('System controls artwork', () => {
+  it('loads only the selected system on the controls tab and preserves it across input views', async () => {
+    render(<MemoryRouter><Help /></MemoryRouter>);
+    expect(screen.queryByAltText('gb')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'System controls' }));
+    expect(screen.getByRole('combobox', { name: 'System' })).toHaveTextContent('Game Boy');
+    expect(screen.getByAltText('gb')).toHaveAttribute('src', '/default-theme/icons/gb.png');
+    const picture = await screen.findByRole('img', { name: 'Game Boy' });
+    expect(picture).toHaveAttribute('src', '/default-theme/main/backgrounds/gb.png');
+    fireEvent.click(screen.getByRole('button', { name: 'Gamepad' }));
+    expect(picture).toBeVisible();
+    expect(screen.getByRole('img', { name: /8BitDo SN30 Pro button positions/ })).toBeVisible();
+  });
+
+  it('focuses the typed system before Enter and resets the prior core', async () => {
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = () => {};
+    try {
+      render(<MemoryRouter initialEntries={['/help?system=psx&core=pcsx_rearmed']}><Help /></MemoryRouter>);
+      const picker = screen.getByRole('combobox', { name: 'System' });
+      fireEvent.keyDown(picker, { key: 'Enter' });
+      const gameBoy = await screen.findByRole('option', { name: 'Game Boy' });
+      expect(gameBoy.querySelector('img')).toHaveAttribute('src', '/default-theme/icons/gb.png');
+      for (const key of 'game boy') fireEvent.keyDown(document.activeElement!, { key });
+      expect(gameBoy).toHaveFocus();
+      fireEvent.keyDown(gameBoy, { key: 'Enter' });
+      expect(picker).toHaveTextContent('Game Boy');
+      expect(screen.getByRole('combobox', { name: 'Core' })).not.toHaveValue('pcsx_rearmed');
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('uses the linked system and keeps its name when artwork is unavailable', async () => {
+    render(<MemoryRouter initialEntries={['/help?system=psx']}><Help /></MemoryRouter>);
+    const picture = await screen.findByRole('img', { name: 'PlayStation' });
+    fireEvent.error(picture);
+    expect(picture).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'System' })).toHaveTextContent('PlayStation');
+    expect(screen.getByRole('combobox', { name: 'Core' })).toBeVisible();
+  });
+});
+
 describe('Help branding and project information', () => {
   it('uses the Retro Paradise lockup, project links, and independent-project credits', () => {
     render(<MemoryRouter><Help /></MemoryRouter>);

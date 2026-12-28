@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SYSTEMS } from '@/config/systems';
+import { assetUrl, fetchSystemConfig, type SystemConfig } from '@/config/api';
+import PlatformIcon from '@/components/PlatformIcon';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getHelpControlGuide } from '@/lib/helpControlGuide';
 import { resolvePlayerControlProfile } from '@/lib/playerControlProfiles';
 import { readStoredPortalTheme } from '@/lib/portalTheme';
@@ -9,6 +12,77 @@ import { ControllerDiagram } from '@/components/help/ControllerDiagram';
 import { HelpGlyph } from '@/components/help/HelpGlyph';
 
 const systems = Object.values(SYSTEMS).sort((a, b) => a.name.localeCompare(b.name));
+
+function SystemPicker({ id, onChange }: { id: string; onChange: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const search = useRef({ prefix: '', time: 0 });
+  // Radix defers typeahead focus until after a fast Enter can unmount the options.
+  const focusMatch = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.key.length !== 1) return;
+    const prefix = event.timeStamp - search.current.time < 1000 ? search.current.prefix : '';
+    if (!prefix && event.key === ' ') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const next = prefix + event.key.toLowerCase();
+    search.current = { prefix: next, time: event.timeStamp };
+    const options = event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]');
+    Array.from(options).find(row => row.textContent?.toLowerCase().startsWith(next))?.focus();
+  };
+  return <div className="help-system-field">
+    <label htmlFor="help-system">System</label>
+    <Select value={id} onValueChange={onChange} open={open} onOpenChange={value => {
+      search.current.prefix = '';
+      setOpen(value);
+    }}>
+      <SelectTrigger id="help-system" aria-label="System" className="help-system-trigger">
+        <span aria-hidden="true"><PlatformIcon systemId={id} className="size-6" /></span>
+        <SelectValue>{SYSTEMS[id].name}</SelectValue>
+      </SelectTrigger>
+      <SelectContent className="help-system-menu" collisionPadding={10} onKeyDownCapture={focusMatch}>
+        {systems.map(system => <SelectItem key={system.id} value={system.id} textValue={system.name}>
+          <span className="help-system-option">
+            {open && <span aria-hidden="true"><PlatformIcon systemId={system.id} className="size-6" loading="lazy" /></span>}
+            {system.name}
+          </span>
+        </SelectItem>)}
+      </SelectContent>
+    </Select>
+  </div>;
+}
+
+function SystemPicture({ id }: { id: string }) {
+  const [wheel, setWheel] = useState<SystemConfig | null>();
+  useEffect(() => {
+    let active = true;
+    fetchSystemConfig('main').catch(() => null).then(config => {
+      if (active) setWheel(config);
+    });
+    return () => { active = false; };
+  }, []);
+
+  // Some handhelds are part of the wheel scene rather than a separate cutout.
+  const corner = wheel?.items?.[id]?.has_corner ?? wheel?.defaults?.has_corner;
+  return <div className="help-system-picture">
+    {wheel !== undefined && <SystemArtwork key={id} id={id} corner={!!corner} />}
+  </div>;
+}
+
+function SystemArtwork({ id, corner }: { id: string; corner: boolean }) {
+  const [showLogo, setShowLogo] = useState(true);
+  const [art, setArt] = useState<'corner' | 'scene' | 'icon'>(corner ? 'corner' : 'scene');
+  const name = SYSTEMS[id].name;
+  const logo = assetUrl('main', 'logo', id + '.png');
+  return <>
+    {showLogo && logo !== '/placeholder.svg'
+      ? <img className="help-system-logo" src={logo} alt="" onError={() => setShowLogo(false)} />
+      : <strong>{name}</strong>}
+    {art === 'icon' ? <PlatformIcon systemId={id} className="size-8" /> :
+      <img key={art} className={'help-system-' + art} alt={name}
+        src={art === 'corner' ? assetUrl('main', 'corner', id + '.png') : '/default-theme/main/backgrounds/' + id + '.png'}
+        onError={() => setArt(art === 'corner' ? 'scene' : 'icon')} />}
+  </>;
+}
+
 type ControllerFamily = '8bitdo' | 'xbox' | 'playstation';
 type InputView = 'keyboard' | 'gamepad';
 const families: Record<ControllerFamily, { label: string; open: string; back: string; menu: string }> = {
@@ -54,7 +128,7 @@ export default function Help() {
   const requestedSection = params.get('topic') || window.location.hash.slice(1) || (params.has('system') ? 'core-controls' : 'wheel');
   const activeSection = sectionLinks.some(({ id }) => id === requestedSection) ? requestedSection : 'wheel';
   const requestedSystem = params.get('system') || '';
-  const systemId = SYSTEMS[requestedSystem] ? requestedSystem : 'gb';
+  const systemId = Object.prototype.hasOwnProperty.call(SYSTEMS, requestedSystem) ? requestedSystem : 'gb';
   const profile = resolvePlayerControlProfile(systemId);
   const requestedCore = params.get('core') || '';
   const coreId = profile.cores.includes(requestedCore) ? requestedCore : profile.primaryCore;
@@ -162,11 +236,7 @@ export default function Help() {
           <div className="help-core-top">
             <div><h2>System controls</h2><p>Choose a system and core to see its starting keyboard and gamepad layout.</p></div>
             <div className="help-selectors">
-              <label>System
-                <select aria-label="System" value={systemId} onChange={(event) => selectSystem(event.target.value)}>
-                  {systems.map((system) => <option key={system.id} value={system.id}>{system.name}</option>)}
-                </select>
-              </label>
+              {activeSection === 'core-controls' && <SystemPicker id={systemId} onChange={selectSystem} />}
               <label>Core / emulator
                 <select aria-label="Core" value={coreId} onChange={(event) => selectCore(event.target.value)}>
                   {profile.cores.map((core) => <option key={core} value={core}>{core}{core === profile.primaryCore ? ' · default' : ''}</option>)}
@@ -189,6 +259,7 @@ export default function Help() {
               </div>
             </div>
             <div className="help-core-reference">
+              {activeSection === 'core-controls' && <SystemPicture id={systemId} />}
               {inputView === 'gamepad' && <div className="help-core-controller">
                 <div className="help-pad-heading"><h3>Your controller</h3>{familySwitch}</div>
                 <div className="help-controller-art"><ControllerDiagram family={family} /></div>
