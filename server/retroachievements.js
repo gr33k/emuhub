@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { buildRetroAchievementsMediaUrl } = require('./retroachievements-media');
 
 const DEFAULT_CONNECT_HOST = 'https://retroachievements.org';
 const DEFAULT_TICKET_TTL_MS = 8 * 60 * 60 * 1000;
@@ -304,7 +305,9 @@ function extractResourceMetadata(items, ids, label, { achievement = false } = {}
     const title = normalizeRuntimeEventText(item?.Title, 160);
     const description = normalizeRuntimeEventText(item?.Description, MAX_RUNTIME_EVENT_TEXT_BYTES);
     const points = achievement ? normalizeUint(item?.Points ?? 0) : 0;
+    const badge = String(item?.BadgeName ?? '');
     metadata.set(id, Object.freeze({
+      ...(achievement && /^[0-9]{1,12}$/.test(badge) ? { badgeUrl: buildRetroAchievementsMediaUrl(badge) } : {}),
       title,
       description,
       points: achievement && points !== null ? Math.min(points, 100_000) : 0,
@@ -600,7 +603,7 @@ class RetroAchievementsBroker {
     };
   }
 
-  getRuntimeEvents(userId, ticket, afterSequence = 0) {
+  getRuntimeEvents(userId, ticket, afterSequence = 0, achievement) {
     const ownerId = normalizeUserId(userId);
     const record = this._getTicketRecord(ticket, ownerId);
     if (!record) {
@@ -612,6 +615,21 @@ class RetroAchievementsBroker {
     }
     const after = Number(afterSequence);
     if (!Number.isSafeInteger(after) || after < 0) throw invalidProxyBody();
+    // Native callbacks can arrive before the award response. Resolve artwork
+    // only against this ticket's definitions, never a client-supplied URL.
+    if (achievement) {
+      const id = normalizePositiveUint(achievement.achievementId);
+      const title = normalizeRuntimeEventText(achievement.title, 160);
+      const definitions = record.launch.achievementMetadata;
+      const matches = id ? [[id, definitions.get(id)]]
+        : [...definitions].filter(([, item]) => title && item.title === title);
+      const [achievementId, item] = matches.length === 1 ? matches[0] : [];
+      return {
+        cursor: after, events: [],
+        achievement: item ? { achievementId, badgeUrl: item.badgeUrl, title: item.title,
+          message: item.description, value: item.points } : null,
+      };
+    }
     const events = record.launch.runtimeEvents
       .filter((event) => event.sequence > after)
       .map((event) => ({ ...event }));
@@ -750,6 +768,8 @@ class RetroAchievementsBroker {
         const metadata = launch.achievementMetadata.get(achievementId) || {};
         this._queueRuntimeEvent(launch, {
           type: 'achievement-triggered',
+          achievementId,
+          badgeUrl: metadata.badgeUrl,
           title: metadata.title || `Achievement ${achievementId}`,
           message: metadata.description || '',
           value: metadata.points || 0,
@@ -887,6 +907,7 @@ class RetroAchievementsBroker {
     launch.runtimeEvents.push(Object.freeze({
       sequence,
       type,
+      ...(type === 'achievement-triggered' ? { achievementId: event.achievementId, badgeUrl: event.badgeUrl } : {}),
       title: normalizeRuntimeEventText(event?.title, 160),
       message: normalizeRuntimeEventText(event?.message, MAX_RUNTIME_EVENT_TEXT_BYTES),
       value: Math.max(0, Math.min(1_000_000_000, Number(event?.value) || 0)),

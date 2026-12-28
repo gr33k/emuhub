@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AchievementPopups, type PopupStyle } from '@/components/AchievementPopups';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -166,6 +167,7 @@ interface AppSettings {
     webApiKey: string;
     webApiKeyConfigured?: boolean;
     runtimeEnabled: boolean;
+    popupStyle: PopupStyle;
     runtimeCoreReady?: boolean;
     runtimeAvailable?: boolean;
     supportMatrix?: RetroAchievementsSupportMatrix;
@@ -366,7 +368,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   gameWheelPreviewDelaySeconds: '5',
   cloudSaves: {
     enabled: true,
-    retentionPerGame: 2,
+    retentionPerGame: 3,
   },
   arcadeSaves: {
     enabled: true,
@@ -415,6 +417,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     webApiKey: '',
     webApiKeyConfigured: false,
     runtimeEnabled: false,
+    popupStyle: 'detailed',
     runtimeCoreReady: false,
     runtimeAvailable: false,
   },
@@ -1530,6 +1533,10 @@ export default function AdminSettings() {
                 />
               </div>
             </SettingsRow>
+            <SettingsRow label="Achievement popups" description="Detailed includes the challenge description. Compact shows the badge, title and points. Off hides popups without disabling achievements. Players can override this in their profile.">
+              <AchievementPopups value={settings.retroachievements.popupStyle}
+                onChange={(popupStyle) => update('retroachievements', { ...settings.retroachievements, popupStyle })} />
+            </SettingsRow>
             {settings.retroachievements.supportMatrix && (
               <div className="border-t border-border px-4 py-3">
                 <details className="group overflow-hidden rounded-md border border-border bg-background/25">
@@ -1611,7 +1618,7 @@ export default function AdminSettings() {
             </SettingsRow>
             <SettingsRow
               label="Save History"
-              description="Keep the current save plus a small rollback history. Identical saves are deduplicated automatically."
+              description="Keep the current save plus this many backups for each game and core. Lowering the limit removes older backups when you save settings."
             >
               <Select
                 value={String(settings.cloudSaves.retentionPerGame)}
@@ -1623,11 +1630,10 @@ export default function AdminSettings() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="1">Current only</SelectItem>
-                  <SelectItem value="2">Current + 1 rollback</SelectItem>
-                  <SelectItem value="3">Current + 2 rollbacks</SelectItem>
-                  <SelectItem value="5">Current + 4 rollbacks</SelectItem>
-                  <SelectItem value="10">Current + 9 rollbacks</SelectItem>
-                  <SelectItem value="20">Current + 19 rollbacks</SelectItem>
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <SelectItem key={i} value={String(i + 2)}>Current + {i + 1} {i ? "backups" : "backup"}</SelectItem>
+                  ))}
+                  {settings.cloudSaves.retentionPerGame === 20 && <SelectItem value="20">Current + 19 backups</SelectItem>}
                 </SelectContent>
               </Select>
             </SettingsRow>

@@ -64,6 +64,12 @@ const PLAYER_CONTROLLER_PROFILES = new Set([
 ]);
 const PLAYER_ASPECT_RATIOS = new Set(['core', '4:3', '16:9', 'pixel-perfect', 'stretch']);
 const PLAYER_ACHIEVEMENT_MODES = new Set(['softcore', 'hardcore']);
+const POPUP_STYLES = new Set(['detailed', 'compact', 'off']);
+
+function resolveAchievementPopupStyle(player, server) {
+  if (POPUP_STYLES.has(player)) return player;
+  return POPUP_STYLES.has(server) ? server : 'detailed';
+}
 const PLAYER_PORTAL_THEMES = new Set(['emuhub', 'modern', 'arcade', 'sixteen-bit', 'ultraviolet', 'emerald', 'gold', 'matrix']);
 const PLAYER_LOGIN_THEME_MODES = new Set(['modern', 'profile']);
 const PLAYER_RUNTIME_SHADERS = new Set([
@@ -107,6 +113,7 @@ const PLAYER_RUNTIME_SHADERS = new Set([
 
 const DEFAULT_EFFECTIVE_PREFERENCES = Object.freeze({
   'achievements.mode': 'softcore',
+  'achievements.popupStyle': 'detailed',
   'achievements.syncEnabled': true,
   'cloudSaves.enabled': true,
   'audio.volume': 0.8,
@@ -122,6 +129,7 @@ const DEFAULT_EFFECTIVE_PREFERENCES = Object.freeze({
 
 const DEFAULT_PREFERENCE_ALLOWLIST = Object.freeze({
   'achievements.mode': (value) => PLAYER_ACHIEVEMENT_MODES.has(value),
+  'achievements.popupStyle': (value) => value === 'inherit' || POPUP_STYLES.has(value),
   'achievements.syncEnabled': isBoolean,
   'cloudSaves.enabled': isBoolean,
   'audio.volume': (value) => Number.isFinite(value) && value >= 0 && value <= 1,
@@ -901,6 +909,7 @@ class AccountStore {
   }
 
   getEffectivePreferences(userId, {
+    popupDefault,
     systemOverrides = {},
     gameOverrides = {},
     safetyOverrides = {},
@@ -910,6 +919,7 @@ class AccountStore {
     return resolveEffectivePreferences({
       version: this.preferenceAllowlistVersion,
       userValues: requested.values,
+      popupDefault,
       systemOverrides,
       gameOverrides,
       safetyOverrides,
@@ -1860,6 +1870,7 @@ function normalizePreferenceAllowlist(value) {
 }
 
 function resolveEffectivePreferences({
+  popupDefault,
   version = DEFAULT_PREFERENCE_ALLOWLIST_VERSION,
   userValues = {},
   systemOverrides = {},
@@ -1873,6 +1884,9 @@ function resolveEffectivePreferences({
   applyPreferenceLayer(values, sources, systemOverrides, 'system', true);
   applyPreferenceLayer(values, sources, gameOverrides, 'game', true);
   applyPreferenceLayer(values, sources, safetyOverrides, 'safety', true);
+  const popup = 'achievements.popupStyle';
+  values[popup] = resolveAchievementPopupStyle(userValues?.[popup], popupDefault);
+  sources[popup] = POPUP_STYLES.has(userValues?.[popup]) ? 'user' : 'default';
   const supported = new Set(Array.isArray(supportedKeys) ? supportedKeys : []);
   return {
     version: requirePositiveInteger(version, 'preference version'),
@@ -2040,5 +2054,6 @@ module.exports = {
   hashPassword,
   isPasswordHash,
   resolveEffectivePreferences,
+  resolveAchievementPopupStyle,
   verifyPassword,
 };

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import AdminSettings from '@/pages/admin/AdminSettings';
@@ -76,6 +76,13 @@ describe('AdminSettings section deep links', () => {
     expect(screen.getByRole('tab', { name: 'Achievements' })).toHaveAttribute('data-state', 'active');
     expect(await screen.findByRole('heading', { name: 'RetroAchievements' })).toBeVisible();
     expect(screen.getByLabelText('Enable qualified RetroAchievements runtimes')).toBeVisible();
+    const options = within(screen.getByRole('group', { name: 'Achievement popups' }));
+    expect(options.getByText('Detailed')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(options.getByText('Compact'));
+    expect(options.getByText('Compact')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(options.getByText('Off'));
+    expect(options.getByText('Off')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Enable qualified RetroAchievements runtimes')).toHaveAttribute('aria-checked', 'true');
     expect(screen.queryByRole('heading', { name: 'ScreenScraper.fr' })).not.toBeInTheDocument();
   });
 

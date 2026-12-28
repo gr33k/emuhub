@@ -15,10 +15,6 @@ vi.mock("@/lib/account", () => ({
   useAccount: () => account,
 }));
 
-vi.mock("@/components/account/AccountButton", () => ({
-  AccountButton: () => <button type="button">Account menu</button>,
-}));
-
 function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -74,6 +70,20 @@ afterEach(() => {
 });
 
 describe("Profile layout and preferences", () => {
+  it("keeps the library, controls guide and sign out available without the redundant account menu", async () => {
+    account.accountFetch.mockImplementation(async (path: string) => standardResponse(path));
+    renderProfile();
+    expect(await screen.findByRole("heading", { name: "Player One" })).toBeVisible();
+    expect(screen.getByLabelText("Upload profile photo")).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Controls guide" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/help");
+    fireEvent.click(screen.getByRole("button", { name: "Back to library" }));
+    expect(screen.getByTestId("location").textContent).toBe("/");
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/login"));
+    expect(account.logout).toHaveBeenCalledOnce();
+  });
+
   it("uses the shared brand lockup in the user-panel header", async () => {
     account.accountFetch.mockImplementation(async (path: string) => standardResponse(path));
     renderProfile();
@@ -114,8 +124,6 @@ describe("Profile layout and preferences", () => {
           "gameplay.cheatsEnabled": true,
           "gameplay.fastForwardRate": 3,
           "gameplay.rewindEnabled": true,
-          "ui.theme": "matrix",
-          "ui.loginTheme": "modern",
           "video.aspectRatio": "4:3",
           "video.shader": "crt-aperture.glslp",
           "video.shaderEnabled": true,
@@ -143,7 +151,7 @@ describe("Profile layout and preferences", () => {
         "gameplay.cheatsEnabled": false,
         "gameplay.fastForwardRate": 3,
         "gameplay.rewindEnabled": false,
-        "ui.theme": "emuhub",
+        "ui.theme": "matrix",
         "ui.loginTheme": "modern",
         "video.aspectRatio": "4:3",
         "video.shader": "crt-aperture.glslp",
@@ -157,14 +165,15 @@ describe("Profile layout and preferences", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Enable cheats" }));
     fireEvent.click(screen.getByRole("switch", { name: "Enable rewind" }));
     fireEvent.click(screen.getByRole("switch", { name: "Enable gameplay shader" }));
-    fireEvent.click(screen.getByRole("button", { name: "Use Matrix portal theme" }));
+    expect(screen.getByRole("main")).toHaveAttribute("data-portal-theme", "emuhub");
+    expect(screen.queryByText("Portal appearance")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /System wallpaper/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
     await waitFor(() => expect(window.localStorage.getItem("emuhub.web.loader-artwork")).toBe("system"));
 
     await waitFor(() => expect(account.accountFetch).toHaveBeenCalledWith(
       "/api/remote/preferences",
-      expect.objectContaining({ method: "PATCH", body: expect.stringContaining('"ui.theme":"matrix"') }),
+      expect.objectContaining({ method: "PATCH", body: expect.not.stringContaining('"ui.theme"') }),
     ));
   });
 });
@@ -215,6 +224,9 @@ describe("Profile favorites", () => {
     expect(await screen.findByRole("button", { name: "Play Super Mario World" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Play Wonder Dog" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open favorites wheel" })).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: /Search favorites/ });
+    fireEvent.change(search, { target: { value: "snes MARIO" } });
+    expect(screen.queryByRole("button", { name: "Play Wonder Dog" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Play Super Mario World" }));
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/play/snes/Super%20Mario%20World%20(USA)"));
@@ -290,7 +302,7 @@ describe("Profile security", () => {
     renderProfile();
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "Security" }), { button: 0, ctrlKey: false });
     expect(await screen.findByRole("heading", { name: "Signed-in devices" })).toBeInTheDocument();
-    expect(screen.getByText("One row per signed-in browser or native client. Repeat sign-ins reuse the same row.")).toBeInTheDocument();
+    expect(screen.getByText("Sign out any device you no longer use.")).toBeInTheDocument();
     expect(await screen.findByText("iPhone")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Revoke session" }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Revoke iPhone?");
@@ -338,6 +350,11 @@ describe("Profile saves", () => {
           downloadUrl: "/api/remote/saves/versions/save-1",
         }],
       });
+      if (path === "/api/remote/saves/versions/save-1/history") return response({ versions: [
+        { id: "save-1", revision: 4, current: true },
+        { id: "save-2", revision: 3 },
+        { id: "save-3", revision: 2 },
+      ] });
       return baseResponse(path);
     });
 
@@ -350,6 +367,18 @@ describe("Profile saves", () => {
     expect(screen.getAllByText("1 conflict").length).toBeGreaterThan(0);
     expect(screen.queryByText("Manual upload stays off")).not.toBeInTheDocument();
     expect(screen.getByText("512.0 MB")).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: /Search saves/ });
+    fireEvent.change(search, { target: { value: "other game" } });
+    expect(screen.getByText("No matching saves")).toBeVisible();
+    fireEvent.change(search, { target: { value: "chrono snes9x" } });
+    fireEvent.click(screen.getByRole("button", { name: "History (2)" }));
+    const backups = await screen.findByRole("region", { name: "Backups for Chrono Trigger" });
+    expect(within(backups).queryByText("Revision 4")).toBeNull();
+    const actions = within(backups).getAllByRole("button", { name: "Restore" });
+    expect(actions).toHaveLength(2);
+    fireEvent.click(actions[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Keep current save" }));
+    expect(account.accountFetch).not.toHaveBeenCalledWith(expect.stringMatching(/restore$/), expect.anything());
   });
 });
 
@@ -366,6 +395,29 @@ describe("Profile RetroAchievements connection", () => {
     expect(await screen.findByText("Softcore points")).toBeInTheDocument();
     expect(screen.getByText("352")).toBeInTheDocument();
     expect(screen.getByText("Hardcore points")).toBeInTheDocument();
+  });
+
+  it("saves a popup override separately and can go back to following Admin", async () => {
+    const writes: unknown[] = [];
+    account.accountFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/api/remote/preferences" && init?.method === "PATCH") {
+        const values = JSON.parse(String(init.body));
+        writes.push(values);
+        return response({ values });
+      }
+      if (path === "/api/remote/preferences") return response({ values: {} });
+      if (path === "/api/remote/retroachievements") return response({ retroAchievements: { linked: true, username: "ra-player", popupDefault: "compact" } });
+      return standardResponse(path);
+    });
+    renderProfile("/profile?tab=achievements");
+    const follow = await screen.findByRole("button", { name: "Server default" });
+    const off = screen.getByRole("button", { name: "Off" });
+    expect(follow).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(off);
+    await waitFor(() => expect(off).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.click(follow);
+    await waitFor(() => expect(follow).toHaveAttribute("aria-pressed", "true"));
+    expect(writes).toEqual([{ "achievements.popupStyle": "off" }, { "achievements.popupStyle": "inherit" }]);
   });
 
   it("persists the selected achievement mode and reflects it across account views", async () => {

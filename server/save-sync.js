@@ -5,7 +5,8 @@ const { DatabaseSync } = require('node:sqlite');
 
 const DATABASE_FILENAME = 'emuhub-save-sync.sqlite';
 const DEFAULT_QUOTA_BYTES = 1024 * 1024 * 1024;
-const DEFAULT_RETENTION_PER_GAME = 2;
+// Retention counts the current save as well as the two recovery copies.
+const DEFAULT_RETENTION_PER_GAME = 3;
 const DEFAULT_TICKET_TTL_MS = 30 * 60 * 1000;
 const MAX_ACTIVE_TICKETS = 5000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
