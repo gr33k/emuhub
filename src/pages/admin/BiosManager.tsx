@@ -123,6 +123,71 @@ function getEntryStatus(entry: BiosEntry) {
   return { label: 'Present', tone: 'safe' as const };
 }
 
+interface FirmwareDevice { id: string; name: string; allowed: boolean }
+
+function Ps5FirmwareAccess() {
+  const [devices, setDevices] = useState<FirmwareDevice[]>([]);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const endpoint = API_BASE + '/api/admin/switch-firmware/ps5';
+
+  const refresh = async (signal?: AbortSignal) => {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch(endpoint, { cache: 'no-store', signal });
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data.devices)) throw new Error();
+      if (!signal?.aborted) setDevices(data.devices);
+    } catch {
+      if (!signal?.aborted) setError('Could not load paired consoles. Try refreshing.');
+    } finally {
+      if (!signal?.aborted) setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void refresh(controller.signal);
+    return () => controller.abort();
+  }, []);
+
+  const changeAccess = async ({ id, allowed }: FirmwareDevice) => {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch(endpoint + '/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowed: !allowed }),
+      });
+      if (!response.ok || (await response.json()).allowed !== !allowed) throw new Error();
+      await refresh();
+    } catch {
+      setError('Could not confirm firmware access. Refresh before trying again.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="mt-2 border-t border-border/60 pt-2 text-foreground" aria-label="PS5 firmware access">
+      <div className="flex items-center justify-between">
+        <span className="font-medium">PS5 firmware access</span>
+        <button type="button" className="text-primary underline" disabled={busy} onClick={() => void refresh()}>Refresh consoles</button>
+      </div>
+      <p className="text-muted-foreground">Allow a paired console to download Switch firmware over your local network. Revoking access does not delete installed files.</p>
+      {error ? <p role="alert" className="text-red-300">{error}</p> : null}
+      {!busy && !error && !devices.length ? <p className="mt-1">Pair a PS5 with EmuHub to see it here.</p> : null}
+      {devices.map(device => (
+        <label key={device.id} className="mt-1 flex items-center gap-2 break-all">
+          <input type="checkbox" checked={device.allowed} disabled={busy || !!error} onChange={() => void changeAccess(device)} />
+          {device.name} ({device.id.slice(-8)})
+        </label>
+      ))}
+    </section>
+  );
+}
+
 export default function BiosManager() {
   const systems = useMemo(() => getAllSystems(), []);
   // null means no inventory yet. Xbox 360 has no BIOS files, so it would otherwise win the initial selection.
@@ -518,6 +583,7 @@ export default function BiosManager() {
                       </div>
                     ) : <p className="mt-1 text-muted-foreground">No named firmware versions stored. Versionless uploads use one replaceable legacy slot.</p>}
                     <p className="mt-1">Keys and firmware are not included in public BIOS bundles.</p>
+                    <Ps5FirmwareAccess />
                   </div>
                 ) : null}
                 {selectedInventory.system.id === 'ps3' || selectedInventory.system.id === 'vita' ? (

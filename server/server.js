@@ -35933,6 +35933,10 @@ function collectRawCdBundleFiles(srcPath) {
     configDir: CONFIG_DIR,
     authenticatePaired: authenticatePairedPs5,
   });
+  require('./ps5-switch-firmware.cjs').mountFirmware(server, {
+    configDir: CONFIG_DIR,
+    authenticatePaired: authenticatePairedPs5,
+  });
   require('./ps-installed-media.cjs').mountInstalledMedia(server, {
     configDir: CONFIG_DIR,
     authenticatePaired: authenticatePairedPs5,
@@ -41249,6 +41253,12 @@ mgmt.put('/api/admin/vita-firmware', async (req, res) => {
     if (!invalid) serverLog('error', 'admin', `Vita firmware upload failed: ${error.message}`);
     return res.status(invalid ? 422 : 500).json({ error: invalid ? error.message : 'Vita firmware upload failed' });
   }
+});
+
+require('./ps5-switch-firmware.cjs').mountFirmwareAdmin(mgmt, {
+  configDir: CONFIG_DIR,
+  requireAdminAccount,
+  devices: () => accountStore.listHouseholdDevices(),
 });
 
 mgmt.get('/api/admin/switch-firmware/versions/:version/checksums', async (req, res) => {
