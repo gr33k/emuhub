@@ -6,6 +6,23 @@ Run `sh scripts/release/check-runtime-mounts.sh WEB_CONTAINER ADMIN_CONTAINER` b
 
 If a mount is flagged, identify its original purpose and which clients still use it. Compare with a clean deployment of the same digest, then test both first use and returning players. Verify launch, input, exit and relaunch on affected devices. Keep a rollback until those checks pass. Never carry an old server entrypoint into a new release just to preserve a customization.
 
+## Web core changes
+
+Before publishing a core or updater change, test the exact candidate against a fresh data directory and a disposable copy of an existing installation. Never run a trial refresh on a live library.
+
+```sh
+node --test server/core-update-policy.test.js server/core-maintenance-assets.test.js \
+  server/emulatorjs-gpgx-cue-guard.test.js server/retroachievements-supergrafx-canary.test.js
+npx --no-install vitest run src/pages/admin/AdminDashboard.test.tsx
+```
+
+1. Record checksums of the runtime, core archives, aliases, reports and system configs. Offer one extra-core update. Confirm only that package changes, a second check does nothing, and a stale selection cannot start a shared runtime download.
+2. Test a modified companion and a failed validation. Unrecognized files must survive; a failed replacement must restore the previous package. Keep a separate verified backup for gameplay failures that file checks cannot detect.
+3. Verify all bundled archive checksums against the release inventory. A missing required family or a failed download is a failure, not an optional variant. Check PSP and DOSBox Pure with the installed threaded builds.
+4. Launch the affected games through the normal Web Player. Include a signed-in SuperGrafx cartridge, an extra core, and a disc title whenever the runtime changes. Verify input, exit, relaunch and saved settings. Record achievement-set loading separately from a new unlock. Repeat from the pulled image before promoting to beta.
+
+For a beta-only repair, branch from the revision label of the installed beta image. Apply just the reviewed fix and repeat the checks. Promoting the current nightly digest instead would include every intervening change.
+
 ## Release steps
 
 Beta is the default. `latest` tracks `beta`, never `nightly`. Keep Compose on the explicit `:beta` tag. Nightly is opt-in. Publishing is manual, not a timer or a side effect of merging a pull request. Use one publisher at a time. Never push a running container or a private working tree.
