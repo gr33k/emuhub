@@ -50,6 +50,19 @@ it('does not present Xbox 360 as a successful BIOS scan when loading fails', asy
   expect(screen.queryByRole('button', { name: /Xbox 360/i })).not.toBeInTheDocument();
 });
 
+it('links the Switch panel to public PS5 firmware help and distinguishes server inventory from readiness', async () => {
+  render(<BiosManager />);
+  fireEvent.click(await screen.findByRole('button', { name: /Nintendo Switch/i }));
+  const link = await screen.findByRole('link', { name: 'PS5 Switch firmware setup' });
+  expect(link).toHaveAttribute('href', 'https://github.com/gr33k/emuhub/wiki/PS5-Switch-Firmware');
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  expect(screen.getByText('22.5.0.zip')).toBeVisible();
+  expect(screen.getByText(/MD5 is for comparison only/)).toBeVisible();
+  expect(screen.getByText(/not whether the PS5 is ready/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /Xbox 360/i }));
+  expect(link).not.toBeInTheDocument();
+});
+
 it('allows and revokes firmware access for a specific paired console', async () => {
   render(<BiosManager />);
   fireEvent.click(await screen.findByRole('button', { name: /Nintendo Switch/i }));
@@ -67,7 +80,8 @@ it('shows private Switch assets and sends key uploads to the protected endpoint'
   const { container } = render(<BiosManager />);
   fireEvent.click(await screen.findByRole('button', { name: /Nintendo Switch/i }));
   expect(await screen.findByRole('heading', { name: 'Nintendo Switch' })).toBeVisible();
-  expect(screen.getByText(/Private native-client assets.*Asset presence does not prove game compatibility/i)).toBeVisible();
+  expect(screen.getByText(/Automatic setup covers firmware only, not personal key files/)).toBeVisible();
+  expect(screen.getByText(/Keys and firmware are not included in public BIOS bundles/)).toBeVisible();
   fireEvent.click(screen.getAllByRole('button', { name: 'Replace' })[0]);
   const input = container.querySelector('input[type="file"]') as HTMLInputElement;
   const file = new File(['header_key = aabbccddeeff00112233445566778899\n'], 'prod.keys');
