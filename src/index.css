@@ -10,6 +10,12 @@
   font-display: swap;
 }
 
+.admin-brand-tile {
+  background:
+    linear-gradient(180deg, #090d141a 15%, #090d1452 58%, #090d14),
+    #090d14 url("/retro-paradise-backdrop.webp") center 62% / cover no-repeat;
+}
+
 .retro-login-scene,
 .portal-theme.portal-login.retro-login-scene {
   position: relative;
