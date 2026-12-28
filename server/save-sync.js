@@ -920,6 +920,22 @@ class SaveSyncStore {
       conflict = current
         ? parsedBaseRevision !== Number(current.revision)
         : parsedBaseRevision !== null && parsedBaseRevision !== 0;
+      // Reject the stale write as current (409), but make it a restorable backup.
+      // Missing and future bases still need review; their ordering is unknown.
+      const late = current && parsedBaseRevision !== null && parsedBaseRevision < current.revision;
+      if (late) {
+        const archived = this.db.prepare(`
+          SELECT * FROM save_versions
+          WHERE user_id = ? AND system_id = ? AND game_key = ? AND core_id = ?
+            AND base_revision = ? AND sha256 = ? AND status = 'history' AND is_current = 0
+          ORDER BY revision DESC LIMIT 1
+        `).get(ticket.userId, ticket.systemId, ticket.gameKey, ticket.coreId, parsedBaseRevision, sha256);
+        if (archived) {
+          this._readVersionBuffer(archived);
+          this.db.exec('COMMIT;');
+          return { deduplicated: true, conflict: true, version: publicVersion(archived), current: publicVersion(current) };
+        }
+      }
       this._enforceQuota(ticket.userId, buffer.length);
       const latestRevision = Number(this.db.prepare(`
         SELECT MAX(revision) AS revision FROM save_versions
@@ -955,7 +971,7 @@ class SaveSyncStore {
         sha256,
         buffer.length,
         relativePath,
-        conflict ? 'conflict' : 'current',
+        late ? 'history' : conflict ? 'conflict' : 'current',
         conflict ? 0 : 1,
         nowIso,
       );
