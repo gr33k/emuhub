@@ -35953,9 +35953,20 @@ function collectRawCdBundleFiles(srcPath) {
     return auth?.authSource === 'bearer' && auth.payload?.authOrigin === 'lan_pair'
       && auth.payload.clientId === 'ps5-native' ? auth : null;
   };
-  require('./ps5-switch-catalog.cjs').mountPs5SwitchCatalog(server, {
+  const { mountPs5SwitchOnboardingPaired } = require('./ps5-switch-onboarding-paired.cjs');
+  // Paired PS5: use the scanner catalog and allow only the underlying owner
+  // account to provision private keys. The paired session remains play-only.
+  mountPs5SwitchOnboardingPaired(server, {
     configDir: CONFIG_DIR,
-    authenticatePaired: authenticatePairedPs5,
+    validateKeys: require('./switch-keys').validateKeyFile,
+    authenticatePaired(req, token) {
+      const verified = verifyRemoteAccessToken(CONFIG_DIR, token, getRemoteAccessSettings());
+      if (!verified || verified.payload?.authOrigin !== 'lan_pair' ||
+          verified.payload?.clientId !== 'ps5-native' || !accountStoreReady) return null;
+      const user = getAccountUserForSubject(verified.payload.sub);
+      if (!user || !isPairedSessionAllowed(req, verified.payload, accountStore, user)) return null;
+      return { ...verified, user };
+    },
   });
   require('./ps5-switch-firmware.cjs').mountFirmware(server, {
     configDir: CONFIG_DIR,
