@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, ExternalLink, Gamepad2, Monitor, RefreshCw, ShieldCheck, Smartphone, Tv } from 'lucide-react';
+import { Download, ExternalLink, RefreshCw } from 'lucide-react';
 import { API_BASE } from '@/config/api';
 import { Button } from '@/components/ui/button';
 
@@ -9,6 +9,7 @@ interface ClientRelease {
   install: string;
   sourceUrl: string | null;
   status: 'available' | 'missing_asset' | 'unavailable' | 'unconfigured' | 'check_failed';
+  latestReleaseUrl?: string;
   latestVersion?: string;
   latestPrerelease?: boolean;
   latestChannel?: string;
@@ -24,28 +25,28 @@ interface ReleaseCatalog {
   clients: ClientRelease[];
 }
 
-const clientIcons: Record<string, typeof Monitor> = {
-  windows: Monitor,
-  macos: Monitor,
-  ios: Smartphone,
-  android: Smartphone,
-  firetv: Tv,
-  webos: Tv,
-  ps5: Gamepad2,
+const platforms: Record<string, { label: string; detail: string; mark: string; color: string }> = {
+  windows: { label: 'Windows', detail: 'Desktop installer', mark: 'windows', color: 'text-sky-400' },
+  macos: { label: 'macOS', detail: 'Mac installer', mark: 'apple', color: 'text-slate-200' },
+  ios: { label: 'iPhone & iPad', detail: 'iOS package', mark: 'apple', color: 'text-slate-200' },
+  android: { label: 'Android', detail: 'Android package', mark: 'android', color: 'text-lime-400' },
+  firetv: { label: 'Fire TV', detail: 'Fire OS package', mark: 'firetv', color: 'text-orange-400' },
+  webos: { label: 'LG webOS', detail: 'TV package', mark: 'lg', color: 'text-rose-400' },
+  ps5: { label: 'PlayStation 5', detail: 'Console package', mark: 'playstation5', color: 'text-slate-100' },
 };
 
-const installLabels: Record<string, string> = {
-  installer: 'Desktop installer',
-  sideload: 'Signed iOS package',
-  package: 'Device package',
-  manual: 'Console package',
-};
+function PlatformMark({ id }: { id: string }) {
+  const platform = platforms[id];
+  if (!platform) return null;
+  const url = `/client-platforms/${platform.mark}.svg`;
+  return <span aria-hidden="true" className={`block h-7 w-7 shrink-0 bg-current ${platform.color}`} style={{ mask: `url('${url}') center / contain no-repeat`, WebkitMask: `url('${url}') center / contain no-repeat` }} />;
+}
 
 function releaseStatus(client: ClientRelease) {
   if (client.status === 'check_failed') return 'Check failed. Try again.';
-  if (client.latestPrerelease) return client.latestChannel + ' · ' + client.latestVersion;
-  if (client.status === 'available') return 'Release · Download ready';
-  if (client.status === 'missing_asset') return 'Release · Installer pending';
+  if (client.latestPrerelease) return client.latestChannel || 'Preview';
+  if (client.status === 'available') return 'Download ready';
+  if (client.status === 'missing_asset') return 'Installer pending';
   return 'No public release';
 }
 
@@ -74,52 +75,79 @@ export default function AdminClients() {
 
   return (
     <div className="space-y-5 p-4 text-foreground md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-400">EmuHub devices</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Client downloads</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Find the latest verified installer for each platform. Your games, saves, and server settings stay on EmuHub.</p>
+          <h1 className="text-2xl font-bold tracking-tight md:text-[28px]">Clients</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Install EmuHub on your devices. Releases open in the project repositories.</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => setRefreshKey((value) => value + 1)}>
           <RefreshCw className="mr-2 h-4 w-4" />Check releases
         </Button>
-      </div>
+      </header>
 
       {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
-      {!catalog && !error && <p role="status" className="rounded-md border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Checking official client releases...</p>}
+      {!catalog && !error && <p role="status" className="rounded-lg border border-border bg-card px-4 py-12 text-center text-sm text-muted-foreground">Checking client releases...</p>}
 
       {catalog && (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {catalog.clients.map((client) => {
-            const Icon = clientIcons[client.id] || Monitor;
-            const ready = client.status === 'available' && Boolean(client.asset);
-            return (
-              <article key={client.id} className="flex min-h-52 flex-col rounded-lg border border-border bg-card p-4">
-                <div className="flex items-start gap-3">
-                  <div className="rounded-md border border-cyan-400/20 bg-cyan-400/5 p-2 text-cyan-300"><Icon className="h-5 w-5" /></div>
-                  <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold">{client.name}</h2><p className="text-xs text-muted-foreground">{installLabels[client.install] || 'Client package'}</p></div>
-                </div>
-                <div className="mt-4 flex-1">
-                  <p className={`text-xs font-medium ${ready ? 'text-emerald-400' : 'text-muted-foreground'}`}>{releaseStatus(client)}</p>
-                  {ready && <p className="mt-1 text-xs text-muted-foreground">{client.version} · {client.asset?.name}</p>}
-                  {!ready && client.status === 'missing_asset' && <p className="mt-1 text-xs text-muted-foreground">The release exists, but no package passed the platform and checksum checks.</p>}
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
-                  {ready && client.asset && (
-                    <Button asChild size="sm" className="h-8 bg-cyan-600 text-white hover:bg-cyan-500"><a href={client.asset.url} target="_blank" rel="noopener noreferrer"><Download className="mr-1.5 h-3.5 w-3.5" />Download stable</a></Button>
-                  )}
-                  {client.sourceUrl && <a className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" href={client.sourceUrl} target="_blank" rel="noopener noreferrer">Releases <ExternalLink className="h-3 w-3" /></a>}
-                </div>
-              </article>
-            );
-          })}
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <table aria-label="Client releases" className="block w-full text-left text-sm lg:table">
+            <thead className="sr-only border-b border-border bg-muted/20 text-[11px] uppercase tracking-wider text-muted-foreground lg:not-sr-only lg:table-header-group">
+              <tr>
+                {['Platform', 'Package', 'Latest release', 'Status', 'Links'].map(label => (
+                  <th key={label} scope="col" className="px-4 py-3 font-medium last:text-right">{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="block divide-y divide-border lg:table-row-group">
+              {catalog.clients.map(client => {
+                const platform = platforms[client.id];
+                const ready = client.status === 'available' && client.asset;
+                const version = client.latestVersion || client.version;
+                const versionUrl = client.latestReleaseUrl || client.releaseUrl;
+                const statusColor = client.latestPrerelease ? 'text-amber-400' : ready ? 'text-emerald-400' : 'text-muted-foreground';
+                return (
+                  <tr key={client.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-3 hover:bg-muted/20 lg:table-row">
+                    <th scope="row" className="col-span-2 text-left font-semibold lg:px-4 lg:py-2">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-background/60">
+                          <PlatformMark id={client.id} />
+                        </span>
+                        {platform?.label || client.name}
+                      </div>
+                    </th>
+                    <td className="hidden px-4 py-2 text-xs text-muted-foreground lg:table-cell">{platform?.detail || client.install}</td>
+                    <td className="col-start-1 row-start-2 break-words pl-12 text-xs text-muted-foreground lg:px-4 lg:py-2 lg:text-sm">
+                      {version && versionUrl ? (
+                        <a href={versionUrl} className="inline-flex max-w-full items-center gap-1 text-sky-400 hover:underline" target="_blank" rel="noopener noreferrer">
+                          <span className="break-all">{version}</span><ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                      ) : version || (client.status === 'check_failed' ? 'Unknown' : 'Not published')}
+                    </td>
+                    <td className={`col-start-1 row-start-3 pl-12 text-xs font-medium lg:px-4 lg:py-2 ${statusColor}`}>{releaseStatus(client)}</td>
+                    <td className="col-start-2 row-span-2 row-start-2 lg:px-4 lg:py-2">
+                      <div className="flex flex-col items-end justify-end gap-1.5 lg:flex-row lg:flex-wrap lg:items-center">
+                        {ready && (
+                          <Button asChild size="sm" className="h-8 px-2 text-xs">
+                            <a href={ready.url} target="_blank" rel="noopener noreferrer" title={ready.name}>
+                              <Download className="mr-1 h-3.5 w-3.5" />{client.latestPrerelease ? 'Download stable' : 'Download'}
+                            </a>
+                          </Button>
+                        )}
+                        {client.sourceUrl && (
+                          <Button asChild variant="outline" size="sm" className="h-8 px-3 text-xs">
+                            <a href={client.sourceUrl} target="_blank" rel="noopener noreferrer">Releases <ExternalLink className="ml-1 h-3 w-3" /></a>
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
-
-      <div className="flex items-start gap-2 rounded-md border border-border bg-muted/10 px-4 py-3 text-xs text-muted-foreground">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
-        <p>Private repositories require GitHub access. Preview builds open on GitHub. Downloads here require a stable release with a matching installer and SHA-256 digest.</p>
-      </div>
+      <p className="text-xs text-muted-foreground">Private releases require GitHub access. Downloads appear only for verified stable installers.</p>
     </div>
   );
 }
