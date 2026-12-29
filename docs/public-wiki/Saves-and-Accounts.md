@@ -2,9 +2,9 @@
 
 Use **Settings → Accounts** to manage player accounts and **Settings → Frontend → Cloud Saves → Allow Cloud Saves** to enable sync. Sign into the same player profile in both browsers. A guest session is not an account backup. [Using another device](Pair-a-Device.md)
 
-In **Profile → Saves**, search by game, system or core. Open **History** to download a backup or restore it as your current save. Close the game on all devices before restoring. Expand the date and size line for the filename, revision and checksum.
+On nightly, in **Profile → Saves**, search by game, system or core. Open **History** to download a backup or restore it as your current save. Close the game on all devices before restoring. Expand the date and size line for the filename, revision and checksum.
 
-New servers keep the current save and two backups per game and core. In **Admin → Settings → Frontend → Cloud Saves → Save History**, choose the current save only or up to ten backups. Existing settings are preserved on upgrade. Reducing the limit removes older copies when you save settings, so download any you want to keep first.
+New nightly installations keep the current save and two backups per game and core. In **Admin → Settings → Frontend → Cloud Saves → Save History**, choose the current save only or up to ten backups. Existing settings are preserved on upgrade. Reducing the limit removes older copies when you save settings, so download any you want to keep first.
 
 **In-game saves**, **emulator save states**, and **cloud sync** are different features. A core can support one without the others.
 

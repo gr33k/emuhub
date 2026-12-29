@@ -21,4 +21,4 @@ Check that you're connected directly to the right server over LAN HTTPS, not thr
 
 Unchecking a console blocks further downloads. It does not remove files from that PS5.
 
-[PS5 client](https://github.com/gr33k/emuhub/wiki/PS5-Client) · [Client availability](https://emuhub.tv/clients/#ps5)
+[PS5 client](https://github.com/gr33k/emuhub/wiki/PS5-Client) · [PS5 releases](https://github.com/gr33k/emuhub-ps5/releases)

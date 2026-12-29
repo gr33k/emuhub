@@ -8,7 +8,7 @@ Use port **3000** with the LAN starter. Start with [one game](First-Game.md). Ke
 | --- | --- |
 | Dashboard | Check library totals, installed components and outstanding jobs. A detected game isn’t automatically playable. |
 | ROM Scanner | Select a system and check the [container path](Configuration-and-Paths.md). Start with a small folder. |
-| Clients | Choose **Check releases** to see native app versions. The [client directory](https://emuhub.tv/clients/) also lists public downloads. |
+| Clients | Choose **Check releases** to see native app versions. See [client repositories](Clients.md) for releases and setup instructions. |
 | ROM Scanner → Game readiness | Check the file or preparation result for systems with extra steps. A prepared game can still need a native client. |
 | Library Manager | Search by title, sort, check visibility and review media. If a game appears here but not on the wheel, check whether it’s hidden. |
 | BIOS | Compare the required names for the [system and core](Systems.md) before adding your files. |

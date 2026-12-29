@@ -15,7 +15,7 @@ Open your server in a desktop browser. The Docker image includes the [Web Player
 
 ## Native clients
 
-[Compare devices](Clients.md) · [Find a download](https://emuhub.tv/clients/)
+[Compare devices and find client repositories](Clients.md)
 
 The library is shared, but each device runs its own emulators. A game that launches on one client won’t necessarily run on another. Native apps are separate from Docker.
 
