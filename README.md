@@ -20,7 +20,7 @@
 
 EmuHub puts your games on one wheel, from the Atari 2600 to Nintendo Switch 2. Host the library on your PC or NAS, add artwork and gameplay previews, then pick a game from your favorites. Sign in to sync saves and earn [RetroAchievements](docs/public-wiki/Achievements-and-Cheats.md) in supported games.
 
-**[Netplay](docs/public-wiki/Frontend.md#netplay) (experimental beta)** brings two-player online games to the Web Player. Sign in and press **N** at the wheel to open the lobby on servers with Netplay enabled. Native support is planned.
+**[Netplay](docs/public-wiki/Frontend.md#netplay) (experimental beta)** lets two signed-in players play together in a browser. On a server with Netplay enabled, press **N** at the wheel to open the lobby. Native EmuHub lobbies are planned.
 
 Use `gr33k420/emuhub:beta` in Compose. A plain `docker pull gr33k420/emuhub` gets the same image via `:latest`. Choose `:nightly` only if you want to test upcoming changes.
 

@@ -18,6 +18,8 @@ beforeEach(() => {
     if (path === '/api/admin/settings') {
       return jsonResponse({
         touchpadStyle: 'system-artwork',
+        _netplayConfigured: true,
+        netplay: { webEnabled: true, nativeEnabled: false },
         retroachievements: {
           webApiKeyConfigured: true,
           runtimeEnabled: true,
@@ -39,6 +41,23 @@ afterEach(() => {
 });
 
 describe('AdminSettings section deep links', () => {
+  it('saves separate Web and native Netplay preferences without the server setup flag', async () => {
+    render(<MemoryRouter initialEntries={['/settings?tab=frontend']}><AdminSettings /></MemoryRouter>);
+    const web = await screen.findByRole('switch', { name: 'Web Player Netplay', checked: true });
+    const native = screen.getByRole('switch', { name: 'Native client Netplay', checked: false });
+    fireEvent.click(web);
+    expect(native).not.toBeChecked();
+    fireEvent.click(native);
+    expect(web).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('All changes saved')).toBeVisible();
+    const post = vi.mocked(fetch).mock.calls.find(([url, init]) =>
+      url === '/api/admin/settings' && init?.method === 'POST');
+    const body = JSON.parse(String(post?.[1]?.body));
+    expect(body.netplay).toEqual({ webEnabled: false, nativeEnabled: true });
+    expect(body).not.toHaveProperty('_netplayConfigured');
+  });
+
   it('keeps the Credentials tab focused on account fields, not internal developer notes', async () => {
     render(<MemoryRouter initialEntries={['/settings?tab=credentials']}><AdminSettings /></MemoryRouter>);
     expect(await screen.findByRole('heading', { name: 'ScreenScraper.fr' })).toBeVisible();

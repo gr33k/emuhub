@@ -6,7 +6,7 @@ import path from 'node:path';
 import http from 'node:http';
 import express from 'express';
 import { WebSocket } from 'ws';
-import { createNetplayGateway } from './gateway.mjs';
+import { createNetplayGateway, netplayPreferences, webNetplayAllowed } from './gateway.mjs';
 
 async function fixture(t, { enabled = true, catalog = false, bios = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'netplay-gateway-'));
@@ -42,6 +42,7 @@ async function fixture(t, { enabled = true, catalog = false, bios = false } = {}
   }
   const policy = { blocked: false, allowed: true, password: false, ready: true, deniedGame: '' }; let checks = 0;
   const gateway = createNetplayGateway({ configDir: root, dataDir: root,
+    allowWebNetplay: () => webNetplayAllowed({ netplay: policy }),
     accountsReady: () => policy.ready,
     listWebSystems: () => [
       { id: 'nes', name: 'NES', gameCount: 879 },
@@ -76,7 +77,39 @@ async function fixture(t, { enabled = true, catalog = false, bios = false } = {}
 
 test('disabled gateway does not authenticate or initialize rooms', async t => {
   const f = await fixture(t, { enabled: false });
+  f.policy.webEnabled = true;
   assert.equal((await f.request('/status')).status, 404); assert.equal(f.checks(), 0);
+});
+
+test('legacy settings inherit the setup, partial writes keep the other preference', () => {
+  assert.equal(webNetplayAllowed({}), true);
+  assert.equal(webNetplayAllowed(null), false);
+  assert.equal(webNetplayAllowed({ netplay: { webEnabled: 'yes' } }), false);
+  const flags = netplayPreferences({ nativeEnabled: true, origins: ['invalid'] }, { webEnabled: false });
+  assert.deepEqual(flags, { webEnabled: false, nativeEnabled: true });
+  assert.deepEqual(netplayPreferences(undefined, flags), flags);
+  assert.equal(webNetplayAllowed({ netplay: flags }), false);
+});
+
+test('switch stops new admissions without blocking renewal and exit, then reopens', async t => {
+  const f = await fixture(t);
+  const { data: room } = await f.request('/rooms', { body: {} });
+  const path = '/rooms/' + room.id;
+  f.policy.webEnabled = false;
+  f.policy.nativeEnabled = true;
+  const before = f.checks();
+  assert.equal((await f.request('/status')).status, 404);
+  assert.equal((await f.request('/rooms', { body: {} })).status, 404);
+  assert.equal((await f.request(path + '/join', { user: 'guest', body: {} })).status, 404);
+  assert.equal(f.checks(), before);
+  assert.deepEqual(await f.request('/rooms'), { status: 200, data: { rooms: [] } });
+  assert.equal((await f.request('/rooms', { user: null })).status, 401);
+  assert.equal((await f.request(path)).status, 200);
+  assert.equal((await f.request(path + '/participants/' + room.participantId + '/renew', { body: {} })).status, 200);
+  assert.equal((await f.request(path + '/end', { body: {} })).status, 200);
+  f.policy.webEnabled = true;
+  assert.equal((await f.request('/status')).status, 200);
+  assert.equal((await f.request('/rooms', { body: {} })).status, 201);
 });
 
 test('multi-game admission pins the selected build and applies per-game permissions to every path', async t => {

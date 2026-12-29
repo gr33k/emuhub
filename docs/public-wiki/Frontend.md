@@ -16,7 +16,11 @@ Pause on a title to watch its preview or see a screenshot. Press **Enter** to pl
 2. **Hosting?** An admin opens **Host Game**, picks a game and chooses **EmuHub players** or **Invite only**. For a private game, use **Copy invite link**.
 3. **Joining?** Pick a room under **Games** or open the invite link. The host approves the request under **Players**.
 
-The lobby lists games available for Netplay, not every game on the wheel. Native client support is planned.
+The lobby lists games available for Netplay, not every game on the wheel.
+
+**Server owners:** Open **Admin > Settings > Frontend > Netplay** and turn **Web Player** on or off. Save the settings. Turning it off hides the lobby on the next wheel refresh and stops new rooms and joins. Players already connected can finish their game.
+
+The Web switch controls access to an existing Netplay setup. It does not install the game catalog or relay. The **Native clients** switch saves a preference for future EmuHub lobbies. It does not control RetroArch's own Netplay options.
 
 ## Controls and saves
 

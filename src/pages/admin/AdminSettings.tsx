@@ -112,6 +112,7 @@ interface AppSettings {
   gameWheelPerGameWallpapersEnabled: boolean;
   gameWheelPreviewVideosEnabled: boolean;
   gameWheelPreviewDelaySeconds: string;
+  netplay: { webEnabled: boolean; nativeEnabled: boolean };
   cloudSaves: {
     enabled: boolean;
     retentionPerGame: number;
@@ -366,6 +367,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   gameWheelPerGameWallpapersEnabled: false,
   gameWheelPreviewVideosEnabled: true,
   gameWheelPreviewDelaySeconds: '5',
+  netplay: { webEnabled: false, nativeEnabled: false },
   cloudSaves: {
     enabled: true,
     retentionPerGame: 3,
@@ -794,6 +796,7 @@ export default function AdminSettings() {
         ...parsed.retroachievements,
         webApiKey: '',
       },
+      netplay: { ...DEFAULT_SETTINGS.netplay, ...parsed.netplay },
       cloudSaves: {
         ...DEFAULT_SETTINGS.cloudSaves,
         ...parsed.cloudSaves,
@@ -857,6 +860,7 @@ export default function AdminSettings() {
   const [saving, setSaving] = useState(false);
   const [confirmArcadeReset, setConfirmArcadeReset] = useState(false);
   const [resettingArcadeScores, setResettingArcadeScores] = useState(false);
+  const [netplayConfigured, setNetplayConfigured] = useState<boolean | null>(null);
   const [networkDeployment, setNetworkDeployment] = useState<NetworkDeploymentSummary>({
     lanHttpsHosts: [],
     trustedProxyIps: [],
@@ -889,6 +893,8 @@ export default function AdminSettings() {
           }
           const persistedSettings = { ...serverSettings };
           delete persistedSettings._deployment;
+          setNetplayConfigured(typeof serverSettings._netplayConfigured === 'boolean' ? serverSettings._netplayConfigured : null);
+          delete persistedSettings._netplayConfigured;
           setSettings(prev => ({
             ...prev,
             ...persistedSettings,
@@ -912,6 +918,7 @@ export default function AdminSettings() {
               ...persistedSettings.retroachievements,
               webApiKey: prev.retroachievements.webApiKey,
             },
+            netplay: { ...DEFAULT_SETTINGS.netplay, ...persistedSettings.netplay },
             cloudSaves: {
               ...prev.cloudSaves,
               ...persistedSettings.cloudSaves,
@@ -1160,7 +1167,7 @@ export default function AdminSettings() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // Native display preferences are edited in Configs; do not overwrite newer values.
-        body: JSON.stringify({ ...settings, desktopNative: undefined }),
+        body: JSON.stringify({ ...settings, desktopNative: undefined, netplay: netplayConfigured === null ? undefined : settings.netplay }),
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
@@ -1206,6 +1213,7 @@ export default function AdminSettings() {
         setSettings({
           ...DEFAULT_SETTINGS,
           ...parsed,
+          netplay: { ...DEFAULT_SETTINGS.netplay, ...parsed.netplay },
           screenscraper: {
             ...DEFAULT_SETTINGS.screenscraper,
             ...parsed.screenscraper,
@@ -1579,6 +1587,32 @@ export default function AdminSettings() {
 
         {/* ── Frontend ── */}
         <TabsContent value="frontend" className="mt-3 space-y-3">
+          <SettingsSection title="Netplay" icon={<Users className="w-3.5 h-3.5" />}>
+            <SettingsRow
+              label="Web Player"
+              description={netplayConfigured
+                ? 'Let signed-in players host or join games. Turning this off leaves active games running.'
+                : 'The lobby is not configured. Players need HTTPS, a Netplay game catalog and a relay.'}
+            >
+              <Switch
+                aria-label="Web Player Netplay"
+                checked={settings.netplay.webEnabled}
+                disabled={saving || netplayConfigured === null}
+                onCheckedChange={(webEnabled) => update('netplay', { ...settings.netplay, webEnabled })}
+              />
+            </SettingsRow>
+            <SettingsRow
+              label="Native clients"
+              description="Reserved for future EmuHub lobbies. This does not change Netplay in RetroArch."
+            >
+              <Switch
+                aria-label="Native client Netplay"
+                checked={settings.netplay.nativeEnabled}
+                disabled={saving || netplayConfigured === null}
+                onCheckedChange={(nativeEnabled) => update('netplay', { ...settings.netplay, nativeEnabled })}
+              />
+            </SettingsRow>
+          </SettingsSection>
           <SettingsSection title="Cloud Saves" icon={<Cloud className="w-3.5 h-3.5" />}>
             <SettingsRow
               label="Allow Cloud Saves"

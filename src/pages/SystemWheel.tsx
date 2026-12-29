@@ -921,7 +921,7 @@ export default function SystemWheel() {
       >
         {windowsDesktopClient && <WindowsQuickPanel />}
         <AccountButton />
-        <NetplayButton enabled={!searchOverlayOpen} accountBar />
+        {user && frontendMediaSettings.webNetplayEnabled && <NetplayButton enabled={!searchOverlayOpen} accountBar />}
         <button
           onClick={() => navigate('/help')}
           className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-white/15 bg-black/40 text-white/60 backdrop-blur-sm transition-colors duration-150 hover:bg-black/60 hover:text-white"

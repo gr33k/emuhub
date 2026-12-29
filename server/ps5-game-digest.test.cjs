@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { setTimeout: delay } = require('node:timers/promises');
-const { mountGameDigest, sha, lookup, valid } = require('./ps5-game-digest.cjs');
+const { mountGameDigest, directQueue, sha, lookup, valid } = require('./ps5-game-digest.cjs');
 const { issue, writeReceipts } = require('./ps5-game-receipts.cjs');
 
 process.env.NATIVE_GUEST_LAN_CIDR = '127.0.0.0/8';
@@ -14,7 +14,7 @@ process.env.NATIVE_GUEST_LAN_CIDR = '127.0.0.0/8';
 async function fixture(t, id = 'nes', extension = 'nes', source = 'Orbit.nes') {
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'game-digest-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const roots = { configDir: root, romsDir: path.join(root, 'roms'), dataDir: path.join(root, 'data'),
+  const roots = { configDir: root, romsDir: path.join(root, 'roms'), dataDir: path.join(root, 'data'), ioBusy: async () => false,
     visible: (system, key, file) => system === id && key === 'Orbit' && file === source };
   const request = { version: 1, systemId: id, gameKey: 'Orbit', extension, bytes: 7 };
   const directory = path.join(root, 'managed', 'ps5-game-digests');
@@ -30,6 +30,44 @@ async function fixture(t, id = 'nes', extension = 'nes', source = 'Orbit.nes') {
   const seed = async () => writeReceipts(roots, [evidence], await cutoff(), directory);
   return { request, evidence, roots, directory, config, file, item, cutoff, seed };
 }
+
+test('an exact cartridge without a receipt returns pending, coalesces and rechecks visibility and changes', async t => {
+  const { roots, request, directory, file, item, config } = await fixture(t);
+  const queue = directQueue(roots);
+  const read = () => lookup(roots, request, queue);
+  assert.equal(await read(), undefined);
+  const waitForHash = async () => {
+    for (let n = 0; n < 40; n++) {
+      await delay(25);
+      const value = await read();
+      if (value) return value;
+    }
+    assert.fail('no hash');
+  };
+  assert.equal(await waitForHash(), sha('fixture'));
+  assert.equal(fs.existsSync(directory), false);
+  fs.writeFileSync(path.join(roots.configDir, 'nes-hidden.json'), '["Orbit"]');
+  assert.equal(await read(), null);
+  fs.writeFileSync(path.join(roots.configDir, 'nes-hidden.json'), '[]');
+  fs.writeFileSync(file, 'changed');
+  assert.equal(await read(), undefined);
+  assert.equal(await waitForHash(), sha('changed'));
+  fs.writeFileSync(config, JSON.stringify({ items: { Orbit: item, orbit: item } }));
+  assert.equal(await read(), null);
+});
+
+test('no hashing for transformed content or hidden games, and stale receipts do not fall through', async t => {
+  const { roots, request, item, file, seed } = await fixture(t);
+  const queue = directQueue(roots);
+  assert.equal(await queue({ ...request, extension: 'zip' }), null);
+  assert.equal(await queue({ ...request, bytes: 70 }), null);
+  assert.equal(await queue({ ...request, bytes: 1024 ** 3 }), null);
+  await seed();
+  fs.writeFileSync(file, 'changed');
+  assert.equal(await lookup(roots, request, queue), null);
+  roots.visible = () => false;
+  assert.equal(await queue(request), null);
+});
 
 test('receipt is private, exact and invalidated by same-size replacement', async t => {
   const { seed, roots, request, file, directory } = await fixture(t);
@@ -108,9 +146,7 @@ test('prepared CHD and disk alias bind delivered files without conversion', asyn
   assert.equal(await lookup(g.roots, g.request), sha('fixture'));
 });
 
-test('paired PS5 only; no redirect, paths, forwarded headers or stale authorization', async t => {
-  const { roots, seed, request } = await fixture(t);
-  await seed();
+function pairedRoute(roots, request) {
   const session = { authSource: 'bearer', device: { platform: 'ps5', clientId: 'ps5-native' },
     user: { id: 'test', role: 'player', status: 'active' },
     payload: { clientId: 'ps5-native', authOrigin: 'lan_pair', pairId: 'one' } };
@@ -125,6 +161,170 @@ test('paired PS5 only; no redirect, paths, forwarded headers or stale authorizat
       start(req, res, () => end(req, res));
     });
   } }, { ...roots, json: () => (req, res, next) => next(), authenticate: () => auth() });
+  return { handle, revokeAfterFirstCheck() {
+    let calls = 0;
+    auth = () => ++calls === 1 ? session : null;
+  } };
+}
+
+for (const [id, source] of [['nes', 'Orbit.nes'], ['pcecd', 'Orbit.cue'],
+  ['pcfx', 'Orbit.rar'], ['segaSaturn', 'Orbit.zip']]) {
+  test('empty cache: paired request hashes exact delivered bytes for ' + id, async t => {
+    const disc = id !== 'nes';
+    const { roots, request, file, config, item, directory } = await fixture(t, id, disc ? 'chd' : 'nes', source);
+    const { handle } = pairedRoute(roots, request);
+    const payload = disc ? 'MComprHDtest' : 'fixture';
+    const delivered = disc ? path.join(roots.dataDir, 'ps5-prepared', id, 'Orbit.chd') : file;
+    request.bytes = payload.length;
+    if (disc) {
+      assert.equal((await handle()).code, 404);
+      assert.equal(fs.existsSync(delivered), false);
+      fs.mkdirSync(path.dirname(delivered), { recursive: true });
+      fs.writeFileSync(delivered, Buffer.alloc(payload.length));
+      assert.equal((await handle()).code, 404);
+      fs.writeFileSync(delivered, payload);
+      assert.equal(require('./ps5-prepared-disc').resolvePS5PreparedDisc(roots.dataDir, id, source).filePath, delivered);
+    }
+    const pending = await handle();
+    assert.equal(pending.code, 202);
+    assert.equal(pending['Retry-After'], '3');
+    async function verify(expected) {
+      for (let n = 0; n < 40; n++) {
+        await delay(25);
+        const res = await handle();
+        if (res.code === 202) continue;
+        assert.equal(res.code, 200);
+        assert.equal(res.body, sha(expected) + '\n');
+        assert.equal(res['Content-Length'], '65');
+        assert.equal(res['Content-Type'], 'text/plain; charset=utf-8');
+        return;
+      }
+      assert.fail('digest did not become ready');
+    }
+    await verify(payload);
+    assert.equal(fs.existsSync(directory), false);
+    assert.equal((await handle({}, true, { ...request, bytes: request.bytes + 1 })).code, 404);
+    const hidden = path.join(roots.configDir, id + '-hidden.json');
+    fs.writeFileSync(hidden, '["Orbit"]');
+    assert.equal((await handle()).code, 404);
+    fs.writeFileSync(hidden, '[]');
+    if (disc) {
+      fs.writeFileSync(file, 'changed');
+      assert.equal((await handle()).code, 202);
+      await verify(payload);
+      fs.writeFileSync(delivered, 'MComprHDnext');
+      assert.equal((await handle()).code, 202);
+      await verify('MComprHDnext');
+      fs.writeFileSync(config, JSON.stringify({ items: { Orbit: item, Other: item } }));
+      assert.equal((await handle()).code, 404);
+      fs.writeFileSync(config, JSON.stringify({ items: { Orbit: item } }));
+      fs.renameSync(delivered, delivered + '.original');
+      fs.symlinkSync(delivered + '.original', delivered);
+      assert.equal((await handle()).code, 404);
+    }
+  });
+}
+
+async function ready(handle, hash) {
+  assert.equal((await handle()).code, 202);
+  for (let i = 0; i < 100; i++) {
+    await delay(25);
+    const response = await handle();
+    if (response.code === 202) continue;
+    assert.equal(response.code, 200);
+    assert.equal(response.body, hash + '\n');
+    return;
+  }
+  assert.fail('delivery checksum timed out');
+}
+
+test('scanner alias requires a unique visible ISO and current scan count', async t => {
+  const f = await fixture(t, 'xbox360', 'iso', 'sub/USB.iso');
+  const scan = path.join(f.roots.configDir, 'scan-results.json');
+  f.request.gameKey = 'USB';
+  const { handle } = pairedRoute(f.roots, f.request);
+  assert.equal((await handle()).code, 404);
+  const count = romCount => fs.writeFileSync(scan, JSON.stringify({ results: [{ systemId: 'xbox360', romCount }] }));
+  count(1);
+  await ready(handle, sha('fixture'));
+  count(2);
+  assert.equal((await handle()).code, 404);
+  fs.writeFileSync(f.config, JSON.stringify({ root: 'xbox360', items: {
+    Orbit: f.item, Second: { ...f.item, source_file: 'other/USB.iso' },
+  } }));
+  assert.equal((await handle()).code, 404);
+});
+
+test('managed CCI verifies the delivered file, not just its recorded revision', async t => {
+  const f = await fixture(t, '3ds', 'cci', 'Orbit.3ds');
+  const base = path.join(f.roots.configDir, 'managed/3ds');
+  for (const name of ['manifest','output']) fs.mkdirSync(path.join(base, name), { recursive: true });
+  const sourcePath = path.join(base, 'output', sha('fixture') + '.cci');
+  fs.writeFileSync(path.join(base, 'manifest', sha('Orbit.3ds') + '.json'), '{}');
+  fs.writeFileSync(sourcePath, 'managed');
+  f.roots.managed = async key => ({ key, sourcePath, bytes: 7, format: 'cci', revision: sha('managed') });
+  const { handle } = pairedRoute(f.roots, f.request);
+  await ready(handle, sha('managed'));
+  fs.writeFileSync(sourcePath, 'changed');
+  assert.equal((await handle()).code, 202);
+  for (let i = 0; i < 50; i++) {
+    await delay(25);
+    const response = await handle();
+    if (response.code === 202) continue;
+    assert.equal(response.code, 404);
+    return;
+  }
+  assert.fail('changed managed output must not be accepted');
+});
+
+test('CD-i uses only a current, eligible prepared image without starting a job', async t => {
+  const f = await fixture(t, 'cdi', 'chd', 'Orbit.zip');
+  const cdi = require('./ps5-cdi-prepared');
+  const source = f.item.source_file;
+  cdi.rows.set(source, { source, eligible: true });
+  t.after(() => cdi.rows.delete(source));
+  const { handle } = pairedRoute(f.roots, f.request);
+  const dir = path.join(f.roots.dataDir, 'ps5-prepared/cdi');
+  const stem = path.join(dir, sha(source).slice(0, 24));
+  const stamp = file => {
+    const { dev, ino, size, mtimeNs, ctimeNs } = fs.statSync(file, { bigint: true });
+    return { dev: Number(dev), ino: Number(ino), size: Number(size), mtimeNs: String(mtimeNs), ctimeNs: String(ctimeNs) };
+  };
+  const payload = 'MComprHD12345678';
+  f.request.bytes = payload.length;
+  assert.equal((await handle()).code, 404);
+  assert.equal(fs.existsSync(dir), false);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(stem + '.chd', payload);
+  fs.writeFileSync(stem + '.json', JSON.stringify({ version: 1, source, sourceStat: stamp(f.file),
+    chdStat: stamp(stem + '.chd'), chdBytes: payload.length }));
+  await ready(handle, sha(payload));
+  fs.writeFileSync(f.file, 'changed');
+  assert.equal((await handle()).code, 404);
+});
+
+test('cache survives a new queue; identity change and hidden flag still win', async t => {
+  const f = await fixture(t, '3do', 'iso', 'Orbit.cue');
+  const target = path.join(f.roots.romsDir, '3do/Orbit.iso');
+  fs.writeFileSync(target, 'content');
+  await ready(pairedRoute(f.roots, f.request).handle, sha('content'));
+  const cold = () => pairedRoute(f.roots, f.request).handle();
+  for (let i = 0; i < 50; i++) {
+    await delay(10);
+    if ((await cold()).code === 200) break;
+  }
+  assert.equal((await cold()).body, sha('content') + '\n');
+  fs.writeFileSync(target, 'updated');
+  f.roots.ioBusy = async () => true;
+  assert.equal((await cold()).code, 202);
+  fs.writeFileSync(f.config, JSON.stringify({ root: '3do', items: { Orbit: { ...f.item, hidden: true } } }));
+  assert.equal((await cold()).code, 404);
+});
+
+test('paired PS5 only; no redirect, paths, forwarded headers or stale authorization', async t => {
+  const { roots, seed, request } = await fixture(t);
+  await seed();
+  const { handle, revokeAfterFirstCheck } = pairedRoute(roots, request);
   const ok = await handle();
   assert.equal(ok.code, 200);
   assert.equal(ok.body, sha('fixture') + '\n');
@@ -139,7 +339,6 @@ test('paired PS5 only; no redirect, paths, forwarded headers or stale authorizat
   assert.equal(burst[4]['Retry-After'], '3');
   fs.writeFileSync(path.join(roots.configDir, 'nes-hidden.json'), '["Orbit"]');
   assert.equal((await handle()).code, 404);
-  let calls = 0;
-  auth = () => ++calls === 1 ? session : null;
+  revokeAfterFirstCheck();
   assert.equal((await handle()).code, 403);
 });

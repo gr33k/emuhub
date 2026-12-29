@@ -15,6 +15,33 @@ const ID = /^[a-zA-Z0-9_-]{1,96}$/;
 const MIME = { '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json',
   '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 
+export function readWebNetplaySetup(configDir) {
+  try {
+    const file = path.join(configDir, 'netplay.json');
+    if (fs.statSync(file).size > 8192) return {};
+    const value = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (value.enabled === true && value.qualificationOnly === true &&
+        ID.test(value.candidateId || '') && Array.isArray(value.origins) &&
+        value.origins.length > 0 && value.origins.length <= 8) return value;
+  } catch { /* Netplay is optional. */ }
+  return {};
+}
+
+export function netplayPreferences(value, previous = {}) {
+  const result = {};
+  for (const key of ['webEnabled', 'nativeEnabled']) {
+    if (Object.hasOwn(value ?? {}, key)) result[key] = value[key] === true;
+    else if (Object.hasOwn(previous ?? {}, key)) result[key] = previous[key] === true;
+  }
+  return result;
+}
+
+export function webNetplayAllowed(settings) {
+  // Existing configured servers predate the switch. Only an absent flag inherits their setup.
+  return !!settings && typeof settings === 'object' && !Array.isArray(settings) &&
+    (settings.netplay?.webEnabled === undefined || settings.netplay.webEnabled === true);
+}
+
 export function createNetplayGateway(deps) {
   const { configDir, dataDir, authenticate, resolveRequest, accountsReady, isBlocked, authorizeContent, listWebSystems } = deps;
   let cachedSettings = {}; let settingsUntil = 0; let state; let socketServer; let upgrades = 0;
@@ -22,14 +49,12 @@ export function createNetplayGateway(deps) {
   function settings() {
     if (Date.now() < settingsUntil) return cachedSettings;
     settingsUntil = Date.now() + 1000;
-    try {
-      const file = path.join(configDir, 'netplay.json');
-      if (fs.statSync(file).size > 8192) throw new Error('Settings limit');
-      const value = JSON.parse(fs.readFileSync(file, 'utf8'));
-      cachedSettings = value.enabled === true && value.qualificationOnly === true &&
-        ID.test(value.candidateId || '') && Array.isArray(value.origins) && value.origins.length <= 8 ? value : {};
-    } catch { cachedSettings = {}; }
+    cachedSettings = readWebNetplaySetup(configDir);
     return cachedSettings;
+  }
+  // Pause admission without invalidating already connected players' relay leases.
+  function acceptingPlayers() {
+    return settings().enabled === true && (!deps.allowWebNetplay || deps.allowWebNetplay() === true);
   }
   function ready() {
     const config = settings(); if (!config.enabled) throw new RoomError('DISABLED', 'Netplay is not enabled.', 404);
@@ -85,9 +110,10 @@ export function createNetplayGateway(deps) {
   }
   function disconnectRoom(id) { for (const client of clients) if (client.roomId === id) client.ws.close(1001, 'Room ended'); }
   function mount(app, json) {
-    const route = handler => async (req, res) => {
+    const route = (handler, activeRoom = false) => async (req, res) => {
       res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin' });
       try {
+        if (!activeRoom && !acceptingPlayers()) throw new RoomError('DISABLED', 'Web Netplay is turned off.', 404);
         const ctx = await session(req, !['GET', 'HEAD'].includes(req.method));
         if (req.params.id) {
           const room = ctx.rooms.get(req.params.id);
@@ -155,10 +181,12 @@ export function createNetplayGateway(deps) {
     app.get('/api/netplay/assets/*', asset);
     app.get('/api/netplay/candidates/:candidate/assets/*', asset);
     app.get('/api/netplay/rooms', route(async (req, res, ctx) => {
+      // Connected players poll the list before polling their own room.
+      if (!acceptingPlayers()) return res.json({ rooms: [] });
       const rooms = [];
       for (const room of ctx.rooms.list(ctx.auth)) if (await allowed(ctx, req, ctx.catalog.get(room.candidateId).candidate)) rooms.push(room);
       res.json({ rooms });
-    }));
+    }, true));
     app.post('/api/netplay/rooms', json({ limit: '4kb', strict: true }), route(async (req, res, ctx) => {
       rate(ctx.ip); const { candidate } = ctx.catalog.get(req.body?.candidateId || ctx.candidate.id);
       await requireGame(ctx, req, candidate);
@@ -169,7 +197,7 @@ export function createNetplayGateway(deps) {
       const room = ctx.rooms.get(req.params.id); if (!room) throw new RoomError('ROOM_NOT_FOUND', 'Room ended or expired.', 404);
       const view = ctx.rooms.view(room, ctx.auth);
       res.json({ ...view, session: view.approved ? room.nativeSession || '' : undefined });
-    }));
+    }, true));
     app.post('/api/netplay/rooms/:id/join', json({ limit: '4kb', strict: true }), route((req, res, ctx) => {
       rate(ctx.ip); res.json(ctx.rooms.request(ctx.rooms.get(req.params.id), ctx.auth));
     }));
@@ -183,7 +211,7 @@ export function createNetplayGateway(deps) {
     }));
     app.post('/api/netplay/rooms/:id/end', json({ limit: '4kb', strict: true }), route((req, res, ctx) => {
       ctx.rooms.end(ctx.rooms.get(req.params.id), ctx.auth); disconnectRoom(req.params.id); res.json({ success: true });
-    }));
+    }, true));
     app.post('/api/netplay/rooms/:id/leave', json({ limit: '4kb', strict: true }), route(async (req, res, ctx) => {
       const participantId = ctx.rooms.leave(ctx.rooms.get(req.params.id), ctx.auth);
       if (!ctx.rooms.get(req.params.id)) disconnectRoom(req.params.id);
@@ -191,7 +219,7 @@ export function createNetplayGateway(deps) {
         if (client.roomId === req.params.id && client.participantId === participantId) client.ws.close(1000, 'Player left');
       }
       await ctx.admission.revalidate(); res.json({ success: true });
-    }));
+    }, true));
     app.post('/api/netplay/rooms/:id/participants/:participant/renew', json({ limit: '4kb', strict: true }), route(async (req, res, ctx) => {
       rate(ctx.ip);
       const fresh = Object.assign(Object.create(Object.getPrototypeOf(req)), req,
@@ -200,7 +228,7 @@ export function createNetplayGateway(deps) {
         const connections = await ctx.admission.renew(fresh, req.params.id, req.params.participant);
         res.json({ connections });
       } catch { throw new RoomError('RENEWAL_DENIED', 'Netplay access could not be renewed.', 403); }
-    }));
+    }, true));
   }
   function attach(listener) {
     listener.on('upgrade', async (req, socket, head) => {
@@ -210,7 +238,7 @@ export function createNetplayGateway(deps) {
       if (upgrades >= 32) { socket.destroy(); return; }
       upgrades += 1;
       try {
-        if (!match || url.search || req.headers['sec-websocket-protocol'] !== 'binary') throw new Error('Invalid upgrade');
+        if (!match || url.search || req.headers['sec-websocket-protocol'] !== 'binary' || !acceptingPlayers()) throw new Error('Invalid upgrade');
         req.get = name => req.headers[String(name).toLowerCase()];
         const ctx = ready();
         const identity = await ctx.admission.authorize(req, match[1], match[2]); rate(identity.ip);
