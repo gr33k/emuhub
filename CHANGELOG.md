@@ -25,6 +25,7 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 | Build | What changed |
 | --- | --- |
+| 33 | PS5 Storage can verify unchanged ROMs again after a drive remount. Loading messages now use the same pixel font in Admin and the Web Player. |
 | 32 | PS5 Storage can verify more games automatically, including prepared discs and extracted DS games. Manage Web Netplay in Admin under Settings > Frontend. The native preference is reserved for future EmuHub lobbies. |
 | 31 | Compare conflicting saves before starting a game in the Web Player or from Profile. The other copy stays in History. Admin now checks private network access and links to each native client's GitHub project and releases. |
 | 29 | Restored and Synced follow the Web Player controls. Achievement popups take up less room inside handheld bezels. |
