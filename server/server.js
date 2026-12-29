@@ -37676,7 +37676,9 @@ app.get('*', (req, res) => {
 // ============================================================
 const mgmt = express();
 mgmt.disable('x-powered-by');
-mgmt.set('trust proxy', true); // Respect X-Forwarded-* from Nginx/Traefik
+const adminNetwork = require('./management-network').managementNetwork();
+mgmt.set('trust proxy', adminNetwork.trust);
+mgmt.use(adminNetwork.guard);
 mgmt.use(maybeRedirectHttps('management', MANAGEMENT_HTTPS_PORT));
 mgmt.use(rejectPathTraversal);
 mgmt.use((req, res, next) => {
