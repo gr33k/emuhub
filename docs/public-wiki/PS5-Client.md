@@ -64,6 +64,6 @@ No. The PS5 app connects to your EmuHub server over your home network. Keep Admi
 
 When the beta opens, look for the installer and setup instructions in [PS5 Releases](https://github.com/gr33k/emuhub-ps5/releases). The [server](Release-Status.md) updates separately.
 
-These emulator projects are components, **not** the EmuHub installer: [RetroArch for PS5](https://github.com/gr33k/EmuHub-PS5-RetroArch), [PS5SX2](https://github.com/gr33k/EmuHub-PS5SX2) and [Vita3K for PS5](https://github.com/gr33k/EmuHub-Vita3K-PS5).
+[See all bundled PS5 emulators and cores](PS5-Emulators-and-Cores.md). You don’t need to install them separately.
 
 [Other clients](Clients.md) · [System and core matrix](Client-Core-Matrix.md) · [Back to the guide](Home.md)
