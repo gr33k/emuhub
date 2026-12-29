@@ -11,7 +11,8 @@
   <a href="docs/public-wiki/Controls.md">Controls</a><br>
   <a href="docs/public-wiki/Home.md">Player &amp; Admin guide</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Backup-and-Upgrades.md">Back up &amp; update</a> &nbsp;·&nbsp;
-  <a href="docs/public-wiki/Release-Status.md">Release notes</a>
+  <a href="docs/public-wiki/Release-Status.md">Release notes</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 **[EmuHub v1 Beta](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)** · Linux AMD64 · `gr33k420/emuhub:beta` · [Wiki](https://github.com/gr33k/emuhub/wiki)

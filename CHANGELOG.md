@@ -1,0 +1,49 @@
+# EmuHub changelog
+
+Choose the section for the Docker tag you use. **Beta** is the default and `latest` follows it. **Nightly** gets changes first. A higher build number on one channel doesn't mean the other channel has received that update.
+
+[How to update](docs/public-wiki/Backup-and-Upgrades.md) | [Beta image history](scripts/release/compose-releases.txt) | [Nightly image history](scripts/release/nightly-releases.txt)
+
+## Beta
+
+| Build | What changed |
+| --- | --- |
+| 21 | The Web core updater installs only the updates you select and protects custom files. SuperGrafx games can load RetroAchievements again. |
+| 11 | Local HTTPS keeps its identity across restarts. Servers can handle paired PS5 sessions. Web games no longer need a PlayStation 2 folder to start. |
+| 10 | Admin shows available server updates. With the optional Linux helper, you can back up and update from the dashboard. |
+| 9 | The updated loading screen now appears whichever way you open the Web Player. |
+| 8 | Setup defaults to the current computer. The first scan shows progress and refreshes the library when it finishes. |
+| 7 | Open Admin from the installer to create the first account with a private, time-limited link. |
+| 6 | Web games use only the cheat codes you turn on. Older NES control mappings work again. |
+| 5 | Checking native client releases uses fewer GitHub requests. |
+| 4 | Admin checks all seven native client platforms and distinguishes previews from stable installers. |
+| 3 | The desktop client list distinguishes app downloads from server releases. |
+| 2 | The Web Player shows scanned Switch 2 and Vita games with updated counts and artwork choices. |
+| 1 | First public beta. Run the Web Player and Admin in Docker, scan your library, download artwork and sync saves. |
+
+## Nightly
+
+| Build | What changed |
+| --- | --- |
+| 29 | Restored and Synced follow the Web Player controls. Achievement popups take up less room inside handheld bezels. |
+| 28 | Compatible Web and native cores share in-game battery saves for the same player and game. Emulator save states stay separate. |
+| 27 | Admin lists native clients in a compact table with platform icons and release links. |
+| 26 | Paired PS5 clients can check a local game against the server's record of the download. |
+| 25 | System controls show photos of more consoles and handhelds. |
+| 24 | A late upload based on an older save goes to History instead of replacing your current progress. |
+| 23 | Controls & Help shows system icons in the picker and a picture of the selected console. |
+| 22 | Player profiles have a new layout and shorter save histories. Choose Detailed, Compact or Off for achievement popups. |
+| 20 | Select individual Web core updates without replacing custom files. Restored RetroAchievements support for SuperGrafx. |
+| 19 | The Retro Paradise background is back behind the Admin logo. |
+| 18 | Admin links to the PS5 firmware guide from the Switch BIOS page. |
+| 17 | Admin can approve a paired PS5 to download firmware you supply. |
+| 16 | Paired PS5 clients can check which supported BIOS files are present on the server. |
+| 15 | Paired consoles can request artwork for installed PS4 and PS5 games. |
+| 14 | A new Switch library can open before its first scan. Nightly update checks refresh after an upgrade. |
+| 13 | Added media delivery for native clients and optional library preparation. |
+| 12 | Admin checks for updates on the channel you chose. |
+| 11 | Nightly started with the same image as beta build 11. |
+
+## Stable
+
+No stable release yet. Use `gr33k420/emuhub:beta` for the regular release channel.
