@@ -132,7 +132,7 @@ const {
 const { getRemoteControlProfile: resolveRemoteControlProfile } = require('./remote-control-profiles');
 const { resolveRemoteScummVMPlatform } = require('./scummvm-platform-labels');
 const { registerAlexaVoiceRoutes } = require('./alexa-voice');
-const { createNetplayGateway } = require('./netplay/gateway.mjs');
+const { createNetplayGateway, readWebNetplaySetup, netplayPreferences, webNetplayAllowed } = require('./netplay/gateway.mjs');
 const { injectGameSocialPreview } = require('./social-preview');
 const { canServePS5LanResource } = require('./ps5-lan-access');
 const {
@@ -567,13 +567,13 @@ try {
 const retroAchievementsProfileClient = new RetroAchievementsProfileClient();
 const retroAchievementsMediaClient = new RetroAchievementsMediaClient();
 
-function loadPersistedAppSettings() {
+function loadPersistedAppSettings(onReadError = {}) {
   try {
     const settingsPath = path.join(CONFIG_DIR, 'settings.json');
     if (!fs.existsSync(settingsPath)) return {};
     return JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
   } catch {
-    return {};
+    return onReadError;
   }
 }
 
@@ -891,6 +891,8 @@ function normalizeSettingsForStorage(rawSettings = {}) {
   const existingRetroAchievements = existingSettings?.retroachievements || {};
   const incomingRetroAchievements = incoming.retroachievements || {};
   const existingCloudSaves = existingSettings?.cloudSaves || {};
+  incoming.netplay = netplayPreferences(incoming.netplay, existingSettings?.netplay);
+  delete incoming._netplayConfigured;
   const incomingCloudSaves = incoming.cloudSaves || {};
   const existingArcadeSaves = existingSettings?.arcadeSaves || {};
   const incomingArcadeSaves = incoming.arcadeSaves || {};
@@ -2021,6 +2023,7 @@ const activeListenerServers = [];
 let netplayGateway;
 function getNetplayGateway() {
   if (!netplayGateway) netplayGateway = createNetplayGateway({
+    allowWebNetplay: () => webNetplayAllowed(loadPersistedAppSettings(null)),
     configDir: CONFIG_DIR, dataDir: DATA_DIR,
     authenticate: req => authenticateRemoteRequest(req, { allowFrontendCookie: true }),
     accountsReady: () => accountStoreReady,
@@ -33057,7 +33060,11 @@ function collectRawCdBundleFiles(srcPath) {
 
   server.get('/api/frontend/settings', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json(sanitizeFrontendSettingsForClient(loadPersistedAppSettings()));
+    const settings = loadPersistedAppSettings(null);
+    res.json({
+      ...sanitizeFrontendSettingsForClient(settings || {}),
+      webNetplayEnabled: webNetplayAllowed(settings) && readWebNetplaySetup(CONFIG_DIR).enabled === true,
+    });
   });
 
   // Enforce temporary-password replacement on every server that mounts the
@@ -40812,6 +40819,11 @@ mgmt.post('/api/admin/igdb-credentials/test', async (req, res) => {
 mgmt.get('/api/admin/settings', async (req, res) => {
   try {
     const settingsPath = path.join(CONFIG_DIR, 'settings.json');
+    const configured = readWebNetplaySetup(CONFIG_DIR).enabled === true;
+    const netplaySettings = (settings = {}) => ({
+      _netplayConfigured: configured,
+      netplay: { webEnabled: configured, nativeEnabled: false, ...netplayPreferences(settings.netplay) },
+    });
     const deployment = getNetworkDeploymentSummary({ ...process.env, LAN_HTTPS_HOSTS });
     if (fs.existsSync(settingsPath)) {
       const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
@@ -40825,10 +40837,11 @@ mgmt.get('/api/admin/settings', async (req, res) => {
       }
       return res.json({
         ...sanitizeSettingsForClient(settings, runtimeStatus),
+        ...netplaySettings(settings),
         _deployment: deployment,
       });
     }
-    return res.json({ _deployment: deployment });
+    return res.json({ _deployment: deployment, ...netplaySettings() });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

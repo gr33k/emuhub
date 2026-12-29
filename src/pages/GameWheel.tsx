@@ -1186,7 +1186,9 @@ export default function GameWheel() {
           </div>
           <div className="web-ps5-header-actions">
             <AccountButton />
-            <NetplayButton enabled={!searchOverlayOpen} systemId={systemId} gameId={activeGameKey} accountBar />
+            {user && frontendMediaSettings.webNetplayEnabled && (
+              <NetplayButton enabled={!searchOverlayOpen} systemId={systemId} gameId={activeGameKey} accountBar />
+            )}
             {favoriteButton}
             <button type="button" onClick={() => navigate('/help')} className="web-ps5-header-action" aria-label="Help & About" title="Help & About">
               <CircleHelp className="h-5 w-5" aria-hidden="true" />
@@ -1309,9 +1311,6 @@ export default function GameWheel() {
         style={{ right: `${wheelOffset}vw`, width: `${40 + wheelOffset}vw` }}
       />
 
-      {runtimeProfile.family !== 'web' && (
-        <div className="absolute right-16 top-4 z-30"><NetplayButton enabled={!searchOverlayOpen} systemId={systemId} gameId={activeGameKey} /></div>
-      )}
       {windowsDesktopClient && (
         <div className="absolute right-4 top-4 z-40 flex items-center gap-2">
           {favoriteButton}

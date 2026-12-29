@@ -4,6 +4,7 @@ import { getClientPerformanceProfile, type ClientPerformanceProfile } from './cl
 const API_BASE = import.meta.env.VITE_API_BASE || '';
 
 export interface FrontendMediaSettings {
+  webNetplayEnabled: boolean;
   mediaAudioEnabled: boolean;
   videoVolume: number;
   systemWheelCornerArtEnabled: boolean;
@@ -15,6 +16,7 @@ export interface FrontendMediaSettings {
 }
 
 export const DEFAULT_FRONTEND_MEDIA_SETTINGS: FrontendMediaSettings = {
+  webNetplayEnabled: false,
   mediaAudioEnabled: true,
   videoVolume: 50,
   systemWheelCornerArtEnabled: false,
@@ -39,6 +41,7 @@ function clampPreviewDelay(value: unknown): number {
 
 function normalizeFrontendMediaSettings(raw: any): FrontendMediaSettings {
   return {
+    webNetplayEnabled: raw?.webNetplayEnabled === true,
     mediaAudioEnabled: raw?.mediaAudioEnabled !== false,
     videoVolume: clampVolume(raw?.videoVolume),
     systemWheelCornerArtEnabled: raw?.systemWheelCornerArtEnabled === true,

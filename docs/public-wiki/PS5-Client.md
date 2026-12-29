@@ -21,6 +21,10 @@ Use the same player, game and compatible core on both devices. Save **in the gam
 
 If another device has an older local copy, check the current save and its [history](Saves-and-Accounts.md) before continuing. If your slots look empty, exit without saving.
 
+## Netplay
+
+Some RetroArch cores offer **Host** and **Join** in the Quick Menu. These preliminary options are separate from the [Web Player lobby](Frontend.md#netplay). The Native clients switch in Admin does not control them.
+
 ## Before installing
 
 - **Server:** The current private build was tested with EmuHub nightly .29. Check the package notes for the server version needed for storage and cloud saves.

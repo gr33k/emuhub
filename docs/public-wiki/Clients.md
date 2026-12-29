@@ -18,7 +18,7 @@ The [Web Player](Frontend.md) is available now. **PS5 Beta** and **Windows Pre-a
 
 ## Which clients support Netplay?
 
-[Netplay](Frontend.md#netplay) is in experimental beta for two signed-in Web Player users on servers with Netplay enabled. Support for native clients is planned.
+[Netplay](Frontend.md#netplay) is in experimental beta for two signed-in Web Player users. Native EmuHub lobbies are planned. Some PS5 cores have separate [RetroArch Netplay options](PS5-Client.md#netplay).
 
 ## Find an installer
 
