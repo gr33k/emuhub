@@ -13,7 +13,9 @@
   <a href="docs/public-wiki/Home.md">Player &amp; Admin guide</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Backup-and-Upgrades.md">Back up &amp; update</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Release-Status.md">Release notes</a> &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="CHANGELOG.md">Changelog</a><br>
+  <a href="https://emuhub.tv/updates/">EmuHub News</a> &nbsp;·&nbsp;
+  <a href="https://x.com/EmuHubTV">@EmuHubTV on X</a>
 </p>
 
 **[EmuHub v1 Beta](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)** · Linux AMD64 · `gr33k420/emuhub:beta` · [Wiki](https://github.com/gr33k/emuhub/wiki)
