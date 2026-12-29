@@ -74,6 +74,8 @@ test('server builds cannot appear as desktop client previews or release links', 
   for (const client of clients) {
     const repo = 'gr33k/emuhub-' + client.id;
     assert(requested.includes('/repos/' + repo + '/releases'));
+    assert.equal(client.repositoryUrl, 'https://github.com/' + repo);
+    assert.equal(client.visibility, 'private_or_unavailable');
     assert.equal(client.sourceUrl, 'https://github.com/' + repo + '/releases');
   }
   assert.equal(mac.status, 'unavailable');
@@ -81,6 +83,42 @@ test('server builds cannot appear as desktop client previews or release links', 
   assert.equal(mac.asset, undefined);
   assert.equal(clients.find((client) => client.id === 'windows').sourceUrl,
     'https://github.com/gr33k/emuhub-windows/releases');
+});
+
+test('links native candidates to their exact tags, not a draft or stable download', async () => {
+  const names = {
+    windows: ['Pre-alpha', '0.1.0-pre-alpha.1', 'EmuHub-Windows-0.1.0-pre-alpha.1.exe'],
+    ps5: ['Beta', '0.1.0-beta.1', 'EmuHub-PS5-0.1.0-beta.1.pkg'],
+  };
+  const catalog = createClientReleaseCatalog({
+    fetchImpl: async url => {
+      if (url.endsWith('.atom')) return { status: 200 };
+      const client = CLIENTS.find(c => url.includes('/' + c.repository + '/'));
+      const candidate = names[client.id];
+      if (!candidate) return { ok: true, json: async () => [] };
+      const [, version, name] = candidate;
+      const path = 'https://github.com/' + client.repository + '/releases/download/v' + version + '/';
+      const file = asset(client.repository, name, { browser_download_url: path + name });
+      assert.equal(verifiedAsset(file, client)?.name, name);
+      assert.equal(verifiedAsset({ ...file, browser_download_url: path + 'extra/' + name }, client), null);
+      const release = { tag_name: 'v' + version, prerelease: true, published_at: '2026-12-28T12:00:00Z', assets: [file] };
+      return { ok: true, json: async () => [{ ...release, draft: true, tag_name: 'future' }, release] };
+    },
+  });
+  const { clients } = await catalog.load();
+  for (const client of clients) {
+    assert.equal(client.visibility, 'public');
+    assert.equal(client.asset, undefined);
+    const candidate = names[client.id];
+    if (!candidate) {
+      assert.equal(client.latestReleaseUrl, undefined);
+      continue;
+    }
+    const [channel, version] = candidate;
+    assert.equal(client.latestChannel, channel);
+    assert.equal(client.latestPrerelease, true);
+    assert.equal(client.latestReleaseUrl, client.sourceUrl + '/tag/v' + version);
+  }
 });
 
 test('previews and failures cannot replace a verified stable install', async () => {

@@ -9,6 +9,6 @@ For **EmuHub v1 Beta**, use the Web Player. You don’t need a pairing code.
 
 ## What about a native app?
 
-Native apps are separate development projects. The public Web Player and Admin release does not include a native installer or a household pairing wizard. If you're testing a private app, follow the instructions for that specific build. Don’t use the first-run administrator token for device sign-in.
+The [PS5 Beta](PS5-Client.md) and [Windows Pre-alpha](Windows-Desktop.md) are separate apps in private testing. Use the server’s player address, not its Admin address. Follow the connection instructions for your app version. Never use the first-run administrator token to sign in on a device.
 
 [Client availability](Clients.md) · [Web Player](Frontend.md) · [Troubleshooting](Troubleshooting.md)

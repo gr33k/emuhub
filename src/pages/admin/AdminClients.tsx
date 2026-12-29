@@ -8,6 +8,8 @@ interface ClientRelease {
   name: string;
   install: string;
   sourceUrl: string | null;
+  repositoryUrl?: string | null;
+  visibility?: 'public' | 'private_or_unavailable';
   status: 'available' | 'missing_asset' | 'unavailable' | 'unconfigured' | 'check_failed';
   latestReleaseUrl?: string;
   latestVersion?: string;
@@ -47,6 +49,7 @@ function releaseStatus(client: ClientRelease) {
   if (client.latestPrerelease) return client.latestChannel || 'Preview';
   if (client.status === 'available') return 'Download ready';
   if (client.status === 'missing_asset') return 'Installer pending';
+  if (client.visibility === 'private_or_unavailable') return 'Private or unavailable';
   return 'No public release';
 }
 
@@ -112,7 +115,11 @@ export default function AdminClients() {
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-background/60">
                           <PlatformMark id={client.id} />
                         </span>
-                        {platform?.label || client.name}
+                        {client.repositoryUrl ? (
+                          <a href={client.repositoryUrl} className="hover:underline" target="_blank" rel="noopener noreferrer">
+                            {platform?.label || client.name}
+                          </a>
+                        ) : platform?.label || client.name}
                       </div>
                     </th>
                     <td className="hidden px-4 py-2 text-xs text-muted-foreground lg:table-cell">{platform?.detail || client.install}</td>
@@ -147,7 +154,7 @@ export default function AdminClients() {
           </table>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Private releases require GitHub access. Downloads appear only for verified stable installers.</p>
+      <p className="text-xs text-muted-foreground">Select a platform to open its GitHub project or a version to see the release. Private projects require access. Direct downloads are for verified stable installers only.</p>
     </div>
   );
 }

@@ -19,8 +19,8 @@ function verifiedAsset(asset, client) {
     const url = new URL(String(asset.browser_download_url || ''));
     const prefix = `/${client.repository}/releases/download/`;
     if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || url.port || url.search || url.hash || !url.pathname.startsWith(prefix)) return null;
-    if (decodeURIComponent(url.pathname.split('/').at(-1)) !== asset.name) return null;
-    if (!decodeURIComponent(url.pathname.split('/').at(-2))) return null;
+    const parts = url.pathname.slice(prefix.length).split('/');
+    if (parts.length !== 2 || !parts[0] || /[\\/]/.test(asset.name) || decodeURIComponent(parts[1]) !== asset.name) return null;
     return { name: asset.name, url: url.toString(), size: asset.size, sha256: digest[1].toLowerCase() };
   } catch {
     return null;
@@ -31,6 +31,7 @@ function releaseChannel(entry) {
   const tag = String(entry.tag_name);
   const label = tag + ' ' + (entry.name || '');
   if (/(?:^|[^a-z])(?:dev(?:elopment)?|nightly|snapshot|canary)(?![a-z])/i.test(label)) return 'Development';
+  if (/(?:^|[^a-z])pre[ ._-]?alpha(?![a-z])/i.test(label)) return 'Pre-alpha';
   if (/(?:^|[^a-z])alpha(?![a-z])/i.test(label)) return 'Alpha';
   if (/(?:^|[^a-z])beta(?![a-z])/i.test(label)) return 'Beta';
   if (/(?:^|[^a-z])(?:rc|release[ -]candidate)(?![a-z])/i.test(label)) return 'Release candidate';
@@ -49,6 +50,7 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
     if (cached && now() < (force ? refreshAfter : expiresAt)) return cached;
     pending = (async () => {
       const repositoryResults = new Map();
+      const notPublic = new Set();
       const repositories = [...new Set(CLIENTS.map((client) => client.repository).filter(Boolean))];
       await Promise.all(repositories.map(async (repository) => {
         try {
@@ -60,12 +62,14 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
           }).catch(() => null);
           await feed?.body?.cancel();
           if (feed?.status === 404) {
+            notPublic.add(repository);
             repositoryResults.set(repository, []);
             return;
           }
           if (now() < apiRetryAt) return;
           const response = await fetchImpl(`https://api.github.com/repos/${repository}/releases?per_page=100`, {
             headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'EmuHub-client-release-catalog' },
+            redirect: 'manual',
             signal: AbortSignal.timeout(4000),
           });
           if (response.status === 429 || (response.status === 403 && response.headers?.get('x-ratelimit-remaining') === '0')) {
@@ -73,6 +77,7 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
             const delay = Number(response.headers?.get('retry-after')) * 1000;
             apiRetryAt = Math.max(apiRetryAt, reset || 0, now() + (delay || RETRY_CACHE_MS));
           }
+          if (response.status === 404) notPublic.add(repository);
           repositoryResults.set(repository, response.ok ? await response.json() : response.status === 404 ? [] : null);
         } catch {
           repositoryResults.set(repository, null);
@@ -80,12 +85,15 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
       }));
 
       const clients = CLIENTS.map((client) => {
-        const sourceUrl = client.repository ? `https://github.com/${client.repository}/releases` : null;
-        const base = { id: client.id, name: client.name, install: client.install, sourceUrl };
+        const repositoryUrl = client.repository ? `https://github.com/${client.repository}` : null;
+        const sourceUrl = repositoryUrl ? `${repositoryUrl}/releases` : null;
+        const base = { id: client.id, name: client.name, install: client.install, sourceUrl, repositoryUrl };
         if (!client.repository) return { ...base, status: 'unconfigured' };
         const results = repositoryResults.get(client.repository);
         if (!Array.isArray(results)) return { ...base, status: 'check_failed' };
-        const releases = results.filter(entry => entry && !entry.draft && entry.tag_name &&
+        base.visibility = notPublic.has(client.repository) ? 'private_or_unavailable' : 'public';
+        const releases = results.filter(entry => entry && !entry.draft && typeof entry.tag_name === 'string' &&
+          entry.tag_name.length > 0 && entry.tag_name !== '.' && entry.tag_name !== '..' &&
           Number.isFinite(Date.parse(entry.published_at)) && Array.isArray(entry.assets))
           .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
         const latest = releases[0];

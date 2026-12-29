@@ -9,7 +9,7 @@ EmuHub can install Switch firmware on an approved PS5 over your local network. T
 3. In the same BIOS panel, select **Refresh consoles**. Under **PS5 firmware access**, check only the console you recognize.
 4. Return to the PS5 client and sign in again. On a clean setup, the client checks the download before installing it. Existing firmware is left in place.
 
-**Assets present** describes files on the server. It does not confirm the console is ready. Automatic setup covers firmware only, not personal key files.
+**Assets present** describes files on the server. It does not confirm the console is ready. Automatic setup covers firmware only. Personal Switch keys are not included and still require manual setup on the PS5.
 
 ## Which version will it use?
 
