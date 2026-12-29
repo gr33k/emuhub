@@ -28,10 +28,10 @@ Use `gr33k420/emuhub:beta` in Compose. A plain `docker pull gr33k420/emuhub` get
 
 | Where to play | Systems | Availability |
 | --- | --- | --- |
-| **[Web Player](docs/public-wiki/Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS and more | Play in a desktop browser with the included Web Player. |
-| **Web beta** | [Dreamcast](docs/public-wiki/System-dreamcast.md) and [PSP](docs/public-wiki/System-psp.md) | Play in your browser. Performance varies by game and device. |
-| **[Native beta](docs/public-wiki/Clients.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Play with a compatible native app. Support varies by device. |
-| **Native beta / experimental Web** | [GameCube](docs/public-wiki/System-gamecube.md) | Native beta recommended. Browser play is experimental. |
+| **[Web Player](docs/public-wiki/Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS [and more](docs/public-wiki/Client-Core-Matrix.md#web-player) | 65 systems in your browser. No separate app needed. |
+| **Web beta** | [Dreamcast](docs/public-wiki/System-dreamcast.md) and [PSP](docs/public-wiki/System-psp.md) | Performance varies by game and device. [GameCube](docs/public-wiki/System-gamecube.md) is experimental. |
+| **[Native clients](docs/public-wiki/Clients.md)** | PS2, PS3, PS Vita, 3DS, GameCube, Wii, Wii U, Switch, Switch 2, Xbox, Xbox 360 and the classics. [Full system list](docs/public-wiki/Client-Core-Matrix.md#native-clients) | PS5 Beta and Windows Pre-alpha are private. Switch and Switch 2 aren't in the Windows installer. |
+| **[PS4 and PS5 games](docs/public-wiki/Client-Core-Matrix.md#ps4-and-ps5-games)** | Compatible games installed on a PS5 run on the console itself. | Windows emulation is experimental and isn't included in the installer. |
 
 [Explore all 78 systems](docs/public-wiki/Systems.md) · [Tour the Web Player](https://emuhub.tv/experience/) · [Compare players](docs/public-wiki/Clients.md)
 

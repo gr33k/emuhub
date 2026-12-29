@@ -11,7 +11,8 @@ Browse the same wheel you use in your browser, pick a game with your DualSense a
 ## Playing on PS5
 
 - Browse the wheel, launch a game and return to the same selection with your controller.
-- Manage local games on internal storage, M.2 or USB. Installed PS4 and PS5 games can appear alongside your library. [How artwork works](PS5-Installed-Artwork.md)
+- Manage local games on internal storage, M.2 or USB. [See the full system list](Client-Core-Matrix.md#native-clients).
+- Launch compatible PS4 and PS5 games already installed on the console. The PS5 runs them directly. EmuHub adds them to the wheel and can [fill in missing artwork](PS5-Installed-Artwork.md).
 - Use shaders, bezels and RetroAchievements on supported games and cores.
 
 ### Moving between PS5 and a browser

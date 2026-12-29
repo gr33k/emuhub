@@ -4,7 +4,7 @@
 
 Open a system for file formats, folders and controls. The default core is the emulator EmuHub starts with. You can choose an alternative in Admin where available.
 
-**Web Player** runs games in a browser. **Web beta** includes PSP and Dreamcast. **Native beta** means a separate app runs the game. The [PS5 app](PS5-Client.md) is currently private. GameCube also has an experimental browser option.
+**Web Player** runs games in a browser. **Web beta** includes PSP and Dreamcast. GameCube also has an experimental browser option. Compare the [Web Player](Client-Core-Matrix.md#web-player) and [native system lists](Client-Core-Matrix.md#native-clients), including how [PS4 and PS5 games](Client-Core-Matrix.md#ps4-and-ps5-games) work outside this catalog.
 
 | System | Default core | Where to play |
 | --- | --- | --- |
@@ -42,23 +42,23 @@ Open a system for file formats, folders and controls. The default core is the em
 | [Neo Geo CD](System-neocd.md) | [`neocd`](Core-neocd.md) | Web Player |
 | [Neo Geo Pocket / Color](System-ngp.md) | [`mednafen_ngp`](Core-mednafen_ngp.md) | Web Player |
 | [NES](System-nes.md) | [`nestopia`](Core-nestopia.md) | Web Player |
-| [Nintendo 3DS](System-3ds.md) | [`azahar`](Core-azahar.md) | Native beta (PS5) |
+| [Nintendo 3DS](System-3ds.md) | [`azahar`](Core-azahar.md) | PS5 beta; Windows pre-alpha |
 | [Nintendo 64](System-n64.md) | [`mupen64plus_next`](Core-mupen64plus_next.md) | Web Player |
 | [Nintendo DS](System-nds.md) | [`melonds`](Core-melonds.md) | Web Player |
-| [Nintendo GameCube](System-gamecube.md) | [`dolphin`](Core-dolphin.md) | Native beta recommended; Web experimental |
-| [Nintendo Switch](System-switch.md) | [`ryujinx`](Core-ryujinx.md) | Native beta (PS5) |
-| [Nintendo Switch 2](System-switch2.md) | [`eglantineps5`](Core-eglantineps5.md) | Native beta (PS5) |
-| [Nintendo Wii](System-wii.md) | [`dolphin`](Core-dolphin.md) | Native beta (PS5) |
-| [Nintendo Wii U](System-wiiu.md) | [`cemu`](Core-cemu.md) | Native beta (PS5) |
+| [Nintendo GameCube](System-gamecube.md) | [`dolphin`](Core-dolphin.md) | PS5 beta; Windows pre-alpha; Web experimental |
+| [Nintendo Switch](System-switch.md) | [`ryujinx`](Core-ryujinx.md) | PS5 beta; Windows preview only |
+| [Nintendo Switch 2](System-switch2.md) | [`eglantineps5`](Core-eglantineps5.md) | PS5 beta; Windows preview only |
+| [Nintendo Wii](System-wii.md) | [`dolphin`](Core-dolphin.md) | PS5 beta; Windows pre-alpha |
+| [Nintendo Wii U](System-wiiu.md) | [`cemu`](Core-cemu.md) | PS5 beta; Windows pre-alpha |
 | [Odyssey 2 / Videopac](System-odyssey2.md) | [`o2em`](Core-o2em.md) | Web Player |
 | [PC-FX](System-pcfx.md) | [`mednafen_pcfx`](Core-mednafen_pcfx.md) | Web Player |
 | [Philips CD-i](System-cdi.md) | [`same_cdi`](Core-same_cdi.md) | Web Player |
 | [Philips P2000T](System-p2000.md) | [`m2000`](Core-m2000.md) | Web Player |
 | [PICO-8](System-retro8.md) | [`retro8`](Core-retro8.md) | Web Player |
 | [PlayStation](System-psx.md) | [`pcsx_rearmed`](Core-pcsx_rearmed.md) | Web Player |
-| [PlayStation 2](System-ps2.md) | [`play`](Core-play.md) | Native beta (PS5) |
-| [PlayStation 3](System-ps3.md) | [`rpcs3`](Core-rpcs3.md) | Native beta (PS5) |
-| [PlayStation Vita](System-vita.md) | [`vita3k`](Core-vita3k.md) | Native beta (PS5) |
+| [PlayStation 2](System-ps2.md) | [`play`](Core-play.md) | PS5 beta; Windows pre-alpha |
+| [PlayStation 3](System-ps3.md) | [`rpcs3`](Core-rpcs3.md) | PS5 beta; Windows pre-alpha |
+| [PlayStation Vita](System-vita.md) | [`vita3k`](Core-vita3k.md) | PS5 beta; Windows pre-alpha |
 | [Pokémon Mini](System-pokemini.md) | [`pokemini`](Core-pokemini.md) | Web Player |
 | [PSP](System-psp.md) | [`ppsspp`](Core-ppsspp.md) | Web beta |
 | [Quake](System-quake.md) | [`tyrquake`](Core-tyrquake.md) | Web Player |
@@ -82,8 +82,8 @@ Open a system for file formats, folders and controls. The default core is the em
 | [Virtual Boy](System-vb.md) | [`beetle_vb`](Core-beetle_vb.md) | Web Player |
 | [Wolfenstein 3D](System-wolf3d.md) | [`ecwolf`](Core-ecwolf.md) | Web Player |
 | [WonderSwan / Color](System-ws.md) | [`mednafen_wswan`](Core-mednafen_wswan.md) | Web Player |
-| [Xbox](System-xbox.md) | [`xemu`](Core-xemu.md) | Native beta (PS5) |
-| [Xbox 360](System-xbox360.md) | [`xenia-canary`](Core-xenia-canary.md) | Native beta (PS5) |
+| [Xbox](System-xbox.md) | [`xemu`](Core-xemu.md) | PS5 beta; Windows pre-alpha |
+| [Xbox 360](System-xbox360.md) | [`xenia-canary`](Core-xenia-canary.md) | PS5 beta; Windows pre-alpha |
 | [ZX Spectrum](System-zxspectrum.md) | [`fuse`](Core-fuse.md) | Web Player |
 | [ZX81](System-zx81.md) | [`81`](Core-81.md) | Web Player |
 

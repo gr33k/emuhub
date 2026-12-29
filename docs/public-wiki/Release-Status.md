@@ -14,10 +14,10 @@
 
 | Where to play | Systems | Availability |
 | --- | --- | --- |
-| **[Web Player](Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS and more | Play in a desktop browser with the included Web Player. |
-| **Web beta** | [Dreamcast](System-dreamcast.md) and [PSP](System-psp.md) | Play in your browser. Performance varies by game and device. |
-| **[Native beta](Clients.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Play with a compatible native app. Support varies by device. |
-| **Native beta / experimental Web** | [GameCube](System-gamecube.md) | Native beta recommended. Browser play is experimental. |
+| **[Web Player](Frontend.md)** | Arcade, NES, SNES, Genesis, DOS, PlayStation, Nintendo 64, Nintendo DS [and more](Client-Core-Matrix.md#web-player) | 65 systems in your browser. No separate app needed. |
+| **Web beta** | [Dreamcast](System-dreamcast.md) and [PSP](System-psp.md) | Performance varies by game and device. [GameCube](System-gamecube.md) is experimental. |
+| **[Native clients](Clients.md)** | PS2, PS3, PS Vita, 3DS, GameCube, Wii, Wii U, Switch, Switch 2, Xbox, Xbox 360 and the classics. [Full system list](Client-Core-Matrix.md#native-clients) | PS5 Beta and Windows Pre-alpha are private. Switch and Switch 2 aren't in the Windows installer. |
+| **[PS4 and PS5 games](Client-Core-Matrix.md#ps4-and-ps5-games)** | Compatible games installed on a PS5 run on the console itself. | Windows emulation is experimental and isn't included in the installer. |
 
 [Browse all 78 systems](Systems.md) · [Choose a player](Clients.md) · [Browser compatibility history](Web-Qualification.md)
 
