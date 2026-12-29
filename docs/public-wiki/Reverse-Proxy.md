@@ -42,6 +42,12 @@ Use an unused private subnet for the Docker stack. For example, pick two numbers
 
 The LAN template publishes host ports. A proxy on that host can use `127.0.0.1:8080` for the frontend. The bundled proxy instead uses `frontend:80` over the shared network and keeps both admin ports on loopback. Never proxy the management service to the public internet.
 
+### Keep Admin private
+
+Use Admin directly on your home network when possible. Bind its port to localhost if you only manage EmuHub from the Docker host. For remote management, connect to your home network first. Keep Admin off public interfaces and check the firewall on the Docker host. A gateway that rewrites source addresses can make public traffic look local.
+
+If you already use a **private** Admin proxy, list its exact private address in `TRUSTED_PROXY_IPS` on the management service before upgrading. Have the proxy replace incoming client headers with its own `X-Real-IP` or `X-Forwarded-For`. Only private client addresses are accepted. Don't pass the separate `Forwarded` header. If you get a 403, check those settings from the local network rather than exposing another port.
+
 Set `FRONTEND_PUBLIC_URL` to the frontend HTTPS URL. Set `MANAGEMENT_PUBLIC_URL` only when using a separate management URL. `TRUSTED_PROXY_IPS` must list the actual direct proxy socket peer seen by EmuHub. Never use a visitor address or trust every source to fix forwarded headers.
 
 ## Nginx example
