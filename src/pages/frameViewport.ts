@@ -1,3 +1,12 @@
+const handhelds = new Set([
+  'gb', 'gbc', 'gba', 'nds', '3ds', 'pokemini', 'segaGG', 'lynx', 'ngp', 'ws',
+  'psp', 'vita', 'arduboy', 'gw', 'tamagotchi', 'switch', 'switch2',
+]);
+
+export function isHandheldBezel(system: string, visible: boolean) {
+  return visible && handhelds.has(system);
+}
+
 // Coordinates are pixels in the unmodified overlay, not the browser viewport.
 export interface PlayerFrame {
   url: string;

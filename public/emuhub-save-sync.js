@@ -115,6 +115,8 @@
       }
       #emuhub-save-sync .emuhub-save-label { display: none; }
       #emuhub-save-sync .emuhub-save-status { color: #f8fafc; }
+      /* Follow EmulatorJS's own idle, tap and pause behavior, not a second timer. */
+      body:has(.ejs_menu_bar_hidden) #emuhub-save-sync[data-routine="true"] { display: none; }
       html[data-emuhub-host-chrome-hidden="true"] #emuhub-save-sync,
       :fullscreen #emuhub-save-sync,
       :-webkit-full-screen #emuhub-save-sync { display: none !important; }
@@ -149,6 +151,7 @@
     if (!state.enabled && kind !== 'error') return;
     const pill = ensurePill();
     pill.dataset.state = kind;
+    pill.dataset.routine = String(!state.blocked && kind !== 'error' && kind !== 'conflict');
     if (state.statusText) state.statusText.textContent = text;
     pill.title = title || `EmuHub cloud save: ${text}`;
   }

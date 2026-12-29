@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback, type CSSProperties } from 'react';
-import { frameViewport, type PlayerFrame } from './frameViewport';
+import { frameViewport, isHandheldBezel, type PlayerFrame } from './frameViewport';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { assetUrl, fetchLaunchSystemConfig } from '@/config/api';
 import { buildGameRouteSlug, findGameKeyFromSlug } from '@/lib/slug';
@@ -2537,18 +2537,20 @@ export default function EmulatorPlayer() {
     window.setTimeout(() => frameWindow?.__emuhubOpenNativeControlMapping?.(), 0);
   }, []);
 
+  const handheldBezel = isHandheldBezel(systemId, Boolean(showBezel));
   const syncIframeChromeVisibility = useCallback(() => {
     const iframe = containerRef.current as unknown as HTMLIFrameElement | null;
     try {
       const root = iframe?.contentDocument?.documentElement;
       if (!root) return;
+      root.toggleAttribute('data-emuhub-handheld-bezel', handheldBezel);
       if (hidePlayerChrome) root.dataset.emuhubHostChromeHidden = 'true';
       else delete root.dataset.emuhubHostChromeHidden;
     } catch (_error) {
       // Dedicated player documents are same-origin in normal operation; fail
       // closed if a future embed prevents host chrome coordination.
     }
-  }, [hidePlayerChrome]);
+  }, [handheldBezel, hidePlayerChrome]);
 
   const syncIframeMouseCapturePreference = useCallback(() => {
     if (!isKeyboardToggleSystem) return;

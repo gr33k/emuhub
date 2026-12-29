@@ -113,6 +113,7 @@ async function setup(t, { initiallySaved = true } = {}) {
     revokeNextUpload() { forcedUnauthorized = true; },
     get sessionRequests() { return sessionRequests; },
     get pillState() { return pill.dataset.state; },
+    get followsControls() { return pill.dataset.routine; },
     attemptSave(value) { runtimeHandlers.get('saveSaveFiles')(Buffer.from(value)); },
     async upload(value) {
       const result = await new Promise(resolve => {
@@ -136,6 +137,7 @@ test('proactive ticket renewal preserves the last hydrated save as the upload ba
   assert.equal(client.sessionRequests, 2);
   assert.equal(result.conflict, true);
   assert.equal(client.pillState, 'ready');
+  assert.equal(client.followsControls, 'false', 'the sync-paused notice must stay visible');
   client.attemptSave('another stale upload');
   await new Promise(setImmediate);
   assert.deepEqual(client.putBases, [1]);
@@ -164,6 +166,7 @@ test('401 retry keeps revision zero if the session began before the first remote
 test('when no other session has saved, renewal can write the next revision normally', { timeout: 4000 }, async t => {
   const client = await setup(t);
   client.expireSoon();
+  assert.equal(client.followsControls, 'true', 'restored');
   const first = await client.upload('next save');
   const second = await client.upload('next save again');
   assert.deepEqual(client.putBases, [1,2]);
@@ -172,4 +175,5 @@ test('when no other session has saved, renewal can write the next revision norma
   assert.equal(second.conflict, false);
   assert.equal(client.readCurrent().buffer.toString(), 'next save again');
   assert.equal(client.pillState, 'synced');
+  assert.equal(client.followsControls, 'true', 'synced');
 });
