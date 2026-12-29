@@ -2,7 +2,7 @@
 
 [PS5 on GitHub](https://github.com/gr33k/emuhub-ps5) · [Other clients](Clients.md)
 
-The PS5 app is in private testing. A GitHub 404 means the repository isn’t open to the public yet.
+**Private beta.** No public package is available yet. GitHub may show a 404 until the repository opens.
 
 The PS5 client requires a jailbroken console. We’ve tested firmware **4.03** with a DualSense controller. Other firmware versions may work, but we haven’t confirmed them.
 
@@ -18,11 +18,21 @@ Browse the same wheel you use in your browser, pick a game with your DualSense a
 
 Use the same player, game and compatible core on both devices. Save **in the game**, exit normally and let the upload finish before opening it elsewhere. A save state is not a substitute for an in-game save.
 
-For example, *The Minish Cap* on GBA can carry in-game progress between PS5 and the Web Player. If another device has an older local copy, check the current save and its history before continuing. If your slots look empty, exit without saving.
+If another device has an older local copy, check the current save and its [history](Saves-and-Accounts.md) before continuing. If your slots look empty, exit without saving.
+
+## Before installing
+
+- **Server:** The current private build was tested with EmuHub nightly .29. Check the package notes for the server version needed for storage and cloud saves.
+- **Console:** The 4.03 setup used kstuff and ShadowMountPlus beta4. The kstuff version wasn't recorded. If you're on another firmware, check that your kstuff version supports it. We haven't verified other firmware versions.
+- **File transfers:** The test setup used ftpsrv-drakmor 1.16-ng-stable. You don't need FTP for normal play. The app starts its own Helper.
+- **PS5Upload is optional.** If you use it with ShadowMountPlus, leave **automatic folder remount** disabled. This is the setting used during restart checks, not a guarantee against crashes.
 
 ## First setup
 
-Enable LAN HTTPS on the server and pair the console directly on your local network. Sign in with a player allowed on that console. For games that need system files, check [BIOS and firmware](BIOS-and-Firmware.md) in Admin before launching. See [Switch firmware on PS5](PS5-Switch-Firmware.md) for the separate approval step.
+1. Enable LAN HTTPS on your EmuHub server. Connect the PS5 to the same network.
+2. Choose your server, pair the console and sign in with an authorized player.
+3. Launch a game from the wheel and return to your library using the in-game menu.
+4. For systems that need extra files, check [BIOS and firmware](BIOS-and-Firmware.md). [Switch firmware on PS5](PS5-Switch-Firmware.md) requires separate approval. Personal Switch keys still need manual setup on the PS5 and aren't included in the app.
 
 Seeing games on the wheel confirms that the client can read your library. It does not mean the console has the files its emulator needs. The nightly server can report BIOS availability to compatible clients, but the console still checks its own setup.
 

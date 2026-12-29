@@ -35,12 +35,12 @@ Use `gr33k420/emuhub:beta` in Compose. A plain `docker pull gr33k420/emuhub` get
 
 ## Native clients
 
-The Web Player comes with Docker. Native apps use the same library but run the game on your device. [PlayStation 5](docs/public-wiki/PS5-Client.md) and [Windows](docs/public-wiki/Windows-Desktop.md) are up first.
+The Web Player comes with Docker. Native apps use the same library but run games on your device. The **PS5 Beta** and **Windows Pre-alpha** are in private testing. [Compare clients and find releases](docs/public-wiki/Clients.md).
 
 | Client | Device | GitHub |
 | --- | --- | --- |
-| PlayStation 5 | Jailbroken PS5, tested on 4.03 | [emuhub-ps5](https://github.com/gr33k/emuhub-ps5) |
-| Windows | Windows 10 and 11 PCs | [emuhub-windows](https://github.com/gr33k/emuhub-windows) |
+| [PlayStation 5](docs/public-wiki/PS5-Client.md) | Jailbroken PS5, tested on 4.03 | [emuhub-ps5](https://github.com/gr33k/emuhub-ps5) |
+| [Windows](docs/public-wiki/Windows-Desktop.md) | Windows 10 and 11 PCs | [emuhub-windows](https://github.com/gr33k/emuhub-windows) |
 | iOS | iPhone and iPad | [emuhub-ios](https://github.com/gr33k/emuhub-ios) |
 | Android | Phones and tablets | [emuhub-android](https://github.com/gr33k/emuhub-android) |
 | Fire TV | Fire TV devices and streaming sticks | [emuhub-firetv](https://github.com/gr33k/emuhub-firetv) |

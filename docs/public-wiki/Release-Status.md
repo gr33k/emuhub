@@ -27,6 +27,8 @@
 
 Docker on Linux AMD64 is the supported setup for this release. A native Windows Server edition is coming soon.
 
+The [Windows desktop player](Windows-Desktop.md) is a separate app for playing games, not hosting them. It and the [PS5 client](PS5-Client.md) are in private testing. See [all native clients and release links](Clients.md).
+
 Already installed? Follow the update guide to set up the helper and its `.env` file. Once everyone has finished playing, run `sh emuhub.sh update` from your Compose folder on Linux. The helper asks before stopping either service and verifies a backup before switching versions. [Update guide and Docker Desktop instructions](Backup-and-Upgrades.md)
 
 To keep a particular build, follow [Docker Hub’s tag listing](https://hub.docker.com/r/gr33k420/emuhub/tags) and use its full digest instead of the moving tag, in the form `gr33k420/emuhub@sha256:<digest>`.

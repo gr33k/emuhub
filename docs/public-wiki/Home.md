@@ -15,7 +15,7 @@ Keep your collection on your own server, from Game Boy cartridges to PlayStation
 | **[Native beta](Clients.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Play with a compatible native app. Support varies by device. |
 | **Native beta / experimental Web** | [GameCube](System-gamecube.md) | Native beta recommended. Browser play is experimental. |
 
-[All 78 systems](Systems.md) · [Find an emulator](Cores.md) · [Choose a player](Clients.md) · [PS5 guide](PS5-Client.md)
+[All 78 systems](Systems.md) · [Find an emulator](Cores.md) · [Choose a player](Clients.md) · [PS5 guide](PS5-Client.md) · [Windows guide](Windows-Desktop.md)
 
 ## Running your server
 

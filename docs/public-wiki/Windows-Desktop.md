@@ -10,6 +10,10 @@ Sign in, choose a system and pick a game. [Check browser compatibility](Client-C
 
 ## Windows desktop app
 
-The native player runs games on the PC and connects to your existing EmuHub library. The Windows 10 and 11 app is in private testing. When it opens, look for installers in [Windows Releases](https://github.com/gr33k/emuhub-windows/releases). Native compatibility depends on the app version and game.
+**Private pre-alpha.** The desktop app targets Windows 10 and 11. There’s no public installer yet. When it opens, look for the setup wizard in [Windows Releases](https://github.com/gr33k/emuhub-windows/releases).
+
+- Connect to a server on this PC or switch to your LAN library. Each server keeps its own sign-in and saves.
+- Browse the wheel and play with a controller or keyboard. Press **F11** or **Alt+Enter** to switch between windowed and full screen.
+- Use shaders, bezels, cloud saves and RetroAchievements on supported games and cores. [Compare players](Client-Core-Matrix.md).
 
 The **desktop player** is for playing games. The **Windows Server edition** is for hosting the library. You don’t need both on the same PC. A Docker update won’t install or update the desktop app.
