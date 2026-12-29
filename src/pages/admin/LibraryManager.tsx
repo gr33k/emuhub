@@ -1,10 +1,11 @@
 import { useState, useCallback, useDeferredValue, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { FolderOpen, Search, Upload, Image, Film, Package2, MonitorPlay, AlertCircle, Check, HardDrive, EyeOff, Download, X, Filter, ChevronDown, ChevronLeft, ChevronRight, ListFilter, Loader2, FileUp, Trash2, Star } from 'lucide-react';
+import { FolderOpen, Search, PanelTop, Image, Film, Package2, MonitorPlay, AlertCircle, Check, HardDrive, EyeOff, Download, X, Filter, ChevronDown, ChevronLeft, ChevronRight, ListFilter, Loader2, FileUp, Trash2, Star } from 'lucide-react';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
@@ -131,9 +132,44 @@ function formatBytes(bytes: number): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
 
+const uploads = [
+  ['logos', 'logo', Image], ['corners', 'box art', Package2],
+  ['backgrounds', 'screenshot', MonitorPlay], ['videos', 'video', Film],
+  ['bezels', 'bezel', PanelTop],
+] as const;
+
+// One floating label per active row, outside the scrolling table.
+function MediaActions({ children }: { children: React.ReactNode }) {
+  const [tip, setTip] = useState<{ label: string; x: number; y: number } | null>(null);
+  function show(target: EventTarget) {
+    const button = target instanceof Element ? target.closest('button') : null;
+    if (!button?.dataset.action) return setTip(null);
+    const rect = button.getBoundingClientRect();
+    setTip({ label: button.dataset.action, x: Math.max(96, Math.min(innerWidth - 96, rect.left + rect.width / 2)), y: rect.top - 6 });
+  }
+  useEffect(() => {
+    if (!tip) return;
+    const hide = () => setTip(null);
+    window.addEventListener('scroll', hide, true);
+    return () => window.removeEventListener('scroll', hide, true);
+  }, [tip]);
+  return (
+    <div className="flex items-center justify-center text-muted-foreground [&_button]:grid [&_button]:size-7 [&_button]:place-items-center [&_button]:rounded [&_button:hover]:bg-muted [&_button:hover]:text-primary [&_button:focus-visible]:text-primary [&_svg]:size-3.5"
+      onMouseOver={e => show(e.target)} onMouseLeave={() => setTip(null)}
+      onFocus={e => show(e.target)} onBlur={() => setTip(null)} onClick={() => setTip(null)}
+      onKeyDown={e => { if (e.key === 'Escape') setTip(null); }}>
+      {children}
+      {tip && createPortal(
+        <div role="tooltip" className="pointer-events-none fixed z-[100] max-w-44 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-popover px-2.5 py-1.5 text-center text-xs text-popover-foreground shadow-md"
+          style={{ left: tip.x, top: tip.y }}>{tip.label}</div>, document.body)}
+    </div>
+  );
+}
+
 export default function LibraryManager() {
   const allSystems = useMemo(() => getAllSystems(), []);
   const [selectedSystem, setSelectedSystem] = useState<string>('');
+  const activeSystem = useRef('');
   const [systemMedia, setSystemMedia] = useState<SystemMediaInfo | null>(null);
   const [switch2Packages, setSwitch2Packages] = useState<Switch2Package[]>([]);
   const [switch2InventoryStatus, setSwitch2InventoryStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -155,6 +191,9 @@ export default function LibraryManager() {
   const [showHideOptions, setShowHideOptions] = useState(false);
   const [hideMediaUpdating, setHideMediaUpdating] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
+  const [systemQuery, setSystemQuery] = useState('');
+  const [bySize, setBySize] = useState(false);
+  const [storageError, setStorageError] = useState(false);
   const [compatibilityOpen, setCompatibilityOpen] = useState(false);
   const [scummvmCompatibility, setScummvmCompatibility] = useState<Record<string, ScummVMCompatibility>>({});
   const [systemCompatibility, setSystemCompatibility] = useState<Record<string, CompatibilityIssue>>({});
@@ -182,12 +221,15 @@ export default function LibraryManager() {
   useEffect(() => {
     setStorageLoading(true);
     fetch(`${API_BASE}/api/admin/media-storage`, { cache: 'no-store' })
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw Error('Storage summary unavailable');
+        return r.json();
+      })
       .then(data => {
         setStorageSummary(data.systems || {});
         setStorageDisplayNames(data.displayNames || {});
       })
-      .catch(() => {})
+      .catch(() => setStorageError(true))
       .finally(() => setStorageLoading(false));
   }, []);
 
@@ -204,24 +246,25 @@ export default function LibraryManager() {
     return entries;
   }, [visibleStorageSummary, allSystems]);
 
-  const systemsWithData = useMemo(() => sortedSystems.filter(([, s]) => s > 0), [sortedSystems]);
-  const systemsEmpty = useMemo(() => sortedSystems.filter(([, s]) => s === 0), [sortedSystems]);
+
 
   const loadSystemMedia = useCallback(async (sysId: string, silent = false) => {
-    if (!sysId) return;
+    if (!sysId || sysId !== activeSystem.current) return;
     if (!silent) setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/admin/media-list/${sysId}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`Server returned ${res.status}`);
       const data = await res.json();
+      if (sysId !== activeSystem.current) return;
       setSystemMedia({ ...data, games: (data.games || []).map((game: GameMedia) => ({
         ...game,
         title: formatLaunchDisplayTitle(sysId, game.name, { title: game.title, source_file: game.sourceFile }),
       })) });
     } catch (err) {
+      if (sysId !== activeSystem.current) return;
       toast.error('Failed to load media', { description: err instanceof Error ? err.message : 'Unknown error' });
     } finally {
-      if (!silent) setLoading(false);
+      if (!silent && sysId === activeSystem.current) setLoading(false);
     }
   }, []);
 
@@ -264,8 +307,8 @@ export default function LibraryManager() {
       loadCompatibility(selectedSystem);
       fetch(`${API_BASE}/api/admin/hidden-games/${selectedSystem}`, { cache: 'no-store' })
         .then(r => r.json())
-        .then(data => setHiddenGames(new Set(data.games || [])))
-        .catch(() => setHiddenGames(new Set()));
+        .then(data => { if (activeSystem.current === selectedSystem) setHiddenGames(new Set(data.games || [])); })
+        .catch(() => { if (activeSystem.current === selectedSystem) setHiddenGames(new Set()); });
       if (selectedSystem === 'scummvm') {
         fetch(`${API_BASE}/api/admin/scummvm-compatibility`, { cache: 'no-store' })
           .then(r => r.json())
@@ -578,11 +621,20 @@ export default function LibraryManager() {
   };
 
   const handleQuickSystemSelect = useCallback((sysId: string) => {
+    if (activeSystem.current !== sysId) {
+      activeSystem.current = sysId;
+      setSystemMedia(null);
+      setHiddenGames(new Set());
+      setMediaPreview(null);
+      setSearchQuery('');
+      setFilterMissing(false);
+    }
+    setStorageOpen(false);
+    setSystemQuery('');
+    setShowHideOptions(false);
     setLibraryPage(0);
     setSelectedSystem(sysId);
-    requestAnimationFrame(() => {
-      systemControlsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+    requestAnimationFrame(() => systemControlsRef.current?.scrollIntoView({ block: 'nearest' }));
   }, []);
 
   const resolveStorageLabel = useCallback((sysId: string) => {
@@ -591,123 +643,39 @@ export default function LibraryManager() {
     return storageSystemLabel(sysId, apiLabel, sys?.name);
   }, [allSystems, storageDisplayNames]);
 
+  const inventory = useMemo(() => sortedSystems
+    .map(([id, bytes]) => ({ id, bytes, label: resolveStorageLabel(id) }))
+    .filter(({ id, label }) => (label + ' ' + id).toLowerCase().includes(systemQuery.trim().toLowerCase()))
+    .sort((a, b) => (bySize && b.bytes - a.bytes) || a.label.localeCompare(b.label)),
+  [sortedSystems, resolveStorageLabel, bySize, systemQuery]);
+  const browsing = !selectedSystem || storageOpen;
+  const storageTotal = storageLoading ? 'Loading...' : storageError ? 'Unavailable' : formatBytes(totalStorage);
+
   return (
     <div className={`flex min-h-[calc(100dvh-7rem)] w-full min-w-0 flex-col gap-3 pb-2 lg:h-[calc(100dvh-7rem)] lg:min-h-0 ${(storageOpen || compatibilityOpen) ? 'lg:overflow-y-auto' : 'lg:overflow-hidden'}`}>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight" style={{ lineHeight: '1.1' }}>
-          Library Manager
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">Manage game visibility and media across every system.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <h1 className="text-2xl font-bold tracking-tight">Library Manager</h1>
+        {selectedSystem ? (
+          <Button variant="outline" size="sm" aria-expanded={storageOpen} onClick={() => setStorageOpen(!storageOpen)}>
+            <HardDrive className="mr-2 size-4 text-primary" />Media storage
+            <span className="ml-2 text-muted-foreground">{storageTotal}</span>
+            <ChevronDown className={`ml-2 size-4 ${storageOpen ? 'rotate-180' : ''}`} />
+          </Button>
+        ) : (
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            <HardDrive className="size-4 text-primary" />Media storage <strong className="text-foreground">{storageTotal}</strong>
+          </span>
+        )}
       </div>
-
-      <Collapsible open={storageOpen} onOpenChange={setStorageOpen} className="shrink-0 overflow-hidden rounded-lg border border-border bg-card">
-        <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-muted/30">
-          <div className="flex min-w-0 items-center gap-3">
-            <HardDrive className="size-5 shrink-0 text-primary" aria-hidden="true" />
-            <div className="min-w-0 text-left">
-              <h2 className="text-sm font-semibold text-foreground">Media Storage</h2>
-              <p className="truncate text-[11px] text-muted-foreground">
-                Compact system inventory; select a row to manage its media.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="outline" className="font-mono text-[10px] font-normal text-muted-foreground">
-              {storageLoading ? '…' : formatBytes(totalStorage)} total
-            </Badge>
-            <ChevronDown className={`size-4 text-muted-foreground transition-transform ${storageOpen ? 'rotate-180' : ''}`} />
-          </div>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="flex flex-col gap-3 border-t border-border bg-muted/10 p-3">
-            {systemsWithData.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Active systems · largest first</p>
-                  <p className="text-[11px] font-mono text-muted-foreground">{systemsWithData.length} systems</p>
-                </div>
-                <div
-                  aria-label="Media storage by system"
-                  className="grid max-h-[clamp(20rem,46dvh,34rem)] scroll-pb-2 grid-cols-2 gap-px overflow-y-auto overscroll-contain rounded-md border border-border bg-border [scrollbar-gutter:stable] md:grid-cols-3 lg:grid-cols-4 2xl:max-h-none 2xl:grid-cols-6 2xl:overflow-visible"
-                  role="region"
-                >
-                  {systemsWithData.map(([sysId, size]) => {
-                    const pct = (size / totalStorage) * 100;
-                    const isSelected = selectedSystem === sysId;
-                    const storageLabel = resolveStorageLabel(sysId);
-                    return (
-                      <button
-                        key={sysId}
-                        type="button"
-                        onClick={() => handleQuickSystemSelect(sysId)}
-                        className={`group flex min-h-9 min-w-0 items-center gap-2 bg-card px-2 py-1.5 text-left transition-colors ${
-                          isSelected
-                            ? 'bg-primary/10 ring-1 ring-inset ring-primary/35'
-                            : 'hover:bg-muted/50'
-                        }`}
-                        title={`${storageLabel}: ${formatBytes(size)} (${pct.toFixed(1)}%)${sysId === 'neogeoaes' && storageSummary.neogeo ? ' including legacy MVS media' : ''}`}
-                      >
-                        <PlatformIcon systemId={sysId} className="size-6 shrink-0 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline gap-2">
-                            <p className="truncate text-xs font-medium text-foreground">{storageLabel}</p>
-                            <span className="hidden truncate font-mono text-[9px] text-muted-foreground sm:inline">{sysId}</span>
-                            {sysId === 'neogeoaes' && storageSummary.neogeo > 0 && (
-                              <span className="hidden truncate text-[9px] text-muted-foreground xl:inline">includes legacy MVS media</span>
-                            )}
-                          </div>
-                          <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-muted">
-                            <div className="h-full rounded-full bg-primary/80" style={{ width: `${Math.max(4, pct)}%` }} />
-                          </div>
-                        </div>
-                        <div className="w-16 shrink-0 text-right">
-                          <p className="font-mono text-[11px] font-medium text-foreground">{formatBytes(size)}</p>
-                          <p className="font-mono text-[9px] text-muted-foreground">{pct.toFixed(1)}%</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                  <div aria-hidden="true" className="h-2 bg-card lg:col-span-2 xl:col-span-3" data-storage-scroll-end />
-                </div>
-              </div>
-            )}
-            {systemsEmpty.length > 0 && (
-              <div className="rounded-md border border-border/70 bg-background/30 p-2.5">
-                <p className="mb-1.5 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
-                  No media yet ({systemsEmpty.length})
-                </p>
-                <div className="flex flex-wrap gap-1">
-                  {systemsEmpty.map(([sysId]) => {
-                    return (
-                      <button
-                        key={sysId}
-                        type="button"
-                        onClick={() => handleQuickSystemSelect(sysId)}
-                        className="max-w-28 cursor-pointer truncate rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[9px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        title={resolveStorageLabel(sysId)}
-                      >
-                        {resolveStorageLabel(sysId)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
 
       <div ref={systemControlsRef} className="flex gap-3 items-end flex-wrap scroll-mt-24">
         <div className="space-y-1.5 min-w-[200px]">
           <label className="text-sm font-medium">System</label>
           <Select
-            value={selectedSystem}
-            onValueChange={(value) => {
-              setLibraryPage(0);
-              setSelectedSystem(value);
-            }}
+            value={storageOpen ? '' : selectedSystem}
+            onValueChange={handleQuickSystemSelect}
           >
-            <SelectTrigger className="h-10 overflow-visible px-2.5 focus:ring-inset focus:ring-offset-0">
+            <SelectTrigger aria-label="System" className="h-10 overflow-visible px-2.5 focus:ring-inset focus:ring-offset-0">
               {selectedSystem ? (
                 <SystemSelectLabel
                   systemId={selectedSystem}
@@ -720,13 +688,20 @@ export default function LibraryManager() {
             </SelectTrigger>
             <SelectContent align="start" collisionPadding={12} className="min-w-[16rem]">
               {[...allSystems].sort((a, b) => a.name.localeCompare(b.name)).map((s) => (
-                <SelectItem key={s.id} value={s.id} className="mx-1 w-[calc(100%-0.5rem)] pl-9 pr-3">
+                <SelectItem key={s.id} value={s.id} className="mx-1 w-[calc(100%-0.5rem)] pl-2 pr-8 [&>span:first-child]:left-auto [&>span:first-child]:right-2 [&>span:last-child]:min-w-0">
                   <SystemSelectLabel systemId={s.id} label={`${s.name}${s.releaseStatus === 'beta' ? ' · Beta' : ''}`} iconClassName="size-7" />
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
+        {browsing ? (
+          <div className="min-w-[160px] flex-1 space-y-1.5">
+            <label className="text-sm font-medium" htmlFor="system-filter">Find a system</label>
+            <Input id="system-filter" className="h-10" type="search" value={systemQuery}
+              onChange={event => setSystemQuery(event.target.value)} placeholder="Name or abbreviation" />
+          </div>
+        ) : <>
         <div className="space-y-1.5 flex-1 min-w-[200px]">
           <label className="text-sm font-medium">Search</label>
           <Input
@@ -795,7 +770,44 @@ export default function LibraryManager() {
             </div>
           )}
         </div>
+        </>}
       </div>
+
+      {browsing && (
+        <section className={`flex min-h-0 flex-col rounded-lg border border-border bg-card/60 ${selectedSystem ? 'max-h-[45dvh] shrink-0' : 'flex-1'}`}>
+          <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+            <h2 className="text-sm font-semibold">Systems <span className="ml-1 text-xs font-normal text-muted-foreground">{inventory.length}</span></h2>
+            <div role="group" aria-label="Sort systems" className="flex gap-1 rounded-md bg-background p-1 text-xs">
+              {['Name', 'Media size'].map((label, i) => (
+                <button key={label} type="button" aria-pressed={bySize === !!i} onClick={() => setBySize(!!i)}
+                  className="rounded px-3 py-1 text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-primary">{label}</button>
+              ))}
+            </div>
+          </div>
+          <div role="region" aria-label="Media storage by system"
+            className="grid min-h-0 content-start overflow-y-auto overscroll-contain [scrollbar-gutter:stable] md:grid-cols-2 2xl:grid-cols-3">
+            {inventory.map(({ id, bytes, label }) => (
+              <button type="button" key={id} onClick={() => handleQuickSystemSelect(id)}
+                aria-current={selectedSystem === id ? 'true' : undefined}
+                className="group flex min-w-0 items-center gap-3 border-b border-r border-border/60 px-3 py-2.5 text-left hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary aria-current:bg-primary/10">
+                <span className="grid size-8 shrink-0 place-items-center" aria-hidden="true"><PlatformIcon systemId={id} className="size-7" /></span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
+                {bytes > 0 && totalStorage > 0 && (
+                  <span aria-hidden="true" className="hidden h-1 w-[18%] overflow-hidden rounded bg-muted lg:block">
+                    <span className="block h-full rounded bg-primary/80" style={{ width: `${100 * bytes / totalStorage}%` }} />
+                  </span>
+                )}
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {storageLoading || storageError ? '-' : bytes ? formatBytes(bytes) : 'No media'}
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
+              </button>
+            ))}
+            {!inventory.length && <p className="col-span-full py-8 text-center text-sm text-muted-foreground">No matching systems.</p>}
+          </div>
+        </section>
+      )}
+
 
       {isMameSystem && selectedSystem && (
         <Card className="border-primary/20 bg-card/70">
@@ -977,7 +989,7 @@ export default function LibraryManager() {
       {!loading && selectedSystem && filteredGames.length > 0 && (
         <div className="flex min-h-[24rem] flex-1 flex-col overflow-hidden rounded-lg border border-border">
           <div className="border-b border-border px-4 py-2 bg-muted/30 flex items-center justify-between">
-            <span className="text-sm font-medium">{filteredGames.length} games</span>
+            <span className="text-sm font-medium">{filteredGames.length} {filteredGames.length === 1 ? 'game' : 'games'}</span>
             {systemMedia && <span className="text-xs text-muted-foreground">{formatBytes(systemMedia.totalSize)}</span>}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto pr-4 [scrollbar-gutter:stable]">
@@ -995,7 +1007,7 @@ export default function LibraryManager() {
                   <th className="text-center w-16 py-2 font-medium text-muted-foreground">Screen</th>
                   <th className="text-center w-16 py-2 font-medium text-muted-foreground">Video</th>
                   <th className="text-center w-16 py-2 font-medium text-muted-foreground">Bezel</th>
-                  <th className="text-center w-36 py-2 font-medium text-muted-foreground">Actions</th>
+                  <th className="text-center w-60 py-2 font-medium text-muted-foreground">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1072,54 +1084,33 @@ export default function LibraryManager() {
                     <td className="text-center w-16 py-1.5">{mediaStatusIcon(game, 'screen', game.hasBackground)}</td>
                     <td className="text-center w-16 py-1.5">{mediaStatusIcon(game, 'video', game.hasVideo)}</td>
                     <td className="text-center w-16 py-1.5">{mediaStatusIcon(game, 'bezel', game.hasBezel)}</td>
-                    <td className="text-center w-36 py-1.5">
-                      <div className="flex items-center justify-center gap-1">
-                        <button onClick={() => handleUploadClick(game.name, 'logos')} className="p-1 rounded hover:bg-muted" title="Upload/replace logo">
-                          <Upload className="w-3 h-3 text-muted-foreground" />
-                        </button>
-                        <button onClick={() => handleUploadClick(game.name, 'corners')} className="p-1 rounded hover:bg-muted" title="Upload/replace box art">
-                          <Package2 className="w-3 h-3 text-muted-foreground" />
-                        </button>
-                        <button onClick={() => handleUploadClick(game.name, 'backgrounds')} className="p-1 rounded hover:bg-muted" title="Upload/replace screenshot">
-                          <MonitorPlay className="w-3 h-3 text-muted-foreground" />
-                        </button>
-                        <button onClick={() => handleUploadClick(game.name, 'videos')} className="p-1 rounded hover:bg-muted" title="Upload/replace video">
-                          <Film className="w-3 h-3 text-muted-foreground" />
-                        </button>
-                        <button onClick={() => handleUploadClick(game.name, 'bezels')} className="p-1 rounded hover:bg-muted" title="Upload a custom per-game bezel (replaces this game's existing bezel)">
-                          <Upload className="w-3 h-3 text-cyan-400/80" />
-                        </button>
-                        <button
-                          onClick={() => void downloadGameBezel(game)}
+                    <td className="w-60 py-1.5 text-center">
+                      <MediaActions>
+                        {uploads.map(([type, label, Icon]) => (
+                          <button type="button" key={type} onClick={() => handleUploadClick(game.name, type)}
+                            data-action={`Upload ${label}`} aria-label={`Upload ${label} for ${game.title}`}>
+                            <Icon />
+                          </button>
+                        ))}
+                        <button type="button" onClick={() => void downloadGameBezel(game)}
                           disabled={bezelDownloading.has(`${selectedSystem}:${game.name}`)}
-                          className="p-1 rounded hover:bg-muted disabled:cursor-wait disabled:opacity-50"
-                          title="Optional: search The Bezel Project by game title and download a matching bezel"
-                          aria-label={`Optional: search The Bezel Project for a matching bezel for ${game.title}`}
-                        >
-                          {bezelDownloading.has(`${selectedSystem}:${game.name}`)
-                            ? <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
-                            : <Download className="w-3 h-3 text-cyan-400/80" />}
+                          className="disabled:cursor-wait disabled:opacity-50"
+                          data-action="Download bezel" aria-label={`Download bezel for ${game.title}`}>
+                          {bezelDownloading.has(`${selectedSystem}:${game.name}`) ? <Loader2 className="animate-spin" /> : <Download />}
                         </button>
-                        <button className="p-1 rounded hover:bg-muted" title="Manual scrape — search ScreenScraper by name" aria-label={`Search ScreenScraper for ${game.title}`} onClick={() => setScrapeTarget({ game: game.name, title: game.title })}>
-                          <Search className="w-3 h-3 text-muted-foreground" />
+                        <button type="button" data-action="Search ScreenScraper" aria-label={`Search ScreenScraper for ${game.title}`}
+                          onClick={() => setScrapeTarget({ game: game.name, title: game.title })}>
+                          <Search />
                         </button>
-                        {!game.ps3Iso && <button
-                          className={`p-1 rounded hover:bg-muted ${hiddenGames.has(game.name) ? 'bg-destructive/10' : ''} ${game.compatibility?.autoHidden ? 'opacity-60 cursor-not-allowed' : ''}`}
-                          title={
-                            game.compatibility?.autoHidden
-                              ? 'Auto-hidden due to a known compatibility issue'
-                              : hiddenGames.has(game.name)
-                                ? 'Unhide this game'
-                                : 'Hide this game from frontend'
-                          }
-                          onClick={() => {
-                            if (game.compatibility?.autoHidden) return;
-                            toggleHideGame(game.name);
-                          }}
-                        >
-                          <EyeOff className={`w-3 h-3 ${hiddenGames.has(game.name) ? 'text-destructive' : 'text-muted-foreground'}`} />
+                        {!game.ps3Iso && <button type="button"
+                          className={game.compatibility?.autoHidden ? 'cursor-not-allowed opacity-60' : ''}
+                          aria-disabled={!!game.compatibility?.autoHidden}
+                          aria-label={`${hiddenGames.has(game.name) ? 'Unhide' : 'Hide'} ${game.title}`}
+                          data-action={game.compatibility?.autoHidden ? 'Hidden for compatibility' : hiddenGames.has(game.name) ? 'Unhide game' : 'Hide game'}
+                          onClick={() => { if (!game.compatibility?.autoHidden) toggleHideGame(game.name); }}>
+                          <EyeOff className={hiddenGames.has(game.name) ? 'text-destructive' : ''} />
                         </button>}
-                      </div>
+                      </MediaActions>
                     </td>
                   </tr>
                 ))}
@@ -1198,12 +1189,7 @@ export default function LibraryManager() {
         </div>
       )}
 
-      {!selectedSystem && (
-        <div className="text-center py-12 text-muted-foreground">
-          <FolderOpen className="w-8 h-8 mx-auto mb-3 opacity-50" />
-          <p className="text-sm">Select a system to manage game media</p>
-        </div>
-      )}
+
 
       <Popover open={Boolean(activePreview)} onOpenChange={(open) => { if (!open) setMediaPreview(null); }}>
         <PopoverPrimitive.Anchor virtualRef={previewAnchorRef} />
