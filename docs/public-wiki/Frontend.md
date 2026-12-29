@@ -6,7 +6,7 @@ Open your EmuHub server on port `8080` or use the address your host gave you. Pi
 
 Pause on a title to watch its preview or see a screenshot. Press **Enter** to play. Open **Favorites** to find games you’ve starred. Select the EmuHub logo at the top left or choose **Back** to return to the system wheel.
 
-**Web** games run in your browser. Dreamcast and PSP are in **Web beta**. Games marked **Native** use a separate app for play. [See which player you need](Client-Core-Matrix.md).
+**Web** games run in your browser. Dreamcast and PSP are in **Web beta**. GameCube is experimental. Games marked **Native** use a separate app for play. [See the full Web Player list](Client-Core-Matrix.md#web-player).
 
 ## Netplay
 
