@@ -11,8 +11,10 @@ const CLIENTS = Object.freeze([
   { id: 'ps5', name: 'PS5', repository: 'gr33k/emuhub-ps5', asset: /^emuhub[-_. ]ps5.*\.pkg$/i, install: 'manual' },
 ]);
 
-function verifiedAsset(asset, client) {
-  if (!asset || asset.state !== 'uploaded' || !client.asset.test(String(asset.name || ''))) return null;
+function verifiedAsset(asset, client, tag) {
+  if (!asset || asset.state !== 'uploaded' || typeof asset.name !== 'string' ||
+      !client.asset.test(asset.name) || /[\x00-\x1f\x7f]/.test(asset.name) ||
+      typeof asset.digest !== 'string' || typeof asset.browser_download_url !== 'string') return null;
   const digest = /^sha256:([a-f0-9]{64})$/i.exec(String(asset.digest || ''));
   if (!digest || !Number.isSafeInteger(asset.size) || asset.size <= 0) return null;
   try {
@@ -21,6 +23,7 @@ function verifiedAsset(asset, client) {
     if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || url.port || url.search || url.hash || !url.pathname.startsWith(prefix)) return null;
     const parts = url.pathname.slice(prefix.length).split('/');
     if (parts.length !== 2 || !parts[0] || /[\\/]/.test(asset.name) || decodeURIComponent(parts[1]) !== asset.name) return null;
+    if (tag !== undefined && decodeURIComponent(parts[0]) !== tag) return null;
     return { name: asset.name, url: url.toString(), size: asset.size, sha256: digest[1].toLowerCase() };
   } catch {
     return null;
@@ -36,6 +39,37 @@ function releaseChannel(entry) {
   if (/(?:^|[^a-z])beta(?![a-z])/i.test(label)) return 'Beta';
   if (/(?:^|[^a-z])(?:rc|release[ -]candidate)(?![a-z])/i.test(label)) return 'Release candidate';
   return entry.prerelease ? 'Preview' : 'Release';
+}
+
+function installerFor(client, release) {
+  if (!release) return null;
+  const version = release.tag_name;
+  for (const candidate of release.assets) {
+    const asset = verifiedAsset(candidate, client, version);
+    if (asset) return {
+      version,
+      releaseUrl: 'https://github.com/' + client.repository + '/releases/tag/' + encodeURIComponent(version),
+      publishedAt: release.published_at,
+      asset,
+    };
+  }
+  return null;
+}
+
+// Native update offers must be unambiguous. A display title alone cannot opt a
+// build into a channel, and a missing upload must not revive an older release.
+function channelOffer(client, release, installer, channel) {
+  if (!installer || installer.version.length > 80 || typeof installer.publishedAt !== 'string' ||
+      !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(installer.publishedAt)) return;
+  const tag = /^v?\d+\.\d+\.\d+(-beta\.\d+)?$/i.exec(installer.version);
+  if (!tag || Boolean(tag[1]) !== (channel === 'beta')) return;
+  if (release.assets.filter(a => typeof a?.name === 'string' && client.asset.test(a.name)).length !== 1) return;
+  const { name, url } = installer.asset;
+  if (url !== 'https://github.com/' + client.repository + '/releases/download/' +
+      installer.version + '/' + encodeURIComponent(name)) return;
+  const embedded = name.match(/\d+\.\d+\.\d+(?:-[a-z]+(?:[.-]\d+)?)?/ig);
+  if (embedded && (embedded.length !== 1 || embedded[0] !== installer.version.replace(/^v/i, ''))) return;
+  return installer;
 }
 
 function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
@@ -106,19 +140,21 @@ function createClientReleaseCatalog({ fetchImpl = globalThis.fetch, now = () => 
           latestReleaseUrl: `https://github.com/${client.repository}/releases/tag/${encodeURIComponent(latest.tag_name)}`,
           latestPrerelease: latestChannel !== 'Release',
         };
-        // Preview builds are discoverable, but never take the place of a verified stable installer.
+        // Keep schema v1's top-level fields stable-only for Admin and older clients.
         const release = releases.find(entry => releaseChannel(entry) === 'Release');
+        const preview = releases.find(entry => releaseChannel(entry) === 'Beta');
+        const installer = installerFor(client, release);
+        const stable = channelOffer(client, release, installer, 'stable');
+        const beta = channelOffer(client, preview, installerFor(client, preview), 'beta');
+        if (stable || beta) metadata.channels = { ...(stable && { stable }), ...(beta && { beta }) };
         if (!release) return { ...metadata, status: 'unavailable' };
-        const asset = release.assets.map(entry => verifiedAsset(entry, client)).find(item =>
-          item && decodeURIComponent(new URL(item.url).pathname.split('/').at(-2)) === release.tag_name);
-        if (!asset) return { ...metadata, status: 'missing_asset', version: String(release.tag_name).slice(0, 80) };
+        if (!installer) return { ...metadata, status: 'missing_asset', version: String(release.tag_name).slice(0, 80) };
         return {
           ...metadata,
           status: 'available',
-          version: String(release.tag_name || '').slice(0, 80),
-          publishedAt: String(release.published_at || '').slice(0, 64),
-          releaseUrl: `https://github.com/${client.repository}/releases/tag/${encodeURIComponent(release.tag_name)}`,
-          asset,
+          ...installer,
+          version: installer.version.slice(0, 80),
+          publishedAt: String(installer.publishedAt).slice(0, 64),
         };
       });
       cached = { schemaVersion: 1, checkedAt: new Date(now()).toISOString(), clients };
