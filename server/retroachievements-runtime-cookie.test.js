@@ -13,7 +13,11 @@ test('scopes the direct-launch achievement credential to the secure runtime rout
 
 test('accepts only an active signed launch cookie and resolves its account owner', () => {
   assert.match(source, /function authenticateRetroAchievementsRuntimeRequest\(req\)[\s\S]*?authenticateRemoteRequest\(req, \{ allowFrontendCookie: true \}\)/);
-  assert.match(source, /verifyRemoteLaunchToken\(CONFIG_DIR, launchToken, '', getRemoteAccessSettings\(\)\)/);
+  const runtime = source.match(/function authenticateRetroAchievementsRuntimeRequest\(req\) \{[\s\S]*?\n\}/)?.[0] || '';
+  assert.match(runtime, /verifyRemoteLaunchForRequest\(req, launchToken, ''\)/);
+  const verifier = source.match(/function verifyRemoteLaunchForRequest\([^)]*\) \{[\s\S]*?\n\}/)?.[0] || '';
+  assert.match(verifier, /verifyRemoteLaunchToken\(CONFIG_DIR, token, sessionId, getRemoteAccessSettings\(\)\)/);
+  assert.match(verifier, /return isPairedSessionAllowed\(req, session,[\s\S]*?\? verified : null;/);
   assert.match(source, /if \(!verified \|\| !userId \|\| !user\) return null;/);
   assert.match(source, /authSource: 'ra-launch-cookie'/);
 });

@@ -138,6 +138,8 @@ interface AccessOverview {
     id: string;
     label: string;
     count: number;
+    network?: { lan: number; wan: number; unknown: number };
+    timeline?: Array<{ date: string; launches: number; active: number; lan: number; wan: number; unknown: number }>;
     topGames: Array<{ systemId: string; systemName: string; gameKey: string; title: string; launches: number }>;
     topSystems: Array<{ systemId: string; name: string; launches: number }>;
   }> | null;
@@ -750,6 +752,13 @@ function accessSystemName(id: string, label: string) {
   return !label || label === id ? SYSTEMS[id]?.name || id : label;
 }
 
+function AccessFilter({ children, ...props }: React.ComponentProps<'select'>) {
+  return <div className="access-filter">
+    <select {...props}>{children}</select>
+    <ChevronDown aria-hidden="true" className="size-4" />
+  </div>;
+}
+
 function AccessActivity({ overview }: { overview: AccessOverview }) {
   const [scope, setScope] = useState('all');
   const [platform, setPlatform] = useState('');
@@ -760,6 +769,9 @@ function AccessActivity({ overview }: { overview: AccessOverview }) {
   const clients = nativeClients?.filter(row => selectedPlatform
     ? row.platform === selectedPlatform
     : row.count > 0 || launchesByPlatform.get(row.platform));
+  const activity = launchRankings?.find(group => selectedPlatform
+    ? group.label === selectedPlatform : group.id === 'native')?.timeline;
+  const today = activity?.at(-1);
   const networkRequests = traffic ? traffic.lan.requests + traffic.wan.requests : 0;
   const systems = selected?.topSystems || [];
   const games = (selected?.topGames || []).map(game => ({
@@ -798,11 +810,25 @@ function AccessActivity({ overview }: { overview: AccessOverview }) {
           {!selected?.count && (
             <span className="access-empty" role="status">{selected ? 'No confirmed launches yet.' : 'Launch counts unavailable.'}</span>
           )}
-          <select aria-label="Launch client" disabled={!launchRankings?.length} value={scope}
+          <AccessFilter aria-label="Launch client" disabled={!launchRankings?.length} value={scope}
             onChange={event => setScope(event.target.value)}>
             {launchRankings?.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
-          </select>
+          </AccessFilter>
         </header>
+        {!!selected?.timeline?.length && !!selected.count && (
+          <div className="access-trend">
+            <div className="access-caption">
+              <span>Daily starts &middot; 14 days (UTC)</span>
+              {selected.network && <span title="Network at confirmation. Earlier records have no network label.">
+                30 days: LAN {formatCount(selected.network.lan)} &middot; WAN {formatCount(selected.network.wan)}
+                {!!selected.network.unknown && <> &middot; Unclassified {formatCount(selected.network.unknown)}</>}
+              </span>}
+            </div>
+            <Suspense fallback={<div className="h-28" />}>
+              <AdminAccessCharts variant="starts" timelineData={selected.timeline} />
+            </Suspense>
+          </div>
+        )}
         {!!selected?.count && (
           <div className="access-ranks">
             {ranking('Top systems', systems.map(system => ({
@@ -874,15 +900,30 @@ function AccessActivity({ overview }: { overview: AccessOverview }) {
           <div className="access-panel access-native">
             <header>
               <h2>Native clients</h2>
-              <select aria-label="Native platform" value={selectedPlatform} onChange={event => setPlatform(event.target.value)}>
+              <AccessFilter aria-label="Native platform" value={selectedPlatform} onChange={event => setPlatform(event.target.value)}>
                 <option value="">All platforms</option>
                 {nativeClients?.map(row => <option key={row.platform}>{row.platform}</option>)}
-              </select>
+              </AccessFilter>
             </header>
+            {activity?.length && today ? (
+              <div className="access-trend">
+                <div className="access-caption">
+                  <span title="Distinct registrations with successful authenticated requests. A registration can use both networks.">
+                    {formatCount(today.active)} active today (UTC)
+                  </span>
+                  <span>LAN {today.lan} &middot; WAN {today.wan}{!!today.unknown && <> &middot; Other {today.unknown}</>}</span>
+                </div>
+                {activity.some(d => d.active > 0) && (
+                  <Suspense fallback={<div className="h-28" />}>
+                    <AdminAccessCharts variant="active" timelineData={activity} />
+                  </Suspense>
+                )}
+              </div>
+            ) : null}
             {clients?.length ? (
               <table>
                 <thead><tr>
-                  <th>Platform</th><th>Launches (30d)</th>
+                  <th>Platform</th><th title="Confirmed launches only, from clients that report game starts">Starts (30d)</th>
                   <th className="access-records" title="Includes repeat registrations">Registrations</th><th>Last seen</th>
                 </tr></thead>
                 <tbody>

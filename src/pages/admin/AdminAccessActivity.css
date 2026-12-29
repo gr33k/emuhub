@@ -33,18 +33,35 @@
 .access-panel header > span, .access-empty span {
   color: var(--quiet);
 }
-.access-panel select {
-  max-width: 100%;
-  min-height: 32px;
-  margin-left: auto;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: hsl(var(--background));
+.access-filter { position: relative; margin-left: auto; max-width: 100%; }
+.access-filter select {
+  appearance: none;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 38px 4px 12px;
+  border-radius: 6px;
+  background: hsl(var(--background) / .8);
   border: 1px solid hsl(var(--border));
   color: inherit;
   font: inherit;
+  cursor: pointer;
+  color-scheme: dark;
 }
-.access-panel select:focus-visible { outline: 2px solid hsl(var(--primary)); }
+.access-filter svg {
+  position: absolute;
+  pointer-events: none;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--quiet);
+}
+.access-filter select:is(:hover, :focus-visible) { border-color: hsl(var(--primary) / .7); }
+.access-filter select:is(:hover, :focus-visible) + svg { color: hsl(var(--primary)); }
+.access-filter select:focus-visible { outline: 2px solid hsl(var(--primary) / .3); }
+.access-trend { padding: 10px 14px; border-bottom: var(--rule); }
+.access-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--quiet); font-size: 11px; }
+.access-caption span:first-child { color: hsl(var(--foreground)); font-weight: 500; }
+.access-native :is(th, td) { padding-inline: 9px; }
 .access-ranks {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -78,7 +95,7 @@
 @media (max-width: 980px) {
   .access-records { display: none; }
 }
-@media (max-width: 1199px) {
+@media (max-width: 1279px) {
   .access-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 650px) {
