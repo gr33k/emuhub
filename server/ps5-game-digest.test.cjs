@@ -83,6 +83,38 @@ test('receipt is private, exact and invalidated by same-size replacement', async
   await assert.rejects(lookup(roots, request));
 });
 
+test('a remounted direct ROM needs a matching fresh digest, without rewriting the receipt', async t => {
+  const { request, directory, roots, seed, config } = await fixture(t, 'xbox', 'iso', 'Orbit.iso');
+  await seed();
+  const file = path.join(directory, fs.readdirSync(directory)[0]);
+  const row = JSON.parse(fs.readFileSync(file));
+  const rom = row.files.find(binding => binding.root === 'romsDir');
+  const stamp = rom.identity.split(':');
+  stamp[1] = String(BigInt(stamp[1]) + 1n);
+  rom.identity = stamp.join(':');
+  fs.writeFileSync(file, JSON.stringify(row));
+  assert.equal(await lookup(roots, request), null);
+  const { handle } = pairedRoute(roots, request);
+  const hidden = path.join(roots.configDir, 'xbox-hidden.json');
+  fs.writeFileSync(hidden, '["Orbit"]');
+  assert.equal((await handle()).code, 404);
+  fs.writeFileSync(hidden, '[]');
+  let result = await handle();
+  assert.equal(result.code, 202);
+  for (let i = 0; i < 40 && result.code === 202; i++) {
+    await delay(25);
+    result = await handle();
+  }
+  assert.equal(result.code, 200);
+  assert.equal(result.body, sha('fixture') + '\n');
+  assert.equal(fs.readFileSync(file, 'utf8'), JSON.stringify(row));
+  row.sha256 = sha('another');
+  fs.writeFileSync(file, JSON.stringify(row));
+  assert.equal((await handle()).code, 404);
+  fs.appendFileSync(config, ' ');
+  assert.equal(await lookup(roots, request, () => assert.fail('changed catalog')), null);
+});
+
 test('untrusted paths, wrong sizes and invalid protocol never qualify', () => {
   const req = { version: 1, systemId: 'segaMS', gameKey: 'Orbit', extension: 'sms', bytes: 42 };
   assert.ok(valid(req));
