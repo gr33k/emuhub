@@ -287,14 +287,31 @@ async function lookup(roots, request, missing) {
       !safe(catalogKey) || (systemId !== 'xbox360' && catalogKey !== gameKey) ||
       !Array.isArray(row.files) || !row.files.length || row.files.length > 5 ||
       !roots.visible(systemId, catalogKey, source)) return null;
+  let recheck = false;
   for (const binding of row.files) {
-    if (await identity(location(roots, binding)) !== binding.identity) return null;
+    const current = await identity(location(roots, binding));
+    if (current === binding.identity) continue;
+    // A remount can renumber inodes. Recheck only an otherwise identical
+    // direct ROM, never a changed catalog, archive member or prepared output.
+    const parts = current.split(':');
+    const saved = binding.identity?.split(':');
+    if (!missing || recheck || row.files.length !== 2 || binding.root !== 'romsDir' ||
+        binding.relative !== systemId + '/' + source || !safe(source) ||
+        path.extname(source).toLowerCase() !== '.' + request.extension ||
+        !saved || saved.length !== parts.length || !/^\d+$/.test(saved[1]) ||
+        parts.some((value, i) => i !== 1 && saved[i] !== value)) return null;
+    recheck = true;
   }
   // The shared hidden-games loader treats a corrupt list as empty. Fail closed here.
   const hidden = await readJson(path.join(roots.configDir, systemId + '-hidden.json'), 4194304)
     .catch(error => { if (error.code === 'ENOENT') return []; throw error; });
   if (!Array.isArray(hidden) || hidden.includes(catalogKey) || hidden.includes(gameKey) ||
       !roots.visible(systemId, catalogKey, source)) return null;
+  if (recheck) {
+    const hash = await missing(request);
+    if (hash === undefined) return undefined;
+    if (hash !== row.sha256) return null;
+  }
   return row.sha256;
 }
 
