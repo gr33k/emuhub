@@ -8,6 +8,16 @@ Pause on a title to watch its preview or see a screenshot. Press **Enter** to pl
 
 **Web** games run in your browser. Dreamcast and PSP are in **Web beta**. Games marked **Native** use a separate app for play. [See which player you need](Client-Core-Matrix.md).
 
+## Netplay
+
+**Experimental beta · Web Player only.** Two players can play a supported game together on the same EmuHub server. Netplay is off by default. Both players need to sign in over HTTPS.
+
+1. Select **Netplay** on the wheel, press **N**, or use **X** on an Xbox controller or **Square** on a PlayStation controller.
+2. **Hosting?** An admin opens **Host Game**, picks a game and chooses **EmuHub players** or **Invite only**. For a private game, use **Copy invite link**.
+3. **Joining?** Pick a room under **Games** or open the invite link. The host approves the request under **Players**.
+
+The lobby lists games available for Netplay, not every game on the wheel. Native client support is planned.
+
 ## Controls and saves
 
 Connect your controller before launching or use the keyboard. In **Help → System controls**, select your system, emulator and controller to see the button layout.
