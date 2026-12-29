@@ -2,6 +2,8 @@
 
 [Install with Docker](Installation.md) · [Docker Hub](https://hub.docker.com/r/gr33k420/emuhub) · [Setup files](https://github.com/gr33k/emuhub/releases/tag/v0.1.0-beta.2)
 
+[What changed in each beta and nightly build](https://github.com/gr33k/emuhub/blob/main/CHANGELOG.md)
+
 ## What’s included
 
 **Web Player** lets you browse your library by system, watch gameplay previews and launch supported games from your browser. Sign in for [synced saves](Saves-and-Accounts.md) and link [RetroAchievements](Achievements-and-Cheats.md) for supported games.

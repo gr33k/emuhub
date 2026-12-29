@@ -23,6 +23,14 @@ npx --no-install vitest run src/pages/admin/AdminDashboard.test.tsx
 
 For a beta-only repair, branch from the revision label of the installed beta image. Apply just the reviewed fix and repeat the checks. Promoting the current nightly digest instead would include every intervening change.
 
+## Keep a changelog
+
+In the pull request that registers each image, add a row to [CHANGELOG.md](../../CHANGELOG.md) for that channel. Use the build number from the image label, newest first. Describe what changes for players or hosts, including any action they need to take. Keep private test notes and local details out of the changelog.
+
+For a promotion, compare the two images **on the destination channel**. Summarize the important changes since its previous release, not just the last nightly. For a backport, list only the fixes it contains. A tag alias such as `latest` does not get another entry. When stable launches, give it its own version list and apply the same check.
+
+Run `node --test scripts/release/channel.test.cjs` before merging the registration. This checks the beta and nightly build lists against the changelog. Use the reviewed channel entry as the starting point for release announcements.
+
 ## Release steps
 
 Beta is the default. `latest` tracks `beta`, never `nightly`. Keep Compose on the explicit `:beta` tag. Nightly is opt-in. Publishing is manual, not a timer or a side effect of merging a pull request. Use one publisher at a time. Never push a running container or a private working tree.

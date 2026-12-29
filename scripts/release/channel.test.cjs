@@ -2,6 +2,24 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { plan, publish, hash } = require('./channel.cjs');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+
+test('each published build has one changelog entry on its own channel, newest first', () => {
+  const read = file => readFileSync(resolve(__dirname, file), 'utf8');
+  const sections = read('../../CHANGELOG.md').split(/^## /m);
+  for (const [channel, registry] of [['Beta', 'compose'], ['Nightly', 'nightly']]) {
+    const builds = read(registry + '-releases.txt').trim().split(/\r?\n/).map(line => {
+      const [id] = line.split(/\s+/);
+      assert.match(id, /^v\d+\.\d+\.\d+-beta\.\d+$/);
+      return id.split('.').at(-1);
+    });
+    const section = sections.find(text => text.split(/\r?\n/, 1)[0] === channel);
+    assert.ok(section, 'Missing ' + channel + ' changelog section');
+    const entries = [...section.matchAll(/^\| (\d+) \| \S[^\n]* \|\r?$/gm)].map(row => row[1]);
+    assert.deepEqual(entries, builds.reverse(), 'Update CHANGELOG.md for ' + channel);
+  }
+});
 const version = 'v0.1.0-beta.12';
 const source = JSON.stringify({config:{digest:hash('config')}});
 const digest = hash(source);
