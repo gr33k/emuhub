@@ -44,7 +44,7 @@ Save [emuhub.sh](https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/rel
 sh emuhub.sh start
 ```
 
-Open the link it prints within 15 minutes. If you use a NAS, run `sh emuhub.sh start 192.168.1.50` with your server's private IPv4 address instead. A local-only Admin port stays local. Don't share the link or terminal output. Run the same command again if it expires.
+Open the link it prints within 15 minutes. If EmuHub runs on another machine, replace `SERVER_IP` with its private IPv4 address and run `sh emuhub.sh start SERVER_IP` there instead. A local-only Admin port stays local. Don't share the link or terminal output. Run the same command again if it expires.
 
 </details>
 

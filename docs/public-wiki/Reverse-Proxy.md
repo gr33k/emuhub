@@ -6,15 +6,15 @@ You do **not** need a reverse proxy for an initial LAN-only EmuHub installation.
 
 Choose the [all-system stack](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.proxy-manager.all.yml), [two-system starter](https://raw.githubusercontent.com/gr33k/emuhub/main/docs/public-wiki/examples/compose.proxy-manager.yml) or [copy-paste example](Setup-Builder.md). If you already run a reverse proxy on ports 80 and 443, do not start a second one.
 
-1. Save the downloaded template as `compose.yml`. Next to it create a private `.env` as below. Set your domain and email, and generate a unique long password. See the [release notes](Release-Status.md) to pin the image by digest. Use an unused private Docker subnet and a fixed address inside it, distinct from your LAN, VPN and other Docker networks. The example below uses a matching pair. Never commit this file. Docker administrators can see the initial proxy password.
+1. Save the downloaded template as `compose.yml`. Next to it create a private `.env` as below. Set your domain and email, and generate a unique long password. See the [release notes](Release-Status.md) to pin the image by digest. Use an unused private Docker subnet and a fixed address inside it, distinct from your LAN, VPN and other Docker networks. [Choose a network](#choose-a-network) before filling in the last two lines. Never commit this file. Docker administrators can see the initial proxy password.
 
    ```dotenv
    EMUHUB_IMAGE=gr33k420/emuhub:beta
    EMUHUB_DOMAIN=games.example.com
    NPM_ADMIN_EMAIL=owner@example.com
    NPM_ADMIN_PASSWORD=
-   EMUHUB_PROXY_SUBNET=10.203.241.0/24
-   EMUHUB_PROXY_IP=10.203.241.11
+   EMUHUB_PROXY_SUBNET=
+   EMUHUB_PROXY_IP=
    ```
 
 2. Review the [ROM paths](Installation.md), then run the commands below. Complete the [first admin setup](Installation.md#first-run) at `http://localhost:3000` before opening access. For a remote Docker host, run `ssh -L 3000:127.0.0.1:3000 -L 8181:127.0.0.1:81 user@docker-host` on your computer and use local ports 3000 and 8181.
@@ -30,6 +30,13 @@ Choose the [all-system stack](https://raw.githubusercontent.com/gr33k/emuhub/mai
 5. Open `https://YOUR-DOMAIN` and test sign-in, a game launch, and a browser WebSocket feature. Management stays at `http://localhost:3000` on the Docker host. From another administrator computer, use an SSH tunnel or a separately protected management path rather than publishing that port.
 
 The Compose stack pre-wires the right ports and trusted proxy peer; Nginx Proxy Manager still needs the one-time host/certificate setup in its UI. It cannot safely ship a universal public domain or certificate in a generic Compose file.
+
+## Choose a network
+
+Use an unused private subnet for the Docker stack. For example, pick two numbers from 1 to 254 for `X` and `Y`. Check that this network doesn’t overlap your LAN, VPN or another Docker network. Replace the letters with the **same two numbers** on both lines:
+
+- `EMUHUB_PROXY_SUBNET=10.X.Y.0/24` is the network Docker creates.
+- `EMUHUB_PROXY_IP=10.X.Y.11` is the fixed address of the proxy inside that network. It is not your server’s LAN address.
 
 ## Match the network to your proxy
 

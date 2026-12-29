@@ -1,14 +1,28 @@
 # EmuHub on PlayStation 5
 
-[Check availability and downloads](https://emuhub.tv/clients/#ps5)
+[PS5 on GitHub](https://github.com/gr33k/emuhub-ps5) · [Other clients](Clients.md)
+
+The PS5 app is in private testing. A GitHub 404 means the repository isn’t open to the public yet.
 
 The PS5 client requires a jailbroken console. We’ve tested firmware **4.03** with a DualSense controller. Other firmware versions may work, but we haven’t confirmed them.
 
 Browse the same wheel you use in your browser, pick a game with your DualSense and play it on the console. Your server hosts the library. The PS5 runs the game.
 
+## Playing on PS5
+
+- Browse the wheel, launch a game and return to the same selection with your controller.
+- Manage local games on internal storage, M.2 or USB. Installed PS4 and PS5 games can appear alongside your library. [How artwork works](PS5-Installed-Artwork.md)
+- Use shaders, bezels and RetroAchievements on supported games and cores.
+
+### Moving between PS5 and a browser
+
+Use the same player, game and compatible core on both devices. Save **in the game**, exit normally and let the upload finish before opening it elsewhere. A save state is not a substitute for an in-game save.
+
+For example, *The Minish Cap* on GBA can carry in-game progress between PS5 and the Web Player. If another device has an older local copy, check the current save and its history before continuing. If your slots look empty, exit without saving.
+
 ## First setup
 
-Enable LAN HTTPS on the server and pair the console directly on your local network. Sign in with a player allowed on that console. For games that need system files, check [BIOS and firmware](BIOS-and-Firmware.md) in Admin before launching.
+Enable LAN HTTPS on the server and pair the console directly on your local network. Sign in with a player allowed on that console. For games that need system files, check [BIOS and firmware](BIOS-and-Firmware.md) in Admin before launching. See [Switch firmware on PS5](PS5-Switch-Firmware.md) for the separate approval step.
 
 Seeing games on the wheel confirms that the client can read your library. It does not mean the console has the files its emulator needs. The nightly server can report BIOS availability to compatible clients, but the console still checks its own setup.
 
@@ -38,7 +52,7 @@ No. The PS5 app connects to your EmuHub server over your home network. Keep Admi
 
 ## Where do I get the app?
 
-Check the [PS5 listing](https://emuhub.tv/clients/#ps5) for the latest public version and package. If there’s no download yet, the app isn’t publicly available. The [server](Release-Status.md) updates separately.
+When the beta opens, look for the installer and setup instructions in [PS5 Releases](https://github.com/gr33k/emuhub-ps5/releases). The [server](Release-Status.md) updates separately.
 
 These emulator projects are components, **not** the EmuHub installer: [RetroArch for PS5](https://github.com/gr33k/EmuHub-PS5-RetroArch), [PS5SX2](https://github.com/gr33k/EmuHub-PS5SX2) and [Vita3K for PS5](https://github.com/gr33k/EmuHub-Vita3K-PS5).
 

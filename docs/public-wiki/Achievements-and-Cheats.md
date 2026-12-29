@@ -8,7 +8,7 @@
 2. In **Profile**, find **RetroAchievements**. Under **Secure account connection**, enter your RetroAchievements username and password and connect the account.
 3. Launch a supported game from the Web Player. If your profile says achievement play is disabled, ask the administrator to enable it.
 
-## Achievement popups
+## Achievement popups (nightly)
 
 Choose **Profile → Achievements → Achievement popups** before launching a game. **Server default** follows the setting in **Admin → Settings → Achievements**.
 

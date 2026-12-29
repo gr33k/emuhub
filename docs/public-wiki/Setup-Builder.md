@@ -1,6 +1,6 @@
 # Run EmuHub at home
 
-**One file, two services.** Docker pulls `gr33k420/emuhub:beta` from Docker Hub. All you need is Docker with Compose and a game. No domain, reverse proxy or Docker Hub account required. Tested on Linux AMD64.
+**One file, two services.** Docker pulls `gr33k420/emuhub:beta` from Docker Hub. All you need is Docker with Compose and a game. No domain, reverse proxy or Docker Hub account required. Tested on Linux AMD64. [Compare beta, latest and nightly](Backup-and-Upgrades.md#docker-tags).
 
 **[Open Setup Builder](https://emuhub.tv/setup/)** and pick your systems. **This computer** uses player port **8080** and Admin port **3000** by default. Change either port if needed. For a separate server, choose **NAS or another computer** and enter its private IP. Choose **Generate Compose**, then **Download**. Keep the tab open, skip to step 2 and return to **Open Admin** after startup. Use a new file for each installation.
 
@@ -88,7 +88,7 @@ Save [emuhub.sh](https://raw.githubusercontent.com/gr33k/emuhub/main/scripts/rel
 sh emuhub.sh start
 ```
 
-Open the link it prints within 15 minutes. If you use a NAS, run `sh emuhub.sh start 192.168.1.50` with your server's private IPv4 address instead. A local-only Admin port stays local. Don't share the link or terminal output. Run the same command again if it expires.
+Open the link it prints within 15 minutes. If EmuHub runs on another machine, replace `SERVER_IP` with its private IPv4 address and run `sh emuhub.sh start SERVER_IP` there instead. A local-only Admin port stays local. Don't share the link or terminal output. Run the same command again if it expires.
 
 </details>
 
@@ -185,15 +185,15 @@ networks:
         - subnet: ${EMUHUB_PROXY_SUBNET:?Choose an unused private subnet}
 ```
 
-Create a private `.env` alongside it. Replace the domain and email, and fill in a long, unique password. The subnet must be unused on your network.
+Create a private `.env` alongside it. Replace the domain and email, and fill in a long, unique password. Fill in both network settings below. [How to choose a subnet and proxy address](Reverse-Proxy.md#choose-a-network).
 
 ```dotenv
 EMUHUB_IMAGE=gr33k420/emuhub:beta
 EMUHUB_DOMAIN=games.example.com
 NPM_ADMIN_EMAIL=you@example.com
 NPM_ADMIN_PASSWORD=
-EMUHUB_PROXY_SUBNET=10.203.241.0/24
-EMUHUB_PROXY_IP=10.203.241.11
+EMUHUB_PROXY_SUBNET=
+EMUHUB_PROXY_IP=
 ```
 
 Run `docker compose up -d` and set up Admin as in step 3. On the Docker host, open [Nginx Proxy Manager](http://localhost:81). [Set up DNS and HTTPS](https://github.com/gr33k/emuhub/wiki/Reverse-Proxy). Forward your domain to **http://frontend:80** with Websockets enabled. Only expose ports 80 and 443. Admin and the proxy dashboard stay on localhost.

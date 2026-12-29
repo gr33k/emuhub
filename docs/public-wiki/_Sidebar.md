@@ -28,7 +28,9 @@
 - [Accounts and saves](Saves-and-Accounts.md)
 - [Achievements](Achievements-and-Cheats.md) · [44 systems](Web-Achievements.md)
 - [Choose a player](Clients.md)
-- [All clients & downloads](https://emuhub.tv/clients/)
+- [PlayStation 5](PS5-Client.md)
+- [Windows](Windows-Desktop.md)
+- [Docker tags](Backup-and-Upgrades.md#docker-tags)
 
 **Compatibility**
 

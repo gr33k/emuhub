@@ -1,8 +1,18 @@
 # Back up or update EmuHub
 
-The `:beta` tag points to the current build. EmuHub checks for updates but never installs one on its own. No Python required.
+EmuHub checks for updates but never installs one on its own. No Python required.
 
-**Which update do I need?** An **EmuHub update available** notice on newer dashboards is for the Docker image. Choose **Review update** to use the Linux helper, or **How to update** for manual steps. If your dashboard predates the update button, use the terminal instructions below once. **Check core updates** (formerly **Check updates**) is for Web Player emulators. For apps installed on phones, computers, TVs or consoles, see [client downloads](https://emuhub.tv/clients/).
+## Docker tags
+
+| Image | When to use it |
+| --- | --- |
+| `gr33k420/emuhub:beta` | Recommended for everyday use. All Compose examples default to this tag. |
+| `gr33k420/emuhub:latest` | The same image as beta. Docker uses this tag if you omit one. Use the explicit `:beta` tag for the update helper. |
+| `gr33k420/emuhub:nightly` | A preview of upcoming changes. Use a separate installation and the nightly settings below. |
+
+Keep Web Player and Admin on the same image. [See what changed on each channel](https://github.com/gr33k/emuhub/blob/main/CHANGELOG.md).
+
+**Which update do I need?** An **EmuHub update available** notice on newer dashboards is for the Docker image. Choose **Review update** to use the Linux helper, or **How to update** for manual steps. If your dashboard predates the update button, use the terminal instructions below once. **Check core updates** (formerly **Check updates**) is for Web Player emulators. For apps installed on phones, computers, TVs or consoles, see [client repositories](Clients.md).
 
 **Used the one-file LAN stack?** Before your first update, create `.env` next to `compose.yml` with this line. If you already have a `.env`, keep it.
 

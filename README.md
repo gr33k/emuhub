@@ -1,12 +1,13 @@
 <p align="center">
-  <a href="https://emuhub.tv/assets/retro-paradise-lockup.webp"><img src="https://emuhub.tv/assets/retro-paradise-lockup.webp" width="640" alt="EmuHub Retro Paradise"></a>
+  <a href="https://emuhub.tv/"><img src="https://emuhub.tv/assets/retro-paradise-lockup.webp" width="640" alt="EmuHub Retro Paradise"></a>
 </p>
 
 <h1 align="center">EmuHub</h1>
 <p align="center"><strong>Configure it once, play anywhere.</strong></p>
 <p align="center">
   <a href="docs/public-wiki/Setup-Builder.md"><strong>Install with Docker</strong></a> &nbsp;·&nbsp;
-  <a href="https://emuhub.tv/clients/"><strong>Native clients &amp; downloads</strong></a> &nbsp;·&nbsp;
+  <a href="#native-clients"><strong>Native clients</strong></a> &nbsp;·&nbsp;
+  <a href="https://emuhub.tv/">emuhub.tv</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Systems.md">Systems</a> &nbsp;·&nbsp;
   <a href="docs/public-wiki/Controls.md">Controls</a><br>
   <a href="docs/public-wiki/Home.md">Player &amp; Admin guide</a> &nbsp;·&nbsp;
@@ -30,9 +31,23 @@ Use `gr33k420/emuhub:beta` in Compose. A plain `docker pull gr33k420/emuhub` get
 | **[Native beta](docs/public-wiki/Clients.md)** | PS2, PS3, PS Vita, 3DS, Wii, Wii U, Switch, Switch 2, Xbox and Xbox 360 | Browse in the Web Player. Play with a compatible native app. Support varies by device. |
 | **Native beta / experimental Web** | [GameCube](docs/public-wiki/System-gamecube.md) | Native beta recommended. Browser play is experimental. |
 
-[Explore all 78 systems](docs/public-wiki/Systems.md) · [Tour the Web Player](https://emuhub.tv/experience/) · [Check native client availability](https://emuhub.tv/clients/)
+[Explore all 78 systems](docs/public-wiki/Systems.md) · [Tour the Web Player](https://emuhub.tv/experience/) · [Compare players](docs/public-wiki/Clients.md)
 
-[Choose a player](docs/public-wiki/Clients.md) for your computer, phone, TV or console. The directory covers Windows, macOS, iPhone and iPad, Android, Fire TV, LG webOS and PlayStation 5. Native apps ship separately from Docker.
+## Native clients
+
+The Web Player comes with Docker. Native apps use the same library but run the game on your device. [PlayStation 5](docs/public-wiki/PS5-Client.md) and [Windows](docs/public-wiki/Windows-Desktop.md) are up first.
+
+| Client | Device | GitHub |
+| --- | --- | --- |
+| PlayStation 5 | Jailbroken PS5, tested on 4.03 | [emuhub-ps5](https://github.com/gr33k/emuhub-ps5) |
+| Windows | Windows 10 and 11 PCs | [emuhub-windows](https://github.com/gr33k/emuhub-windows) |
+| iOS | iPhone and iPad | [emuhub-ios](https://github.com/gr33k/emuhub-ios) |
+| Android | Phones and tablets | [emuhub-android](https://github.com/gr33k/emuhub-android) |
+| Fire TV | Fire TV devices and streaming sticks | [emuhub-firetv](https://github.com/gr33k/emuhub-firetv) |
+| LG webOS | LG smart TVs | [emuhub-webos](https://github.com/gr33k/emuhub-webos) |
+| macOS | Macs and MacBooks | [emuhub-macos](https://github.com/gr33k/emuhub-macos) |
+
+These are project links, not installer downloads. GitHub shows a 404 for private projects until they open. Once a client ships, look under **Releases** in its repository or **Admin → Clients**.
 
 ## Running EmuHub
 

@@ -23,7 +23,7 @@
 
 ## Install or update
 
-[Copy the home stack](Setup-Builder.md), edit your ports and game folders, then run `docker compose pull` and `docker compose up -d`. The starter already uses `gr33k420/emuhub:beta`.
+[Copy the home stack](Setup-Builder.md), edit your ports and game folders, then run `docker compose pull` and `docker compose up -d`. The starter already uses `gr33k420/emuhub:beta`. Docker’s `:latest` tag follows beta. [Nightly](Backup-and-Upgrades.md#optional-try-nightly) is a separate preview channel.
 
 Docker on Linux AMD64 is the supported setup for this release. A native Windows Server edition is coming soon.
 
