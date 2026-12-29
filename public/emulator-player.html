@@ -1737,6 +1737,13 @@
       installConsoleNoiseGuard();
       installWorkerCrashBridge();
 
+      function stopForSaveChoice(result) {
+        const message = result.cancelled ? 'Launch cancelled. Both saves are unchanged.'
+          : 'Could not verify your save. Review Profile > Saves and reopen the game.';
+        notifyParentPlayerEvent(result.cancelled ? 'save-choice-cancelled' : 'save-choice-failed', { message });
+        if (window.parent === window) setStatus(message);
+      }
+
       function notifyParentPlayerEvent(type, detail = {}) {
         try {
           if (!window.parent || window.parent === window) return;
@@ -11855,7 +11862,7 @@
           }
         };
 
-        const createSession = async ({ hydrate = false } = {}) => {
+        const createSession = async ({ hydrate = false, expectedId = '' } = {}) => {
           const response = await fetchWithTimeout('/api/remote/saves/runtime/session', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -11863,6 +11870,11 @@
           });
           if (!response.ok) return false;
           const payload = await response.json();
+          if (expectedId && payload.latest?.id !== expectedId) return false;
+          if (hydrate && payload.conflicts?.length) {
+            if (!window.EmuHubSaveSync?.chooseBeforePlay) throw Object.assign(new Error('Save choice required'), { stopLaunch: true });
+            return window.EmuHubSaveSync.chooseBeforePlay(payload, id => createSession({ hydrate: true, expectedId: id }));
+          }
           if (!/^[A-Za-z0-9_-]{43}$/.test(String(payload.ticket || ''))) return false;
           state.ticket = payload.ticket;
           state.expiresAt = Date.parse(payload.expiresAt || '') || 0;
@@ -11876,6 +11888,7 @@
               headers: { 'X-EmuHub-Save-Ticket': state.ticket },
             }, 10_000);
             if (!latest.ok) throw new Error(`ScummVM saves could not be restored (${latest.status}).`);
+            if (expectedId && latest.headers.get('X-EmuHub-Save-SHA256') !== payload.latest.sha256) return false;
             const bytes = new Uint8Array(await latest.arrayBuffer());
             restoreScummVMSaveBundle(runtimeModule.FS, bytes);
             notifyScummVMSaveSyncState('ready', 'Native saves restored.');
@@ -11950,6 +11963,7 @@
               return true;
             } catch (error) {
               state.enabled = false;
+              if (error?.stopLaunch) return error;
               notifyScummVMSaveSyncState('unavailable', 'Native saves work; account sync could not start.');
               console.warn('[EmuHub Player] ScummVM save restore skipped:', error);
               return false;
@@ -12195,7 +12209,8 @@
         await stageScummVMFile(FS, launchData.contentUrl, launchData.contentFileUrl, 'ScummVM hook file');
 
         setStatus('Restoring ScummVM saves…');
-        await scummVMSaveSync.prepare();
+        const saveSetup = await scummVMSaveSync.prepare();
+        if (saveSetup?.stopLaunch) return stopForSaveChoice(saveSetup);
 
         setStatus('Starting ScummVM…');
         const launchPath = launchData.launchPath || launchData.contentUrl;
@@ -15181,7 +15196,7 @@
             if (window.EmuHubSaveSync?.prepare) {
               const allowCap32Plus = clientCoreLane === 'web' && window.EJS_core === 'cap32'
                 && launchLane.id === 'amstradcpc/cap32-gx4000' && gameKey === 'Batman The Movie';
-              await window.EmuHubSaveSync.prepare({
+              const saveSetup = await window.EmuHubSaveSync.prepare({
                 systemId,
                 gameKey,
                 title: window.EJS_gameName,
@@ -15198,6 +15213,7 @@
                   syncPersistedThreadPreference(window.EJS_core, window.EJS_gameName, window.EJS_gameUrl, 'disabled');
                 } } : {}),
               });
+              if (saveSetup?.stopLaunch) return stopForSaveChoice(saveSetup);
             }
           } catch (error) {
             console.warn('[EmuHub Player] Automatic save sync preparation failed; continuing without sync:', error);

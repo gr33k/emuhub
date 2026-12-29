@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 
 const root = resolve(__dirname, '..');
 const serverSource = readFileSync(resolve(root, 'server', 'server.js'), 'utf8');
@@ -16,6 +17,47 @@ function routeBlock(method, route) {
   const next = serverSource.indexOf('\n  server.', start + match[0].length);
   return serverSource.slice(start, next === -1 ? undefined : next);
 }
+
+test('save choice needs a matching account, approved pair and ticket, or a same-origin profile', () => {
+  const block = routeBlock('post', '/api/remote/saves/versions/:versionId/resolve');
+  let resolve, writes = 0;
+  const paired = { user: {id:'player'}, payload:{clientId:'ps5-native', authOrigin:'lan_pair', pairId:'approved'} };
+  const profile = { user: {id:'player'}, authSource:'cookie' };
+  vm.runInNewContext(block, {
+    server:{post: (_, _middleware, handler) => { resolve = handler; }},
+    express:{json:()=>{}}, accountStoreReady:true,
+    authenticateRemoteRequest:req=>req.auth,
+    authenticatePs5NativeSaveRequest:req=>req.allowed,
+    isSameOriginCookieMutation:req=>req.sameOrigin,
+    getCloudSavePolicy:()=>({enabled:true}),
+    authorizePs3SaveTicket:()=>true,
+    buildRemoteAuthError:(_,status)=>status,
+    saveSyncStore:{
+      verifyTicket:token=>token && {pairId:token,sourceClient:'ps5-native'},
+      resolveConflictForUser:(id,versionId,opts)=>{
+        writes++;
+        assert.equal(id,'player');
+        assert.equal(versionId,'other');
+        assert.equal(opts.expectedCurrentId,'head');
+        assert.equal(opts.keep,'current');
+        return {version:{id:'head'}};
+      },
+    },
+  });
+  const call = (auth, ticket, allowed = true, sameOrigin = true) => resolve({
+    auth, allowed, sameOrigin, params:{versionId:'other'}, get:()=>ticket,
+    body:{ keep:'current', expectedCurrentId:'head', userId:'ignored', ticket:'ignored' },
+  }, {setHeader:(_,value)=>assert.equal(value,'private, no-store'), json:result=>result.version.id});
+  assert.equal(call(null),401);
+  assert.equal(call(paired,'approved',false),403);
+  assert.equal(call(paired,'wrong'),403);
+  assert.equal(call(paired),403);
+  assert.equal(call(profile,null,true,false),403);
+  assert.equal(writes,0);
+  assert.equal(call(profile),'head');
+  assert.equal(call(paired,'approved'),'head');
+  assert.equal(writes,2);
+});
 
 test('runtime save session is guest-safe and frontend-cookie aware', () => {
   const block = routeBlock('post', '/api/remote/saves/runtime/session');

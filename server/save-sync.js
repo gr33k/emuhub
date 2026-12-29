@@ -707,6 +707,8 @@ function atomicWritePrivateFile(rootPath, finalPath, buffer) {
   }
 }
 
+const SAVE_CLIENTS = new Set(['web', 'ps5-native', 'desktop-windows', 'desktop-macos', 'ios', 'android', 'firetv', 'webos']);
+
 function publicVersion(row, extra = {}) {
   if (!row) return null;
   return {
@@ -722,6 +724,7 @@ function publicVersion(row, extra = {}) {
     size: Number(row.size_bytes),
     sizeBytes: Number(row.size_bytes),
     status: row.status,
+    sourceClient: row.source_client || 'unknown',
     createdAt: row.created_at,
     updatedAt: row.created_at,
     fileName: `${row.core_id}-${row.kind}-r${String(row.revision).padStart(6, '0')}${row.extension}`,
@@ -788,6 +791,17 @@ class SaveSyncStore {
       CREATE INDEX IF NOT EXISTS save_versions_slot_idx
         ON save_versions(user_id, system_id, game_key, core_id, revision DESC);
     `);
+    // Admin and Web can open the same pre-upgrade database simultaneously.
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const columns = this.db.prepare('PRAGMA table_info(save_versions)').all().map(c => c.name);
+      if (!columns.includes('source_client')) this.db.exec("ALTER TABLE save_versions ADD COLUMN source_client TEXT NOT NULL DEFAULT 'unknown'");
+      if (!columns.includes('history_order')) this.db.exec('ALTER TABLE save_versions ADD COLUMN history_order INTEGER');
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
     if (this.databasePath !== ':memory:') {
       for (const suffix of ['', '-wal', '-shm']) hardenFile(`${this.databasePath}${suffix}`);
     }
@@ -829,7 +843,7 @@ class SaveSyncStore {
       'SAVE_SYNC_AMBIGUOUS_SLOT', 409);
   }
 
-  issueTicket({ userId, systemId, gameKey, title = '', coreId, snapshotFormat = '' } = {}) {
+  issueTicket({ userId, systemId, gameKey, title = '', coreId, snapshotFormat = '', sourceClient = '', pairId = '' } = {}) {
     const ownerId = normalizeUserId(userId);
     const game = normalizeText(gameKey, 'game key');
     const resolvedTitle = normalizeText(title || game, 'game title');
@@ -852,6 +866,8 @@ class SaveSyncStore {
       title: resolvedTitle,
       coreId: storageCore,
       launchCoreId: target.coreId,
+      sourceClient: SAVE_CLIENTS.has(sourceClient) ? sourceClient : 'unknown',
+      pairId,
       kind: target.kind,
       extension: target.extension,
       maxBytes: target.maxBytes,
@@ -861,11 +877,16 @@ class SaveSyncStore {
     };
     this.tickets.set(hashBuffer(Buffer.from(token)), ticket);
     const latest = this.getCurrent(ownerId, target.systemId, game, storageCore);
+    const conflicts = this.db.prepare(`
+      SELECT * FROM save_versions WHERE user_id = ? AND system_id = ? AND game_key = ?
+      AND core_id = ? AND status = 'conflict' ORDER BY revision LIMIT 10
+    `).all(ownerId, target.systemId, game, storageCore).map(row => publicVersion(row));
     return {
       token,
       expiresAt: new Date(ticket.expiresAt).toISOString(),
       target: this.describeTarget(target.systemId, target.coreId),
       latest,
+      conflicts,
     };
   }
 
@@ -915,6 +936,8 @@ class SaveSyncStore {
     if (!row) return null;
     const buffer = this._readVersionBuffer(row);
     this._assertCompatibleCurrentSnapshot(ticket, buffer);
+    const active = this.tickets.get(hashBuffer(Buffer.from(String(token).trim())));
+    if (active) active.readRevision = row.revision;
     return { version: publicVersion(row), buffer };
   }
 
@@ -991,22 +1014,28 @@ class SaveSyncStore {
       conflict = current
         ? parsedBaseRevision !== Number(current.revision)
         : parsedBaseRevision !== null && parsedBaseRevision !== 0;
-      // Reject the stale write as current (409), but make it a restorable backup.
-      // Missing and future bases still need review; their ordering is unknown.
+      if (conflict && !current) {
+        throw new SaveSyncError('No current save matches that revision. Keep your local copy.',
+          'SAVE_SYNC_BASE_MISSING', 409);
+      }
+      // A retry is never a new branch. An ordinary late upload stays in History;
+      // two sessions that actually loaded the same save and edited it need a choice.
       const late = current && parsedBaseRevision !== null && parsedBaseRevision < current.revision;
-      if (late) {
+      if (conflict) {
         const archived = this.db.prepare(`
           SELECT * FROM save_versions
           WHERE user_id = ? AND system_id = ? AND game_key = ? AND core_id = ?
-            AND base_revision = ? AND sha256 = ? AND status = 'history' AND is_current = 0
+            AND sha256 = ? AND is_current = 0 AND (base_revision IS ? OR revision = ?)
           ORDER BY revision DESC LIMIT 1
-        `).get(ticket.userId, ticket.systemId, ticket.gameKey, ticket.coreId, parsedBaseRevision, sha256);
+        `).get(ticket.userId, ticket.systemId, ticket.gameKey, ticket.coreId, sha256, parsedBaseRevision, parsedBaseRevision);
         if (archived) {
           this._readVersionBuffer(archived);
           this.db.exec('COMMIT;');
           return { deduplicated: true, conflict: true, version: replyVersion(archived), current: replyVersion(current) };
         }
       }
+      const concurrentEdit = late && ticket.readRevision === parsedBaseRevision
+        && current.base_revision === parsedBaseRevision && ticket.sourceClient !== 'unknown';
       this._enforceQuota(ticket.userId, buffer.length);
       const latestRevision = Number(this.db.prepare(`
         SELECT MAX(revision) AS revision FROM save_versions
@@ -1026,8 +1055,8 @@ class SaveSyncStore {
         INSERT INTO save_versions (
           id, user_id, system_id, game_key, title, core_id, kind, extension,
           revision, base_revision, sha256, size_bytes, relative_path,
-          status, is_current, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          status, is_current, created_at, source_client
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         id,
         ticket.userId,
@@ -1042,9 +1071,10 @@ class SaveSyncStore {
         sha256,
         buffer.length,
         relativePath,
-        late ? 'history' : conflict ? 'conflict' : 'current',
+        late && !concurrentEdit ? 'history' : conflict ? 'conflict' : 'current',
         conflict ? 0 : 1,
         nowIso,
+        ticket.sourceClient,
       );
       row = this.db.prepare('SELECT * FROM save_versions WHERE id = ?').get(id);
       this.db.exec('COMMIT;');
@@ -1295,33 +1325,63 @@ class SaveSyncStore {
     return { deletedVersions: rows.length };
   }
 
+  resolveConflictForUser(userId, versionId, { expectedCurrentId, keep, ticket } = {}) {
+    if (!UUID_PATTERN.test(String(expectedCurrentId || '')) || !['current', 'conflict'].includes(keep)) {
+      throw new SaveSyncError('Choose one of the two saves', 'SAVE_SYNC_INVALID_CHOICE', 400);
+    }
+    return this._restore(userId, versionId, { expectedCurrentId, keep, ticket });
+  }
+
   restoreVersionForUser(userId, versionId) {
+    return this._restore(userId, versionId);
+  }
+
+  _restore(userId, versionId, choice = null) {
     const ownerId = normalizeUserId(userId);
     const id = String(versionId || '').trim();
     if (!UUID_PATTERN.test(id)) return null;
-    const selected = this.db.prepare('SELECT * FROM save_versions WHERE id = ? AND user_id = ?').get(id, ownerId);
-    if (!selected) return null;
-    if (Number(selected.is_current) === 1) {
-      return { deduplicated: true, version: publicVersion(selected), restoredFrom: publicVersion(selected) };
-    }
-    const buffer = this._readVersionBuffer(selected);
+    let selected, ticket;
     const nowIso = new Date(this.now()).toISOString();
     const restoredId = crypto.randomUUID();
     let finalPath = '';
     let restoredRow;
     this.db.exec('BEGIN IMMEDIATE;');
     try {
+      selected = this.db.prepare('SELECT * FROM save_versions WHERE id = ? AND user_id = ?').get(id, ownerId);
+      if (!selected) {
+        this.db.exec('ROLLBACK');
+        return null;
+      }
+      if (choice ? selected.status !== 'conflict' : selected.status === 'conflict') {
+        throw new SaveSyncError('Review the current save choices again.', 'SAVE_SYNC_CHOICE_CHANGED', 409);
+      }
+      if (Number(selected.is_current) === 1) {
+        this.db.exec('COMMIT');
+        return { deduplicated: true, version: publicVersion(selected), restoredFrom: publicVersion(selected) };
+      }
+      if (choice?.ticket) {
+        const t = this.verifyTicket(choice.ticket, ownerId);
+        if (!t || t.invalidatedCode || t.systemId !== selected.system_id ||
+            t.gameKey !== selected.game_key || t.coreId !== selected.core_id) {
+          throw new SaveSyncError('Save session changed', 'SAVE_SYNC_SESSION_MISMATCH', 403);
+        }
+      }
       const current = this.db.prepare(`
         SELECT * FROM save_versions
         WHERE user_id = ? AND system_id = ? AND game_key = ? AND core_id = ? AND is_current = 1
       `).get(ownerId, selected.system_id, selected.game_key, selected.core_id);
       if (!current) throw new SaveSyncError('Current save slot was not found', 'SAVE_SYNC_NOT_FOUND', 404);
+      if (choice && current.id !== choice.expectedCurrentId) {
+        throw new SaveSyncError('Another device saved. Compare again.', 'SAVE_SYNC_CHOICE_CHANGED', 409);
+      }
+      const buffer = this._readVersionBuffer(selected);
+      if (choice) this._readVersionBuffer(current);
       const latestRevision = Number(this.db.prepare(`
         SELECT MAX(revision) AS revision FROM save_versions
         WHERE user_id = ? AND system_id = ? AND game_key = ? AND core_id = ?
       `).get(ownerId, selected.system_id, selected.game_key, selected.core_id)?.revision || 0);
       const revision = latestRevision + 1;
-      const ticket = {
+      ticket = {
         userId: ownerId,
         systemId: selected.system_id,
         gameKey: selected.game_key,
@@ -1330,6 +1390,18 @@ class SaveSyncStore {
         kind: selected.kind,
         extension: selected.extension,
       };
+      if (choice) {
+        // Give the unchosen copy the newest History position even with one backup.
+        this.db.prepare("UPDATE save_versions SET status = 'history', history_order = ? WHERE id = ?")
+          .run(choice.keep === 'current' ? latestRevision : null, selected.id);
+        if (choice.keep === 'current') {
+          this.db.exec('COMMIT');
+          this._pruneSlot(ticket);
+          return { deduplicated: true, version: publicVersion(current) };
+        }
+        this.db.prepare('UPDATE save_versions SET history_order = ? WHERE id = ?').run(revision, current.id);
+      }
+      this._enforceQuota(ownerId, buffer.length);
       const relativePath = this._relativeVersionPath(ticket, revision, restoredId);
       finalPath = this._resolveStoragePath(relativePath);
       atomicWritePrivateFile(this.dataDir, finalPath, buffer);
@@ -1341,16 +1413,15 @@ class SaveSyncStore {
         INSERT INTO save_versions (
           id, user_id, system_id, game_key, title, core_id, kind, extension,
           revision, base_revision, sha256, size_bytes, relative_path,
-          status, is_current, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'current', 1, ?)
+          status, is_current, created_at, source_client
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'current', 1, ?, ?)
       `).run(
         restoredId, ownerId, selected.system_id, selected.game_key, selected.title,
         selected.core_id, selected.kind, selected.extension, revision, Number(current.revision),
-        selected.sha256, Number(selected.size_bytes), relativePath, nowIso,
+        selected.sha256, Number(selected.size_bytes), relativePath, nowIso, selected.source_client,
       );
       restoredRow = this.db.prepare('SELECT * FROM save_versions WHERE id = ?').get(restoredId);
       this.db.exec('COMMIT;');
-      this._pruneSlot(ticket);
     } catch (error) {
       try { this.db.exec('ROLLBACK;'); } catch {}
       if (finalPath) {
@@ -1358,6 +1429,7 @@ class SaveSyncStore {
       }
       throw error;
     }
+    this._pruneSlot(ticket);
     return {
       deduplicated: false,
       version: publicVersion(restoredRow, {
@@ -1435,20 +1507,25 @@ class SaveSyncStore {
     const rows = this.db.prepare(`
       SELECT * FROM save_versions
       WHERE user_id = ? AND system_id = ? AND game_key = ? AND core_id = ?
-      ORDER BY revision DESC
+        AND status = 'history' AND is_current = 0
+      ORDER BY COALESCE(history_order, revision) DESC, revision DESC
       LIMIT -1 OFFSET ?
     `).all(
       ticket.userId,
       ticket.systemId,
       ticket.gameKey,
       ticket.coreId,
-      this.retentionPerGame,
+      this.retentionPerGame - 1,
     );
+    // "Current only" still gives the player until the next save to download the other copy.
+    const head = this.retentionPerGame === 1 && rows.length
+      ? this.getCurrent(ticket.userId, ticket.systemId, ticket.gameKey, ticket.coreId) : null;
     for (const row of rows) {
+      if (head && row.history_order >= head.revision) continue;
       if (Number(row.is_current) === 1) continue;
       const targetPath = this._resolveStoragePath(row.relative_path);
       assertSafeStorageParents(this.dataDir, targetPath);
-      this.db.prepare('DELETE FROM save_versions WHERE id = ? AND is_current = 0').run(row.id);
+      if (!this.db.prepare("DELETE FROM save_versions WHERE id = ? AND is_current = 0 AND status = 'history'").run(row.id).changes) continue;
       try { fs.unlinkSync(targetPath); } catch (error) {
         if (error?.code !== 'ENOENT') throw error;
       }

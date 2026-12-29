@@ -324,6 +324,16 @@ describe("Profile security", () => {
 
 describe("Profile saves", () => {
   it("shows automatic sync, revision history, and conflict metadata without development notes", async () => {
+    // jsdom lacks native dialog methods. Limit the shim to this render.
+    const original = document.createElement.bind(document);
+    const elements = vi.spyOn(document, 'createElement').mockImplementation((tag, options) => {
+      const el = original(tag, options);
+      if (el instanceof HTMLDialogElement) {
+        el.showModal = () => { el.open = true; };
+        el.close = () => { el.open = false; };
+      }
+      return el;
+    });
     account.accountFetch.mockImplementation(async (path: string) => {
       if (path === "/api/remote/profile") return response({ profile: { ...account.user, mustChangePassword: false } });
       if (path === "/api/remote/devices") return response({ devices: [] });
@@ -343,6 +353,8 @@ describe("Profile saves", () => {
           revision: 4,
           versionCount: 3,
           conflictCount: 1,
+          sourceClient: "ps5-native",
+          createdAt: "2026-07-13T16:00:00.000Z",
           sha256: "0123456789abcdef0123456789abcdef",
           sizeBytes: 8192,
           updatedAt: "2026-07-13T16:00:00.000Z",
@@ -352,7 +364,8 @@ describe("Profile saves", () => {
       });
       if (path === "/api/remote/saves/versions/save-1/history") return response({ versions: [
         { id: "save-1", revision: 4, current: true },
-        { id: "save-2", revision: 3 },
+        { id: "save-2", revision: 3, sourceClient: "desktop-windows", status: "conflict",
+          createdAt: "2026-07-13T15:00:00.000Z", sizeBytes: 8192, coreId: "snes9x", kind: "battery" },
         { id: "save-3", revision: 2 },
       ] });
       return baseResponse(path);
@@ -371,14 +384,25 @@ describe("Profile saves", () => {
     fireEvent.change(search, { target: { value: "other game" } });
     expect(screen.getByText("No matching saves")).toBeVisible();
     fireEvent.change(search, { target: { value: "chrono snes9x" } });
-    fireEvent.click(screen.getByRole("button", { name: "History (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review saves" }));
     const backups = await screen.findByRole("region", { name: "Backups for Chrono Trigger" });
     expect(within(backups).queryByText("Revision 4")).toBeNull();
     const actions = within(backups).getAllByRole("button", { name: "Restore" });
-    expect(actions).toHaveLength(2);
+    expect(actions).toHaveLength(1);
     fireEvent.click(actions[0]);
     fireEvent.click(screen.getByRole("button", { name: "Keep current save" }));
     expect(account.accountFetch).not.toHaveBeenCalledWith(expect.stringMatching(/restore$/), expect.anything());
+    fireEvent.click(within(backups).getByRole("button", {name: "Compare saves"}));
+    const dialog = within(screen.getByRole("dialog", { name: /Which save/ }));
+    expect(dialog.getByText('PS5')).toBeInTheDocument();
+    expect(dialog.getByText('Windows')).toBeInTheDocument();
+    fireEvent.click(dialog.getByText('Cancel'));
+    expect(account.accountFetch).not.toHaveBeenCalledWith(expect.stringMatching(/resolve$/), expect.anything());
+    fireEvent.click(within(backups).getByRole("button", {name: "Compare saves"}));
+    fireEvent.click(screen.getByText('Use this copy'));
+    await waitFor(() => expect(account.accountFetch).toHaveBeenCalledWith('/api/remote/saves/versions/save-2/resolve',
+      expect.objectContaining({body: JSON.stringify({expectedCurrentId: 'save-1', keep: 'conflict'})})));
+    elements.mockRestore();
   });
 });
 
