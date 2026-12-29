@@ -15,7 +15,7 @@ const context = { systemId: 'snes', gameKey: 'Chrono Trigger (USA)', title: 'Chr
 const ticketHeader = 'X-EmuHub-Save-Ticket';
 const baseHeader = 'X-EmuHub-Base-Revision';
 
-async function setup(t, { initiallySaved = true } = {}) {
+async function setup(t, { initiallySaved = true, choice, fail = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emuhub-web-save-renew-'));
   let now = Date.now();
   const store = new SaveSyncStore({
@@ -27,6 +27,7 @@ async function setup(t, { initiallySaved = true } = {}) {
   const writeOtherDevice = (value, baseRevision) =>
     store.syncForTicket(issue().token, owner, Buffer.from(value), { baseRevision }).version;
   if (initiallySaved) writeOtherDevice('initial fixture', 0);
+  const pending = choice !== undefined && writeOtherDevice('other progress', null);
 
   class Element {
     dataset = {};
@@ -57,6 +58,16 @@ async function setup(t, { initiallySaved = true } = {}) {
     },
   };
   const window = {
+    frameElement: {
+      isConnected: true,
+      dispatchEvent(event) {
+        assert.equal(event.type, 'emuhub-save-choice');
+        assert.equal(event.detail.conflict.id, pending.id);
+        assert.equal(event.detail.current.revision, 1);
+        event.detail.answer(choice);
+        return false;
+      },
+    },
     location: { search: '' }, addEventListener() {}, clearInterval() {},
     setInterval: () => 1, setTimeout, clearTimeout,
     EJS_emulator: {
@@ -83,7 +94,16 @@ async function setup(t, { initiallySaved = true } = {}) {
       return Response.json({...payload,ticket:token});
     }
     const ticket = options.headers[ticketHeader];
-    if (url.endsWith('/latest')) return new Response(store.readCurrentForTicket(ticket, owner).buffer);
+    if (url.endsWith('/resolve')) {
+      assert.equal(url, '/api/remote/saves/versions/' + pending.id + '/resolve');
+      if (fail) return Response.json({}, {status:409});
+      const result = store.resolveConflictForUser(owner, pending.id, {...JSON.parse(options.body), ticket});
+      return Response.json(result);
+    }
+    if (url.endsWith('/latest')) {
+      const latest = store.readCurrentForTicket(ticket, owner);
+      return new Response(latest.buffer, {headers:{'X-EmuHub-Save-SHA256':latest.version.sha256}});
+    }
     assert.equal(url, '/api/remote/saves/runtime');
     assert.equal(options.method, 'PUT');
     const baseRevision = Number(options.headers[baseHeader]);
@@ -99,14 +119,25 @@ async function setup(t, { initiallySaved = true } = {}) {
       {status:result.conflict ? 409 : 200});
   };
   vm.runInNewContext(bridge, {
-    window, document, fetch, crypto: webcrypto, HTMLElement: Element, AbortController,
+    window, document, fetch, crypto: webcrypto, HTMLElement: Element, AbortController, CustomEvent,
     URLSearchParams, Uint8Array, Date: class extends Date { static now() { return now; } },
     console: {warn() {}},
   });
-  assert.equal((await window.EmuHubSaveSync.prepare(context)).enabled, true);
+  const ready = await window.EmuHubSaveSync.prepare(context);
+  if (choice === null || fail) {
+    assert.equal(ready.stopLaunch, true);
+    assert.equal(ready.cancelled, !fail);
+    assert.equal(restored, null);
+    assert.equal(issue().conflicts.length, 1);
+    assert.equal(issue().latest.revision, 1);
+    assert.equal(putBases.length, 0);
+    return;
+  }
+  assert.equal(ready.enabled, true);
   window.EJS_ready();
   window.EJS_onGameStart();
-  assert.equal(restored, initiallySaved ? 'initial fixture' : null);
+  assert.equal(restored, choice === 'conflict' ? 'other progress' : initiallySaved ? 'initial fixture' : null);
+  assert.equal(issue().conflicts.length, 0);
   return {
     putBases, writeOtherDevice,
     expireSoon() { now += 125_000; },
@@ -127,6 +158,11 @@ async function setup(t, { initiallySaved = true } = {}) {
     readVersion(id) { return store.getVersionForUser(owner, id); },
   };
 }
+
+for (const choice of ['conflict', 'current', null]) {
+  test('before first frame: ' + (choice ?? 'cancel') + ' preserves both copies', t => setup(t, {choice}));
+}
+test('a failed choice aborts launch rather than starting with empty saves', t => setup(t, {choice:'conflict', fail:true}));
 
 test('proactive ticket renewal preserves the last hydrated save as the upload base', { timeout: 4000 }, async t => {
   const client = await setup(t);

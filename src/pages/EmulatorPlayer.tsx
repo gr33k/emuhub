@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, type CSSProperties } from 'react';
 import { frameViewport, isHandheldBezel, type PlayerFrame } from './frameViewport';
+import { SaveChoice, type LaunchChoice } from '@/components/SaveChoice';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { assetUrl, fetchLaunchSystemConfig } from '@/config/api';
 import { buildGameRouteSlug, findGameKeyFromSlug } from '@/lib/slug';
@@ -605,10 +606,25 @@ export default function EmulatorPlayer() {
   const dosBootstrapTimeoutsRef = useRef<number[]>([]);
   const dosBootstrapArmedRef = useRef<string>('');
   const [loading, setLoading] = useState(true);
-  const [playerRevealed, setPlayerRevealed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [playerSrc, setPlayerSrc] = useState<string>('');
   const [launchId, setLaunchId] = useState<string>('');
+  const [saveChoice, setSaveChoice] = useState<LaunchChoice | null>(null);
+  useEffect(() => {
+    const request = (event: Event) => {
+      if (event.target !== containerRef.current) return;
+      const choice = (event as CustomEvent<LaunchChoice>).detail;
+      if (!choice?.current || !choice.conflict || typeof choice.answer !== 'function') return;
+      event.preventDefault();
+      setSaveChoice(choice);
+    };
+    window.addEventListener('emuhub-save-choice', request);
+    return () => {
+      window.removeEventListener('emuhub-save-choice', request);
+      setSaveChoice(null);
+    };
+  }, [launchId, playerSrc]);
+  const [playerRevealed, setPlayerRevealed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pointerCaptured, setPointerCaptured] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -2834,7 +2850,12 @@ export default function EmulatorPlayer() {
         }
         return;
       }
-      if (data.type === 'launch-blocked' && systemId === '3ds') {
+      if (data.type === 'save-choice-cancelled') {
+        const frame = containerRef.current as unknown as HTMLIFrameElement | null;
+        if (event.origin === window.location.origin && event.source === frame?.contentWindow) exitGame();
+        return;
+      }
+      if (data.type === 'save-choice-failed' || (data.type === 'launch-blocked' && systemId === '3ds')) {
         const playerFrame = containerRef.current as unknown as HTMLIFrameElement | null;
         if (event.origin !== window.location.origin || event.source !== playerFrame?.contentWindow) return;
         setLoading(false);
@@ -3232,6 +3253,10 @@ export default function EmulatorPlayer() {
 
   return (
     <div className="relative h-screen w-screen bg-black">
+      {saveChoice && <SaveChoice {...saveChoice} answer={decision => {
+        setSaveChoice(null);
+        saveChoice.answer(decision);
+      }} />}
       <ControllerSupportPanel
         systemId={systemId}
         gameId={gameId}

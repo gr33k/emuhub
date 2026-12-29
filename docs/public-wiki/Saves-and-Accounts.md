@@ -29,4 +29,12 @@ The public release includes the browser. The native rows below describe separate
 
 Close the game on one device before starting it on another. If an older session uploads late, the newest confirmed save stays active. Nightly puts the late copy in **Profile > Saves > History** under the usual backup limit. The Web Player pauses sync for that session. Reopen the game to load the current save, or close it everywhere and restore the copy you want from History. A higher revision number can mean a later upload, not more progress.
 
-If EmuHub cannot tell which save the session started from, keep the local copy and review the versions before restoring. Do not copy a whole emulator installation, firmware folder or virtual hard disk into a cloud-save upload.
+## When two saves differ
+
+On builds with save comparison, EmuHub asks which copy to use if two sessions changed the same loaded save or it can’t confirm the starting revision. Identical copies don’t need a decision. A known older upload normally goes to History.
+
+1. Open **Profile → Saves → Review saves → Compare saves**, or start the affected game on a client that supports the prompt.
+2. Compare the device, game, system, save type, size and time. Times show when the server received the file, not how far you got. Older saves may say **Unknown device**.
+3. Choose **Keep current** or **Use this copy**. **Cancel** leaves both saves alone. If another device saves while you decide, reopen the comparison.
+
+Download the other copy from **History** before it ages out. With **current save only**, download it before saving again. Until you decide, normal backup cleanup skips unresolved copies. If a device has unsynced progress, keep its local copy and let it finish syncing before you switch devices.

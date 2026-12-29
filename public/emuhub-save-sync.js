@@ -171,7 +171,39 @@
     }
   }
 
-  async function createSession({ hydrate = false } = {}) {
+  // The same-origin player shell owns the modal. Never send a save ticket to the parent.
+  async function chooseBeforePlay(payload, reopen) {
+    const frame = window.frameElement;
+    const current = payload.latest;
+    const conflict = payload.conflicts[0];
+    const stopped = () => Object.assign(new Error('Review your saves in Profile before playing.'), { stopLaunch: true });
+    if (!frame || !current?.id || !conflict?.id || !payload.ticket) throw stopped();
+    const keep = await new Promise(resolve => {
+      const event = new CustomEvent('emuhub-save-choice', {
+        cancelable: true, bubbles: true, detail: { current, conflict, answer: resolve },
+      });
+      if (frame.dispatchEvent(event)) resolve('unavailable');
+    }).catch(() => { throw stopped(); });
+    if (keep === null) throw Object.assign(stopped(), { cancelled: true });
+    if (!['current', 'conflict'].includes(keep) || !frame.isConnected) throw stopped();
+    try {
+      const response = await fetchWithTimeout('/api/remote/saves/versions/' + encodeURIComponent(conflict.id) + '/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [TICKET_HEADER]: payload.ticket },
+        body: JSON.stringify({ expectedCurrentId: current.id, keep }),
+      }, 10000);
+      if (!response.ok) throw stopped();
+      const chosen = keep === 'current' ? current : conflict;
+      const result = await response.json();
+      if (!result.version?.id || result.version.sha256 !== chosen.sha256) throw stopped();
+      if (!await reopen(result.version.id)) throw stopped();
+      return true;
+    } catch (error) {
+      throw error?.stopLaunch ? error : stopped();
+    }
+  }
+
+  async function createSession({ hydrate = false, expectedId = '' } = {}) {
     const response = await fetchWithTimeout(SESSION_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...launchCredentialHeaders() },
@@ -179,6 +211,10 @@
     });
     if (!response.ok) return false;
     const payload = await response.json();
+    if (expectedId && payload.latest?.id !== expectedId) return false;
+    if (hydrate && payload.conflicts?.length) {
+      return chooseBeforePlay(payload, id => createSession({ hydrate: true, expectedId: id }));
+    }
     if (state.cap32PlusRequested && (payload.cap32Plus?.format !== 'cap32-web-plus-v1' ||
         payload.cap32Plus?.archiveUrl !== CAP32_PLUS_ARCHIVE || payload.target?.kind !== 'state')) return false;
     if (!/^[A-Za-z0-9_-]{43}$/.test(String(payload.ticket || ''))) return false;
@@ -207,6 +243,7 @@
         throw new Error(`Latest save could not be loaded (${latestResponse.status})`);
       }
       const bytes = new Uint8Array(await latestResponse.arrayBuffer());
+      if (expectedId && latestResponse.headers.get('X-EmuHub-Save-SHA256') !== payload.latest.sha256) return false;
       const maxBytes = Number(payload.target?.maxBytes || 0);
       if (!bytes.length || !maxBytes || bytes.length > maxBytes) throw new Error('Latest save failed client size validation');
       state.initialBuffer = bytes;
@@ -432,6 +469,7 @@
     } catch (error) {
       state.enabled = false;
       state.blocked = true;
+      if (error?.stopLaunch) return { enabled: false, stopLaunch: true, cancelled: !!error.cancelled };
       if (cap32) {
         state.ticket = '';
         state.ticketExpiresAt = 0;
@@ -448,5 +486,5 @@
   }
 
   loadLaunchCredentialsFromLocation();
-  window.EmuHubSaveSync = Object.freeze({ prepare, setLaunchCredentials });
+  window.EmuHubSaveSync = Object.freeze({ prepare, setLaunchCredentials, chooseBeforePlay });
 })();

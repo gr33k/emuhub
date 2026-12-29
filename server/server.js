@@ -33856,6 +33856,37 @@ function collectRawCdBundleFiles(srcPath) {
     }
   });
 
+  server.post('/api/remote/saves/versions/:versionId/resolve', express.json({ limit: '2kb' }), (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const auth = authenticateRemoteRequest(req);
+    if (!auth) return buildRemoteAuthError(res, 401, 'Sign in to choose a save');
+    if (auth.authSource === 'cookie' && !isSameOriginCookieMutation(req)) {
+      return buildRemoteAuthError(res, 403, 'Same-origin account request required');
+    }
+    if (!accountStoreReady || !saveSyncStore) return res.status(503).json({ error: 'Automatic saves are unavailable' });
+    if (!getCloudSavePolicy(auth.user.id).enabled) return res.status(409).json({ error: 'Cloud saves disabled', code: 'SAVE_SYNC_DISABLED' });
+    const ticket = req.get('X-EmuHub-Save-Ticket');
+    if (auth.payload?.clientId === 'ps5-native' && !authenticatePs5NativeSaveRequest(req)) {
+      return buildRemoteAuthError(res, 403, 'Approved paired PS5 player and device required');
+    }
+    if (auth.payload?.authOrigin === 'lan_pair') {
+      const session = saveSyncStore.verifyTicket(ticket, auth.user.id);
+      if (!session?.pairId || session.pairId !== auth.payload.pairId || session.sourceClient !== auth.payload.clientId) {
+        return buildRemoteAuthError(res, 403, 'Matching paired save session required');
+      }
+    }
+    if (!authorizePs3SaveTicket(req, res)) return;
+    try {
+      const result = saveSyncStore.resolveConflictForUser(auth.user.id, req.params.versionId, {
+        expectedCurrentId: req.body?.expectedCurrentId, keep: req.body?.keep, ticket,
+      });
+      if (!result) return res.status(404).json({ error: 'Save not found', code: 'SAVE_SYNC_NOT_FOUND' });
+      return res.json({ version: result.version });
+    } catch (error) {
+      return sendSaveSyncError(res, error);
+    }
+  });
+
   server.post('/api/remote/saves/versions/:versionId/restore', (req, res) => {
     const auth = authenticateRemoteRequest(req);
     if (!auth) return buildRemoteAuthError(res, 401, 'Remote access token required');
@@ -34083,6 +34114,9 @@ function collectRawCdBundleFiles(srcPath) {
     try {
       const issued = saveSyncStore.issueTicket({
         userId: auth.user.id,
+        sourceClient: req.automaticSaveLaunch?.clientId || auth.payload?.clientId || auth.device?.clientId
+          || (auth.authSource === 'cookie' ? 'web' : 'unknown'),
+        pairId: auth.payload?.pairId || req.automaticSaveLaunch?.pairId || '',
         systemId: game.systemId,
         gameKey: saveGameKey,
         title: game.title,
@@ -34095,6 +34129,7 @@ function collectRawCdBundleFiles(srcPath) {
         expiresAt: issued.expiresAt,
         target: issued.target,
         latest: issued.latest,
+        conflicts: issued.conflicts,
         ...(cap32Plus ? { cap32Plus } : {}),
         ...(game.systemId === 'ps3' ? { identity: {
           systemId: game.systemId,

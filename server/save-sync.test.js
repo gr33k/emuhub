@@ -684,6 +684,108 @@ test('stale writes preserve both versions and never replace the current save', (
   }
 });
 
+for (const keep of ['current', 'conflict']) {
+  test('shared Web/PS5 concurrent progress: choose ' + keep + ', retain other even at current only', t => {
+    const h = createHarness({ retentionPerGame: 1 });
+    t.after(() => h.close());
+    const s = h.store;
+    const issue = (sourceClient, gameKey = 'Fixture') => s.issueTicket({
+      userId: USER_A, systemId: 'gba', coreId: sourceClient === 'web' ? 'gba' : 'mgba', gameKey, sourceClient,
+    });
+    const put = (ticket, value, baseRevision) =>
+      s.syncForTicket(ticket.token, USER_A, Buffer.alloc(8192, value), { baseRevision });
+    put(issue('web'), 1, 0);
+    const consoleSession = issue('ps5-native');
+    const web = issue('web');
+    for (const session of [consoleSession, web]) s.readCurrentForTicket(session.token, USER_A);
+    const head = put(consoleSession, 2, 1).version;
+    const other = put(web, 3, 1).version;
+    assert.equal(put(web, 3, 1).version.id, other.id);
+    s.setRetentionPerGame(1, {prune:true});
+    const review = issue('ps5-native');
+    assert.equal(review.latest.sourceClient, 'ps5-native');
+    assert.equal(review.conflicts.length, 1);
+    assert.equal(review.conflicts[0].sourceClient, 'web');
+    assert.equal(review.conflicts[0].coreId, review.latest.coreId);
+    assert.equal(issue('web','Another').conflicts.length, 0);
+    const opts = {keep, expectedCurrentId:head.id, ticket: review.token};
+    assert.equal(s.resolveConflictForUser(USER_B, other.id, opts), null);
+    assert.throws(() => s.resolveConflictForUser(USER_A, other.id, {...opts, ticket:issue('web','Another').token}), {statusCode:403});
+    assert.throws(() => s.restoreVersionForUser(USER_A, other.id), {code:'SAVE_SYNC_CHOICE_CHANGED'});
+    const result = s.resolveConflictForUser(USER_A, other.id, opts);
+    const next = issue('desktop-windows');
+    assert.equal(next.latest.id, result.version.id);
+    assert.deepEqual(next.conflicts, []);
+    assert.equal(next.latest.sha256, keep === 'current' ? head.sha256 : other.sha256);
+    assert.equal(next.latest.sourceClient, keep === 'current' ? 'ps5-native' : 'web');
+    assert.equal(next.latest.id === head.id, keep === 'current');
+    assert.notEqual(next.latest.id, other.id);
+    const history = s.listVersionsForUser(USER_A, next.latest.id);
+    assert.equal(history.length, 2);
+    assert.equal(history[1].status, 'history');
+    assert.deepEqual(s.getVersionForUser(USER_A, history[1].id).buffer, Buffer.alloc(8192, keep === 'current' ? 3 : 2));
+    if (keep === 'current') {
+      assert.throws(() => s.resolveConflictForUser(USER_A, other.id, opts), {code:'SAVE_SYNC_CHOICE_CHANGED'});
+    } else {
+      // Current-only retention pruned the redundant original, not the unchosen save.
+      assert.equal(s.resolveConflictForUser(USER_A, other.id, opts), null);
+    }
+    put(next, 4, next.latest.revision);
+    assert.equal(s.listInventory(USER_A)[0].versionCount, 1);
+  });
+}
+
+test('upgrade preserves pre-client saves and does not guess a device for old versions', t => {
+  const h = createHarness();
+  const slot = issueSnesTicket(h.store);
+  h.store.syncForTicket(slot.token, USER_A, Buffer.from('fixture'), { baseRevision: 0 });
+  h.store.db.exec('ALTER TABLE save_versions DROP COLUMN history_order; ALTER TABLE save_versions DROP COLUMN source_client;');
+  h.store.close();
+  const reopened = new SaveSyncStore({dataDir:h.dataDir, configDir:h.configDir});
+  t.after(() => { reopened.close(); fs.rmSync(h.root,{recursive:true,force:true}); });
+  const existing = issueSnesTicket(reopened);
+  assert.equal(existing.latest.sourceClient,'unknown');
+  assert.deepEqual(existing.conflicts,[]);
+  assert.equal(reopened.readCurrentForTicket(existing.token, USER_A).buffer.toString(),'fixture');
+  const fresh = issueSnesTicket(reopened, USER_B);
+  assert.equal(fresh.latest,null);
+  assert.deepEqual(fresh.conflicts,[]);
+  assert.equal(reopened.syncForTicket(fresh.token,USER_B,Buffer.from('first'),{baseRevision:0}).version.revision,1);
+});
+
+test('a quota failure rolls back the choice without dismissing the pending copy', t => {
+  const h = createHarness({quotaBytes:1024});
+  t.after(() => h.close());
+  const t1 = issueSnesTicket(h.store);
+  const active = h.store.syncForTicket(t1.token,USER_A,Buffer.alloc(512,1),{baseRevision:0}).version;
+  const other = h.store.syncForTicket(t1.token,USER_A,Buffer.alloc(512,2)).version;
+  assert.throws(() => h.store.resolveConflictForUser(USER_A,other.id,{keep:'conflict',expectedCurrentId:active.id}),
+    {code:'SAVE_SYNC_QUOTA_EXCEEDED'});
+  const check = issueSnesTicket(h.store);
+  assert.equal(check.latest.id,active.id);
+  assert.equal(check.conflicts[0].id,other.id);
+  assert.equal(h.store.getVersionForUser(USER_A,other.id).buffer[0],2);
+});
+
+test('a stale decision never changes the new head or discards another pending save', t => {
+  const h = createHarness({ retentionPerGame: 2 });
+  t.after(() => h.close());
+  const s = h.store;
+  const t1 = issueSnesTicket(s);
+  const put = (text, baseRevision) => s.syncForTicket(t1.token, USER_A, Buffer.from(text), {baseRevision}).version;
+  assert.throws(() => put('orphan', 31), {code:'SAVE_SYNC_BASE_MISSING'});
+  const old = put('a',0);
+  const b = put('b');
+  const c = put('c',99);
+  const head = put('d',old.revision);
+  assert.throws(() => s.resolveConflictForUser(USER_A, b.id, {keep:'conflict', expectedCurrentId:old.id}), {code:'SAVE_SYNC_CHOICE_CHANGED'});
+  assert.equal(issueSnesTicket(s).conflicts.length, 2);
+  s.resolveConflictForUser(USER_A, b.id, {keep:'current', expectedCurrentId:head.id});
+  assert.deepEqual(issueSnesTicket(s).conflicts.map(v=>v.id), [c.id]);
+  assert.equal(put('b').id, b.id);
+  assert.equal(issueSnesTicket(s).latest.id,head.id);
+});
+
 test('unknown and future save bases still require review', () => {
   const harness = createHarness();
   try {

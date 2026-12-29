@@ -36,6 +36,7 @@ import {
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AccountPageShell } from "@/components/account/AccountPageShell";
+import { SaveChoice, saveSource, type SaveDecision } from "@/components/SaveChoice";
 import { WebOsUpdatePanel } from "@/components/WebOsUpdatePanel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -86,6 +87,8 @@ interface Favorite {
 }
 
 interface SaveEntry {
+  sourceClient?: string;
+  status?: string;
   current?: boolean;
   id: string;
   systemId: string;
@@ -386,6 +389,7 @@ export default function Profile() {
   const requestedTab = searchParams.get("tab") || "overview";
   const [activeTab, setActiveTab] = useState(PROFILE_TABS.has(requestedTab) ? requestedTab : "overview");
   const [pendingRestore, setPendingRestore] = useState<{ entry: SaveEntry; version: SaveEntry } | null>(null);
+  const [choice, setChoice] = useState<{ current: SaveEntry; conflict: SaveEntry } | null>(null);
   const [saveVersions, setSaveVersions] = useState<Record<string, SaveEntry[]>>({});
   const [loadingSaveVersions, setLoadingSaveVersions] = useState<string | null>(null);
   const [restoringSaveVersion, setRestoringSaveVersion] = useState<string | null>(null);
@@ -819,6 +823,27 @@ export default function Profile() {
       toast.error(error instanceof Error ? error.message : "Save history could not be loaded");
     } finally {
       setLoadingSaveVersions(null);
+    }
+  };
+
+  const decideSave = async (keep: SaveDecision | null) => {
+    setChoice(null);
+    if (!keep || !choice) return;
+    const { current, conflict } = choice;
+    setRestoringSaveVersion(conflict.id);
+    try {
+      const response = await accountFetch(`/api/remote/saves/versions/${encodeURIComponent(conflict.id)}/resolve`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedCurrentId: current.id, keep }),
+      });
+      if (!response.ok) throw new Error(response.status === 409 ? "The saves changed. Compare them again." : "Could not confirm your choice. Check History.");
+      toast.success("Save selected. The other copy is in History.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Check your save history before playing.");
+    } finally {
+      setSaveVersions({});
+      setRestoringSaveVersion(null);
+      await loadAccountData();
     }
   };
 
@@ -1523,7 +1548,7 @@ export default function Profile() {
                   <Alert className="border-amber-300/20 bg-amber-950/10 p-3 text-amber-100">
                     <AlertTriangle className="h-4 w-4" />
                     <AlertTitle>{saveSummary.conflictCount} unresolved save {saveSummary.conflictCount === 1 ? "conflict" : "conflicts"}</AlertTitle>
-                    <AlertDescription className="text-amber-100/75">Both versions are preserved. Download the current copy you need; EmuHub does not overwrite conflicting progress automatically.</AlertDescription>
+                    <AlertDescription className="text-amber-100/75">Both copies are safe. Choose Review saves to compare them, or decide when you next play.</AlertDescription>
                   </Alert>
                 )}
 
@@ -1553,7 +1578,7 @@ export default function Profile() {
                                 </div>
                                 <details className="mt-0.5 text-xs text-slate-400">
                                   <summary className="cursor-pointer leading-5 hover:text-white">
-                                    <span className="font-semibold uppercase text-cyan-200">{entry.systemId}</span> · {entry.kind || "save"} · {bytesLabel(Number(entry.sizeBytes ?? entry.size ?? 0))} · {dateTimeLabel(entry.updatedAt || entry.modifiedAt || entry.createdAt)}
+                                    <span className="font-semibold uppercase text-cyan-200">{entry.systemId}</span> · {saveSource(entry.sourceClient)} · {entry.kind || "save"} · {bytesLabel(Number(entry.sizeBytes ?? entry.size ?? 0))} · {dateTimeLabel(entry.updatedAt || entry.modifiedAt || entry.createdAt)}
                                   </summary>
                                   <div className="break-all py-1 leading-5">
                                     {entry.coreId} · {entry.fileName} · <span>{entry.revision != null ? `Revision ${entry.revision}` : "Legacy save"}</span> · <span>{versionCount} {versionCount === 1 ? "version" : "versions"}</span>
@@ -1566,7 +1591,7 @@ export default function Profile() {
                                   <Button type="button" size="sm" variant="ghost" onClick={() => void handleLoadSaveVersions(entry)}
                                     aria-expanded={Boolean(older)} disabled={loadingSaveVersions !== null} className="gap-1.5 px-2 text-xs text-cyan-200 hover:bg-cyan-400/10 hover:text-cyan-100">
                                     {loadingSaveVersions === entry.id ? <Loader2 className="size-4 animate-spin" /> : <History className="size-4" />}
-                                    {older ? "Hide history" : `History (${versionCount - 1})`}
+                                    {older ? "Hide history" : conflictCount ? "Review saves" : `History (${versionCount - 1})`}
                                   </Button>
                                 )}
                                 <Button size="sm" variant="outline" onClick={() => handleSaveDownload(entry)} className="gap-1.5 border-white/10 bg-[#15243a] px-2 text-xs text-white hover:bg-[#213552] hover:text-white"><Download className="size-4" />Download current</Button>
@@ -1578,11 +1603,14 @@ export default function Profile() {
                                 <p className="py-2 text-xs font-semibold text-cyan-100">{older.length ? "Previous saves" : "No previous saves"}</p>
                                 {older.map(version => (
                                   <div key={version.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 py-1.5 text-xs text-slate-300">
-                                    <span><strong className="text-white">Revision {version.revision}</strong> · {dateTimeLabel(version.createdAt || version.updatedAt)} · {bytesLabel(Number(version.sizeBytes ?? version.size ?? 0))}</span>
+                                    <span><strong className="text-white">Revision {version.revision}</strong> · {saveSource(version.sourceClient)} · {dateTimeLabel(version.createdAt || version.updatedAt)} · {bytesLabel(Number(version.sizeBytes ?? version.size ?? 0))}</span>
                                     <div className="flex gap-2">
                                       <Button size="sm" variant="ghost" onClick={() => handleSaveDownload(version)} className="h-8 gap-1.5 px-2 text-xs text-slate-200 hover:bg-white/10 hover:text-white"><Download className="size-3.5" />Download</Button>
-                                      <Button size="sm" variant="outline" disabled={!saveInventory.automaticSyncEnabled || Boolean(restoringSaveVersion)} onClick={() => setPendingRestore({ entry, version })} className="h-8 gap-1.5 border-amber-300/20 bg-[#222235] px-2 text-xs text-amber-100 hover:bg-amber-400/10 hover:text-amber-100">
-                                        {restoringSaveVersion === version.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}Restore
+                                      <Button size="sm" variant="outline" disabled={!saveInventory.automaticSyncEnabled || Boolean(restoringSaveVersion)}
+                                        onClick={() => version.status === "conflict" ? setChoice({ current: entry, conflict: version }) : setPendingRestore({ entry, version })}
+                                        className="h-8 gap-1.5 border-amber-300/20 bg-[#222235] px-2 text-xs text-amber-100 hover:bg-amber-400/10 hover:text-amber-100">
+                                        {restoringSaveVersion === version.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
+                                        {version.status === "conflict" ? "Compare saves" : "Restore"}
                                       </Button>
                                     </div>
                                   </div>
@@ -1914,6 +1942,7 @@ export default function Profile() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {choice && <SaveChoice {...choice} answer={decision => void decideSave(decision)} />}
       <AlertDialog open={Boolean(pendingRestore)} onOpenChange={open => { if (!open) setPendingRestore(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
