@@ -18,6 +18,48 @@ const SCUMMVM_SAVE_RAW_MAX_BYTES = 1350 * 1024;
 const STRICT_BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const CAP32_WEB_PLUS_FORMAT = 'cap32-web-plus-v1';
 
+// The first id owns new slots. Each row is one system and one battery
+// format, not every emulator that happens to write a .srm file.
+const BATTERY_FAMILIES = {
+  snes: [['snes9x', 'snes', 'snes9x-ra-casual']],
+  gb: [['gambatte', 'gb', 'gambatte-ra-casual', 'gambatte-ra-ios']],
+  gbc: [['gambatte', 'gb', 'gbc', 'gambatte-ra-casual', 'gambatte-ra-ios']],
+  gba: [['mgba', 'gba', 'mgba-ra-casual']],
+  nes: [['fceumm', 'nes', 'fceumm-ra-casual']],
+  fds: [['mesen', 'fds', 'mesen-ra-casual']],
+  segaMD: [['genesis_plus_gx', 'segaMD', 'genesis-plus-gx-ra-casual']],
+  segaGG: [['genesis_plus_gx', 'segaGG', 'genesis-plus-gx-ra-casual']],
+  segaMS: [['genesis_plus_gx', 'genesis-plus-gx-ra-casual'], ['smsplus', 'segaMS']],
+  segaSG: [['genesis_plus_gx', 'genesis-plus-gx-ra-casual']],
+  segaCD: [['picodrive', 'picodrive-ra-casual']],
+  sega32x: [['picodrive', 'sega32x', 'picodrive-ra-casual']],
+  neocd: [['neocd', 'neocd-ra-casual']],
+  '3do': [['opera', '3do', 'opera-ra-casual']],
+  arduboy: [['arduous', 'arduous-ra-casual']],
+  jaguar: [['virtualjaguar', 'jaguar', 'virtualjaguar-ra-casual']],
+  pokemini: [['pokemini', 'pokemini-ra-casual']],
+  pce: [['mednafen_pce', 'pce'], ['mednafen_pce_fast', 'mednafen_pce_fast-ra-casual']],
+  pcecd: [['mednafen_pce', 'pce'], ['mednafen_pce_fast', 'mednafen_pce_fast-ra-casual']],
+  supergrafx: [['mednafen_pce', 'pce']],
+  pcfx: [['mednafen_pcfx', 'pcfx', 'mednafen_pcfx-ra-casual']],
+  // The n64 wrapper can choose different engines on mobile.
+  n64: [['mupen64plus_next', 'mupen64plus_next-ra-casual'], ['parallel_n64', 'parallel_n64-ra-casual']],
+  nds: [['melonds', 'nds']],
+  psx: [['mednafen_psx_hw', 'beetle-psx-ra-casual']],
+  segaSaturn: [['mednafen_saturn', 'mednafen_saturn-ra-casual'], ['yabause', 'segaSaturn']],
+  dreamcast: [['flycast', 'dreamcast']],
+  atari2600: [['stella2014', 'stella2014-ra-casual']],
+  atari7800: [['prosystem', 'prosystem-ra-casual']],
+  channelf: [['freechaf', 'freechaf-ra-casual']],
+  intv: [['freeintv', 'freeintv-ra-casual']],
+  lynx: [['handy', 'handy-ra-casual']],
+  ngp: [['mednafen_ngp', 'mednafen_ngp-ra-casual']],
+  odyssey2: [['o2em', 'o2em-ra-casual']],
+  vectrex: [['vecx', 'vecx-ra-casual']],
+  vb: [['mednafen_vb', 'vb', 'beetle_vb', 'beetle_vb-ra-casual']],
+  ws: [['mednafen_wswan', 'ws', 'mednafen_wswan-ra-casual']],
+};
+
 const SAVE_TARGETS = Object.freeze({
   snes: Object.freeze({
     cores: Object.freeze(['snes', 'snes9x', 'snes9x-ra-casual']),
@@ -359,13 +401,13 @@ const SAVE_TARGETS = Object.freeze({
     kind: 'battery',
   }),
   vb: Object.freeze({
-    cores: Object.freeze(['beetle_vb', 'mednafen_vb', 'beetle_vb-ra-casual']),
+    cores: Object.freeze(['vb', 'beetle_vb', 'mednafen_vb', 'beetle_vb-ra-casual']),
     extension: '.srm',
     maxBytes: 512 * 1024,
     kind: 'battery',
   }),
   ws: Object.freeze({
-    cores: Object.freeze(['mednafen_wswan', 'mednafen_wswan-ra-casual']),
+    cores: Object.freeze(['ws', 'mednafen_wswan', 'mednafen_wswan-ra-casual']),
     extension: '.srm',
     maxBytes: 512 * 1024,
     kind: 'battery',
@@ -769,6 +811,24 @@ class SaveSyncStore {
     };
   }
 
+  _storageCore(ownerId, game, target) {
+    const aliases = target.kind === 'battery'
+      && BATTERY_FAMILIES[target.systemId]?.find(ids => ids.includes(target.coreId));
+    if (!aliases) return target.coreId;
+
+    // Reuse the original slot and all of its history, without moving files.
+    const rows = this.db.prepare(`
+      SELECT DISTINCT core_id FROM save_versions
+      WHERE user_id = ? AND system_id = ? AND game_key = ?
+    `).all(ownerId, target.systemId, game).filter(row => aliases.includes(row.core_id));
+    if (!rows.length) return aliases[0];
+    if (rows.length === 1) return rows[0].core_id;
+    // Independent histories have unrelated revision numbers.
+    if (rows.some(row => row.core_id === target.coreId)) return target.coreId;
+    throw new SaveSyncError('Multiple saves exist for this game. Review them in Saves before syncing.',
+      'SAVE_SYNC_AMBIGUOUS_SLOT', 409);
+  }
+
   issueTicket({ userId, systemId, gameKey, title = '', coreId, snapshotFormat = '' } = {}) {
     const ownerId = normalizeUserId(userId);
     const game = normalizeText(gameKey, 'game key');
@@ -782,6 +842,7 @@ class SaveSyncStore {
     while (this.tickets.size >= MAX_ACTIVE_TICKETS) {
       this.tickets.delete(this.tickets.keys().next().value);
     }
+    const storageCore = this._storageCore(ownerId, game, target);
     const token = crypto.randomBytes(32).toString('base64url');
     const issuedAt = this.now();
     const ticket = {
@@ -789,7 +850,8 @@ class SaveSyncStore {
       systemId: target.systemId,
       gameKey: game,
       title: resolvedTitle,
-      coreId: target.coreId,
+      coreId: storageCore,
+      launchCoreId: target.coreId,
       kind: target.kind,
       extension: target.extension,
       maxBytes: target.maxBytes,
@@ -798,7 +860,7 @@ class SaveSyncStore {
       expiresAt: issuedAt + this.ticketTtlMs,
     };
     this.tickets.set(hashBuffer(Buffer.from(token)), ticket);
-    const latest = this.getCurrent(ownerId, target.systemId, game, target.coreId);
+    const latest = this.getCurrent(ownerId, target.systemId, game, storageCore);
     return {
       token,
       expiresAt: new Date(ticket.expiresAt).toISOString(),
@@ -870,6 +932,8 @@ class SaveSyncStore {
     const ticket = this.verifyTicket(token, expectedUserId);
     if (!ticket) throw new SaveSyncError('Save session is invalid or expired', 'SAVE_SYNC_TICKET_INVALID', 401);
     this._assertTicketActive(ticket);
+    // Native clients validate both entries of a 409 against the launch core.
+    const replyVersion = row => publicVersion(row, { coreId: ticket.launchCoreId });
     const buffer = Buffer.isBuffer(body) ? body : Buffer.from(body || []);
     if (buffer.length < 1 || buffer.length > ticket.maxBytes) {
       throw new SaveSyncError(
@@ -910,12 +974,19 @@ class SaveSyncStore {
         SELECT * FROM save_versions
         WHERE user_id = ? AND system_id = ? AND game_key = ? AND core_id = ? AND is_current = 1
       `).get(ticket.userId, ticket.systemId, ticket.gameKey, ticket.coreId);
+      // A slot may have been started by any of the mGBA runtimes, even when
+      // the stored id matches this launch. Never truncate or pad SRAM.
+      if (current && ticket.systemId === 'gba' && ticket.kind === 'battery'
+          && current.size_bytes !== buffer.length) {
+        throw new SaveSyncError('The GBA save size changed between cores. The previous save is unchanged.',
+          'SAVE_SYNC_INCOMPATIBLE_SIZE', 409);
+      }
       if (current && ticket.snapshotFormat === CAP32_WEB_PLUS_FORMAT) {
         this._assertCompatibleCurrentSnapshot(ticket, this._readVersionBuffer(current));
       }
       if (current && current.sha256 === sha256) {
         this.db.exec('COMMIT;');
-        return { deduplicated: true, conflict: false, version: publicVersion(current) };
+        return { deduplicated: true, conflict: false, version: replyVersion(current) };
       }
       conflict = current
         ? parsedBaseRevision !== Number(current.revision)
@@ -933,7 +1004,7 @@ class SaveSyncStore {
         if (archived) {
           this._readVersionBuffer(archived);
           this.db.exec('COMMIT;');
-          return { deduplicated: true, conflict: true, version: publicVersion(archived), current: publicVersion(current) };
+          return { deduplicated: true, conflict: true, version: replyVersion(archived), current: replyVersion(current) };
         }
       }
       this._enforceQuota(ticket.userId, buffer.length);
@@ -988,8 +1059,8 @@ class SaveSyncStore {
     return {
       deduplicated: false,
       conflict,
-      version: publicVersion(row),
-      current: conflict ? publicVersion(current) : publicVersion(row),
+      version: replyVersion(row),
+      current: replyVersion(conflict ? current : row),
     };
   }
 

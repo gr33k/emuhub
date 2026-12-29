@@ -44,6 +44,93 @@ function issueSnesTicket(store, userId = USER_A) {
   });
 }
 
+test('paired native and Web battery aliases round-trip in the same revision chain', t => {
+  const h = createHarness();
+  t.after(() => h.close());
+  const cases = [
+    ['gba', 'mgba', 'gba', 'mgba-ra-casual'],
+    ['snes', 'snes9x', 'snes', 'snes9x-ra-casual'],
+    ['nes', 'fceumm', 'nes', 'fceumm-ra-casual'],
+    ['segaGG', 'genesis_plus_gx', 'segaGG', 'genesis-plus-gx-ra-casual'],
+    ['segaMD', 'genesis_plus_gx', 'segaMD', 'genesis-plus-gx-ra-casual'],
+    ['segaMS', 'genesis_plus_gx', 'genesis-plus-gx-ra-casual'],
+    ['n64', 'mupen64plus_next', 'mupen64plus_next-ra-casual'],
+    ['psx', 'mednafen_psx_hw', 'beetle-psx-ra-casual'],
+    ['pce', 'mednafen_pce', 'pce'],
+    ['neocd', 'neocd', 'neocd-ra-casual'],
+    ['segaSaturn', 'mednafen_saturn', 'mednafen_saturn-ra-casual'],
+    ['vb', 'mednafen_vb', 'vb', 'beetle_vb', 'beetle_vb-ra-casual'],
+    ['ws', 'mednafen_wswan', 'ws', 'mednafen_wswan-ra-casual'],
+    ['jaguar', 'virtualjaguar', 'jaguar', 'virtualjaguar-ra-casual'],
+  ];
+  for (const [systemId, native, ...aliases] of cases) {
+    const issue = (coreId, userId = USER_A) =>
+      h.store.issueTicket({ userId, systemId, gameKey: 'Fixture', coreId });
+    let revision = 0;
+    for (const coreId of [native, ...aliases, native]) {
+      const session = issue(coreId);
+      assert.equal(session.target.coreId, coreId);
+      assert.equal(session.latest?.revision ?? 0, revision);
+      if (revision) {
+        assert.deepEqual(h.store.readCurrentForTicket(session.token, USER_A).buffer, Buffer.alloc(8192, revision));
+      }
+      const result = h.store.syncForTicket(session.token, USER_A, Buffer.alloc(8192, revision + 1), { baseRevision: revision });
+      assert.equal(result.version.coreId, coreId);
+      assert.equal(result.version.revision, ++revision);
+      assert.equal(result.conflict, false);
+      assert.equal(issue(coreId, USER_B).latest, null);
+    }
+  }
+});
+
+test('separate engines, state formats and ambiguous histories are not combined', t => {
+  const h = createHarness();
+  t.after(() => h.close());
+  const issue = (systemId, coreId) =>
+    h.store.issueTicket({ userId: USER_A, systemId, gameKey: 'Fixture', coreId });
+  for (const [system, first, other] of [
+    ['nes', 'nestopia', 'fceumm'], ['segaMS', 'smsplus', 'genesis_plus_gx'],
+    ['n64', 'parallel_n64', 'mupen64plus_next'], ['psx', 'psx', 'mednafen_psx_hw'],
+    ['segaSaturn', 'yabause', 'mednafen_saturn'], ['pce', 'mednafen_pce', 'mednafen_pce_fast'],
+    ['neogeoaes', 'fbneo', 'fbalpha2012_neogeo'],
+  ]) {
+    h.store.syncForTicket(issue(system, first).token, USER_A, Buffer.alloc(512, 1), { baseRevision: 0 });
+    assert.equal(issue(system, other).latest, null);
+  }
+  // Model two pre-upgrade Web histories, without copying one over the other.
+  const original = h.store._storageCore;
+  h.store._storageCore = (_, __, target) => target.coreId;
+  for (const [core, size] of [['gba', 8192], ['mgba-ra-casual', 65536]]) {
+    h.store.syncForTicket(issue('gba', core).token, USER_A, Buffer.alloc(size, 1), { baseRevision: 0 });
+  }
+  h.store._storageCore = original;
+  assert.throws(() => issue('gba', 'mgba'), { code: 'SAVE_SYNC_AMBIGUOUS_SLOT' });
+  assert.equal(issue('gba', 'gba').latest.size, 8192);
+  assert.equal(issue('gba', 'mgba-ra-casual').latest.size, 65536);
+});
+
+test('Web-first saves reject size changes and preserve late native progress in History', t => {
+  const h = createHarness();
+  t.after(() => h.close());
+  const issue = coreId => h.store.issueTicket({ userId: USER_A, gameKey: 'Fixture', systemId: 'gba', coreId });
+  const put = (session, value, baseRevision, size = 8192) =>
+    h.store.syncForTicket(session.token, USER_A, Buffer.alloc(size, value), { baseRevision });
+  const web = issue('gba');
+  const native = issue('mgba');
+  put(web, 1, 0);
+  assert.throws(() => put(native, 2, 1, 131072), { code: 'SAVE_SYNC_INCOMPATIBLE_SIZE' });
+  assert.equal(issue('mgba').latest.revision, 1);
+  for (const retry of [false, true]) {
+    const late = put(native, 2, 0);
+    assert.equal(late.conflict, true);
+    assert.equal(late.deduplicated, retry);
+    assert.equal(late.version.status, 'history');
+    assert.equal(late.version.coreId, 'mgba');
+    assert.equal(late.current.coreId, 'mgba');
+    assert.equal(late.current.revision, 1);
+  }
+});
+
 test('tickets are bound to a supported owner/system/game/core tuple', () => {
   const harness = createHarness();
   try {
