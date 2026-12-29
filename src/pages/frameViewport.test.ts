@@ -1,6 +1,15 @@
 import { expect, it } from 'vitest';
-import { frameViewport } from './frameViewport';
+import { frameViewport, isHandheldBezel } from './frameViewport';
 import { getRuntimeShaderPresets, getRuntimeShaderPresetValue } from '../config/shaders';
+
+it('uses small trophies only while a handheld bezel is visible', () => {
+  for (const system of ['gb', 'gbc', 'gba', 'nds', 'segaGG', 'lynx', 'ngp', 'ws', 'psp']) {
+    expect(isHandheldBezel(system, true)).toBe(true);
+    expect(isHandheldBezel(system, false)).toBe(false);
+  }
+  expect(isHandheldBezel('snes', true)).toBe(false);
+  expect(isHandheldBezel('segaMD', true)).toBe(false);
+});
 
 const top = { x: 1296, y: 143, width: 1248, height: 920 };
 const bottom = { ...top, y: 1107, height: 909 };

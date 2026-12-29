@@ -809,6 +809,27 @@ function installOverlayStyles(documentRef) {
     #emuhub-ra-canary:not([data-placement="game-overlay"]) .emuhub-ra-mode,
     #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-detail,
     #emuhub-ra-canary[data-placement="fire-tv-pillarbox"] .emuhub-ra-head { display: none; }
+    /* vw is the game opening here, not the full display behind the bezel. */
+    html[data-emuhub-handheld-bezel] #emuhub-ra-canary[data-placement="game-overlay"][data-style] {
+      --art: clamp(24px, 6vw, 40px);
+      width: clamp(208px, 44vw, 302px);
+      top: calc(env(safe-area-inset-top, 0px) + 40px);
+      right: calc(env(safe-area-inset-right, 0px) + 8px);
+      gap: 8px; padding: 8px 11px 9px 7px; border-left-width: 3px;
+      font-size: 11px; line-height: 13px;
+    }
+    html[data-emuhub-handheld-bezel] #emuhub-ra-canary[data-placement="game-overlay"] .emuhub-ra-head {
+      gap: 4px; font-size: clamp(6px, 1.3vw, 8px); line-height: 12px;
+    }
+    html[data-emuhub-handheld-bezel] #emuhub-ra-canary[data-placement="game-overlay"] .emuhub-ra-head .emuhub-ra-trophy {
+      width: 12px; height: 12px;
+    }
+    html[data-emuhub-handheld-bezel] #emuhub-ra-canary[data-placement="game-overlay"][data-style] .emuhub-ra-title {
+      margin-top: 3px; font-size: clamp(9px, 1.7vw, 11px);
+    }
+    html[data-emuhub-handheld-bezel] #emuhub-ra-canary[data-placement="game-overlay"] .emuhub-ra-detail {
+      margin-top: 3px; -webkit-line-clamp: 2;
+    }
     @media (prefers-reduced-motion: reduce) {
       #emuhub-ra-canary { transform: none; transition: none; }
     }
