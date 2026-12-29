@@ -8,6 +8,7 @@ afterEach(() => {
 
 describe('AdminAccess visitors', () => {
   it('separates native client activity from LAN and WAN visits', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal('fetch', vi.fn((url: string) => {
       if (url.endsWith('/api/admin/access/overview')) {
         return Promise.resolve({ ok: true, json: async () => ({
@@ -15,6 +16,8 @@ describe('AdminAccess visitors', () => {
           launchRankings: ['all', 'web', 'native', 'ios', 'ps5-native'].map((id, i) => ({
             id, label: ['All clients', 'Web Player', 'All native clients', 'iOS', 'PS5'][i],
             count: i === 4 ? 0 : 1,
+            network: { lan: i === 2 ? 1 : 0, wan: 0, unknown: i === 2 ? 0 : 1 },
+            timeline: [{ date: '2026-10-25', active: i, lan: i, wan: 0, unknown: 0, launches: i === 4 ? 0 : 1 }],
             topSystems: i === 4 ? [] : [{ systemId: id, name: 'System ' + id, launches: 1 }],
             topGames: i === 4 ? [] : [{ title: 'Game ' + id, gameKey: 'same', systemName: 'Console ' + id, systemId: id, launches: 1 }],
           })),
@@ -45,7 +48,11 @@ describe('AdminAccess visitors', () => {
     const panel = await screen.findByRole('region', { name: 'LAN and WAN access activity' });
     const filter = within(panel).getByRole('combobox', { name: 'Native platform' });
     expect(within(panel).getByText('iOS', { selector: 'span' })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Confirmed starts by day' }, { timeout: 8000 })).toHaveTextContent('2026-10-25: 1');
+    expect(within(panel).getByText('2 active today (UTC)')).toBeInTheDocument();
     fireEvent.change(filter, { target: { value: 'PS5' } });
+    expect(within(panel).getByText('4 active today (UTC)')).toBeInTheDocument();
+    expect(within(panel).getByRole('group', { name: 'Active registrations by day' })).toHaveTextContent('2026-10-25: 4');
     expect(within(panel).getByText('PS5', { selector: 'span' })).toBeInTheDocument();
     expect(within(panel).queryByText('iOS', { selector: 'span' })).toBeNull();
     expect(within(panel).getByText('LAN')).toBeInTheDocument();
@@ -58,6 +65,7 @@ describe('AdminAccess visitors', () => {
     for (const id of ['all', 'web', 'native', 'ios']) {
       fireEvent.change(scope, { target: { value: id } });
       expect(screen.getByText('System ' + id)).toBeInTheDocument();
+      if (id === 'native') expect(screen.getByText(/30 days: LAN 1/)).toBeInTheDocument();
       expect(screen.getByText('- Console ' + id).parentElement?.textContent).toBe('Game ' + id + ' - Console ' + id);
     }
     fireEvent.change(scope, { target: { value: 'ps5-native' } });

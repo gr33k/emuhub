@@ -1,0 +1,95 @@
+{
+  "controller-gba": {
+    "sourceSha256": "69cb61ef65d21fd9a6bd9449065791241b0cee68c6bcc19f46f8e38183bee69b",
+    "measurementSize": [960, 960],
+    "frames": {
+      "l": [48, 28, 211, 57],
+      "r": [699, 28, 210, 57],
+      "dpad": [94, 298, 287, 296],
+      "b": [561, 427, 117, 118],
+      "a": [741, 372, 116, 116],
+      "select": [320, 689, 139, 47],
+      "start": [497, 689, 140, 47],
+      "emuhub-menu": [126, 749, 83, 86]
+    },
+    "shapes": { "l": "roundedRect", "r": "roundedRect" }
+  },
+  "controller-gba-landscape-left": {
+    "sourceSha256": "0e5c8da224c12fa7b7fa829feb0795392402850cf4d1a6eda6b111529b065ddc",
+    "measurementSize": [853, 1844],
+    "frames": {
+      "l": [154, 211, 542, 88],
+      "dpad": [194, 625, 444, 461],
+      "select": [303, 1308, 245, 78],
+      "emuhub-menu": [202, 1480, 112, 118]
+    },
+    "shapes": { "select": "pill" }
+  },
+  "controller-gba-landscape-right": {
+    "sourceSha256": "de05d6ae9480206ca60fc5a863032284f911880685477e1c3c56bb54450c8beb",
+    "measurementSize": [853, 1844],
+    "frames": {
+      "r": [132, 168, 587, 97],
+      "b": [214, 906, 176, 176],
+      "a": [488, 796, 173, 174],
+      "start": [316, 1470, 215, 64]
+    },
+    "shapes": { "start": "pill" }
+  },
+  "controller-nes": {
+    "sourceSha256": "a8f6cf968f7832603c18e3ffc76420b6f8909b87ea688237be9e7ce2da73fc77",
+    "measurementSize": [960, 960],
+    "frames": { "dpad": [106, 307, 287, 293], "b": [538, 387, 126, 126], "a": [719, 387, 126, 126], "select": [293, 679, 153, 47], "start": [511, 679, 148, 47], "emuhub-menu": [131, 749, 76, 76] }
+  },
+  "controller-nes-landscape-left": {
+    "sourceSha256": "b1c7c6503ad9c37281c28e8a88e7d526f4ac98d2e4ebf8961c9bab51b7d7e032",
+    "measurementSize": [853, 1844],
+    "frames": { "dpad": [195, 511, 463, 483], "select": [302, 1225, 247, 84], "emuhub-menu": [199, 1460, 137, 135] }
+  },
+  "controller-nes-landscape-right": {
+    "sourceSha256": "b5d970ac269f5b67c79d10de441808fcff36982780a98e1cd75927e385e59251",
+    "measurementSize": [853, 1844],
+    "frames": { "b": [203, 731, 181, 185], "a": [462, 731, 183, 185], "start": [307, 1306, 231, 82] }
+  },
+  "controller-gb": {
+    "sourceSha256": "3d10a00fb23c30cf1349adc917206805fc0752ae68edd790db0aacbead70c86b",
+    "measurementSize": [960, 960],
+    "frames": { "dpad": [116, 321, 260, 263], "b": [587, 427, 105, 105], "a": [740, 344, 106, 106], "select": [340, 702, 116, 34], "start": [505, 702, 116, 34], "emuhub-menu": [138, 739, 69, 71] }
+  },
+  "controller-gb-landscape-left": {
+    "sourceSha256": "264ecf4487c402314b030d46072b580d96a23b671b2c0b7f7f77f2ca959f9b07",
+    "measurementSize": [853, 1844],
+    "frames": { "dpad": [201, 529, 452, 471], "select": [304, 1239, 244, 72], "emuhub-menu": [201, 1470, 135, 140] }
+  },
+  "controller-gb-landscape-right": {
+    "sourceSha256": "c1b27468080369539bb49579d5d96f1b8f7d62a4ca7d5dc8990b5b35c5505486",
+    "measurementSize": [853, 1844],
+    "frames": { "b": [246, 872, 156, 156], "a": [466, 754, 156, 156], "start": [322, 1318, 213, 72] }
+  },
+  "controller-gbc-landscape-left": {
+    "sourceSha256": "9ccdddb4823da66418757ace613b3927736a6fb5868eebbd5fe68ac1c4634056",
+    "measurementSize": [853, 1844],
+    "frames": { "dpad": [208, 558, 438, 457], "select": [331, 1279, 196, 65], "emuhub-menu": [217, 1481, 118, 120] }
+  },
+  "controller-gbc-landscape-right": {
+    "sourceSha256": "708753715fee6b2da2e2c242fa484dbe1e66e3621a3fa54215982d15ad31cabd",
+    "measurementSize": [853, 1844],
+    "frames": { "b": [217, 760, 168, 170], "a": [469, 760, 168, 170], "start": [311, 1318, 201, 70] }
+  },
+  "controller-n64": {
+    "sourceSha256": "6913a77efe61799a28ec34acbb28edd4e74f2534a9ea5874e24a14809f840948",
+    "measurementSize": [960, 960],
+    "frames": { "l": [60, 37, 200, 47], "r": [701, 37, 200, 47], "dpad": [159, 487, 210, 210], "b": [595, 249, 109, 109], "a": [752, 270, 110, 110], "z": [644, 388, 107, 107], "c-up": [692, 525, 74, 74], "c-left": [617, 600, 73, 73], "c-right": [768, 600, 72, 73], "c-down": [693, 671, 73, 73], "start": [456, 674, 87, 87], "emuhub-menu": [116, 762, 63, 63] },
+    "shapes": { "l": "roundedRect", "r": "roundedRect", "start": "circle" }
+  },
+  "controller-n64-landscape-left": {
+    "sourceSha256": "d00d8239dfd6fe1a13251bd16a6f6667210cc2c4f08ed78986ea6adb3ddfc686",
+    "measurementSize": [853, 1844],
+    "frames": { "l": [204, 184, 439, 122], "control-stick": [264, 510, 322, 320], "dpad": [239, 946, 367, 365], "emuhub-menu": [216, 1461, 143, 145] }
+  },
+  "controller-n64-landscape-right": {
+    "sourceSha256": "cdede6db39cd0ddd8fd1ff32a22a7236430a0c16b1f6d378090fbaaa065fb2af",
+    "measurementSize": [853, 1844],
+    "frames": { "z": [138, 178, 247, 108], "r": [469, 178, 248, 108], "b": [196, 1064, 182, 178], "a": [477, 1064, 180, 178], "c-up": [356, 512, 142, 144], "c-left": [204, 650, 144, 143], "c-right": [507, 650, 144, 143], "c-down": [356, 790, 144, 141], "start": [346, 1325, 161, 163] }
+  }
+}

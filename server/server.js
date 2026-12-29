@@ -1845,6 +1845,8 @@ function getAdminNativeSummary() {
 }
 
 const gameLaunches = require('./game-launches');
+const accessNetwork = req => gameLaunches.networkOf(resolveClientIpDetails(req), isPrivateOrLocalIp);
+const trackNativeAccess = gameLaunches.activityTracker(CONFIG_DIR, accessNetwork);
 function getLaunchRankings() {
   try {
     return gameLaunches.rankings(CONFIG_DIR, id => getPrettySystemTitle(id, id));
@@ -33070,6 +33072,7 @@ function collectRawCdBundleFiles(srcPath) {
     if (auth.user?.mustChangePassword && !isPasswordChangeAllowedRemoteRequest(req)) {
       return accountPasswordChangeRequiredResponse(res);
     }
+    if (!includeAdminDiagnostics && !auth.user?.mustChangePassword) trackNativeAccess(req, res, auth.device);
     return next();
   });
 
@@ -33925,9 +33928,9 @@ function collectRawCdBundleFiles(srcPath) {
   }
   if (!includeAdminDiagnostics) {
     server.post('/api/remote/game-starts', express.json({ limit: '4kb' }), gameLaunches.startHandler({
-      dir: CONFIG_DIR,
+      dir: CONFIG_DIR, network: accessNetwork, track: trackNativeAccess,
       authenticate: req => authenticateRemoteRequest(req, { allowFrontendCookie: true }),
-      verify: (token, sid) => verifyRemoteLaunchToken(CONFIG_DIR, token, sid, getRemoteAccessSettings()),
+      verify: (token, sid, req) => verifyRemoteLaunchForRequest(req, token, sid),
       sameOrigin: isSameOriginCookieMutation,
       resolve: resolveAccountRuntimeGame,
     }));

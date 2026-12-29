@@ -8,6 +8,12 @@ const layouts = (system = 'nes') => JSON.parse(readFileSync(`public/controller-a
 afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('mobile system artwork controls', () => {
+  it('previews the current EmuHub lockup with the player input mapper', () => {
+    const page = readFileSync('public/controller-art-preview.html', 'utf8');
+    expect(page).toContain('src="/retro-paradise-lockup.webp"');
+    expect(page).toContain("from '/emuhub-touch-controls.js");
+    expect(page).not.toContain('/emuhub-logo.png');
+  });
   it('keeps native N64 A/B and C axes in the matching EJS input slots', () => {
     const elements = geometry.n64.portrait.elements;
     expect(elementActions(elements.find(e => e.id === 'a'), 'n64')).toEqual([[0, 1]]);

@@ -32,6 +32,9 @@ interface SecurityPathPoint {
 }
 
 type AdminAccessChartsProps = {
+  variant: 'active' | 'starts';
+  timelineData: Array<{ date: string; launches: number; active: number; lan: number; wan: number; unknown: number }>;
+} | {
   variant: 'overview';
   timelineData: PlayTimelinePoint[];
   topData: PlayedGamePoint[];
@@ -46,6 +49,29 @@ function EmptyChart({ children }: { children: string }) {
 }
 
 export default function AdminAccessCharts(props: AdminAccessChartsProps) {
+  if (!('topData' in props)) {
+    const native = props.variant === 'active';
+    const field = native ? 'active' : 'launches';
+    const label = native ? 'Active registrations' : 'Confirmed starts';
+    const data = props.timelineData.map(day => ({ ...day, label: day.date.slice(5).replace('-', '/') }));
+    if (!data.some(d => d[field])) return <p className="py-2 text-muted-foreground">No activity in the past 14 days.</p>;
+    return (
+      <div role="group" aria-label={label + ' by day'}>
+        <span className="sr-only">{data.map(d => d.date + ': ' + d[field]).join('; ')}</span>
+        <ChartContainer className="h-28 w-full aspect-auto" config={{
+          [field]: { label, color: native ? '#67d5e6' : 'hsl(var(--primary))' },
+        }}>
+          <BarChart data={data} margin={{ left: 0, right: 6, top: 6, bottom: 0 }}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+            <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={12} height={22} />
+            <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={32} tickCount={4} />
+            <ChartTooltip cursor={{ fill: 'hsl(var(--muted) / .4)' }} content={<ChartTooltipContent />} />
+            <Bar dataKey={field} radius={[3, 3, 0, 0]} maxBarSize={38} fill={`var(--color-${field})`} isAnimationActive={false} />
+          </BarChart>
+        </ChartContainer>
+      </div>
+    );
+  }
   if (props.variant === 'security') {
     const hasTimeline = props.timelineData.some((point) => point.probes > 0 || point.blocks > 0);
     return (

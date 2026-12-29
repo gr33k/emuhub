@@ -162,31 +162,61 @@ describe('LibraryManager favorites', () => {
     expect(scroller.scrollTop).toBe(120);
   });
 
-  it('keeps the storage scroll end and highlighted system options inside their viewports', async () => {
+  it('opens on a searchable, scrollable system list and closes it on selection', async () => {
     const { container } = render(<LibraryManager />);
-    const storageTrigger = await screen.findByRole('button', { name: /Media Storage/i });
-    expect(container.firstElementChild).toHaveClass('lg:overflow-hidden');
-    fireEvent.click(storageTrigger);
-
+    const storage = await screen.findByRole('region', { name: 'Media storage by system' });
+    expect(storage).toHaveClass('overflow-y-auto', 'overscroll-contain', '[scrollbar-gutter:stable]');
+    fireEvent.change(screen.getByLabelText('Find a system'), { target: { value: 'nes' } });
+    expect(screen.queryByTestId('platform-switch2')).toBeNull();
+    fireEvent.click(screen.getByTestId('platform-nes'));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(storage).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Media storage/i }));
     expect(container.firstElementChild).toHaveClass('lg:overflow-y-auto');
-    expect(storageTrigger.parentElement).toHaveClass('shrink-0');
-
-    const storageRegion = await screen.findByRole('region', { name: 'Media storage by system' });
-    expect(storageRegion).toHaveClass('max-h-[clamp(20rem,46dvh,34rem)]', 'overflow-y-auto', 'overscroll-contain', '[scrollbar-gutter:stable]');
-    expect(storageRegion.querySelector('[data-storage-scroll-end]')).toBeInTheDocument();
-    const systemIcon = screen.getByTestId('platform-nes');
-    expect(systemIcon).toHaveClass('size-6');
-    expect(systemIcon.parentElement).not.toHaveClass('rounded-md');
-    expect(systemIcon.parentElement).not.toHaveClass('border');
-
+    fireEvent.click(screen.getByRole('button', { name: 'Media size' }));
+    expect(screen.getByRole('button', { name: 'Media size' })).toHaveAttribute('aria-pressed','true');
     const trigger = screen.getByRole('combobox');
     expect(trigger).toHaveClass('overflow-visible');
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerId: 1, pointerType: 'mouse' });
     const option = (await screen.findAllByRole('option'))[0];
-    expect(option).toHaveClass('mx-1', 'w-[calc(100%-0.5rem)]');
+    expect(option).toHaveClass('mx-1', 'w-[calc(100%-0.5rem)]', 'pl-2', 'pr-8');
     fireEvent.click(option);
-    fireEvent.click(storageTrigger);
     expect(container.firstElementChild).toHaveClass('lg:overflow-hidden');
+  });
+
+  it('does not replace the active matrix with a late response from another system', async () => {
+    const original = vi.mocked(fetch).getMockImplementation()!;
+    let finish!: (value: Response) => void;
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      if (requestPath(input) === '/api/admin/media-list/switch2') return new Promise(resolve => { finish = resolve; });
+      return original(input, init);
+    });
+    render(<LibraryManager />);
+    fireEvent.click(await screen.findByTestId('platform-switch2'));
+    await waitFor(() => expect(finish).toBeTypeOf('function'));
+    await chooseNes();
+    await screen.findByRole('button', { name: 'Preview logo for Metroid' });
+    finish(jsonResponse({ systemId: 'switch2', games: [{ name: 'wrong', title: 'Wrong game' }] }));
+    await screen.findByRole('table');
+    expect(screen.getByRole('button', { name: 'Preview logo for Metroid' })).toBeInTheDocument();
+    expect(screen.queryByText('Wrong game')).toBeNull();
+  });
+
+  it('labels every media action for pointer and keyboard without starting a download', async () => {
+    render(<LibraryManager />);
+    await chooseNes();
+    await screen.findByRole('table');
+    for (const label of ['Upload logo','Upload box art','Upload screenshot','Upload video','Upload bezel','Download bezel','Search ScreenScraper']) {
+      const button = screen.getByRole('button', { name: label + ' for Metroid' });
+      fireEvent.mouseOver(button);
+      expect(screen.getByRole('tooltip')).toHaveTextContent(label);
+      fireEvent.mouseLeave(button);
+      fireEvent.focus(button);
+      expect(screen.getByRole('tooltip')).toHaveTextContent(label);
+      fireEvent.keyDown(button, { key: 'Escape' });
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    }
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
   it('reflects stored state and adds a game without reloading the list', async () => {
