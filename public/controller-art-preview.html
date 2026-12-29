@@ -16,7 +16,7 @@
     main { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; }
     #preview { position: relative; background: #090c12; border: 1px solid #303846; overflow: hidden; border-radius: 8px; }
     .ejs_canvas_parent { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; padding: 14px; text-align: center; }
-    .ejs_canvas_parent img { width: min(55%, 220px); height: auto; opacity: .85; }
+    .ejs_canvas_parent img { width: min(55%, 220px); height: auto; max-height: 55%; object-fit: contain; }
     .ejs_canvas_parent p { color: #93a0ae; font-size: 12px; }
     #input { font: 12px monospace; color: #67d5df; min-height: 16px; }
     .ejs_virtualGamepad_parent { position: absolute; inset: 0; pointer-events: none; }
@@ -30,7 +30,7 @@
     <label><input type="checkbox" id="targets">Touch targets</label>
   </header>
   <main><div id="preview">
-    <div class="ejs_canvas_parent"><img src="/emuhub-logo.png" alt="EmuHub"><p>Controller preview. Tap or drag the controls.</p><output id="input">No buttons held</output></div>
+    <div class="ejs_canvas_parent"><img src="/retro-paradise-lockup.webp" width="2030" height="775" alt="EmuHub"><p>Controller preview. Tap or drag the controls.</p><output id="input">No buttons held</output></div>
     <div class="ejs_virtualGamepad_parent"></div>
   </div></main>
   <script type="module">
