@@ -16,6 +16,10 @@ The [Web Player](Frontend.md) is available now. **PS5 Beta** and **Windows Pre-a
 | LG webOS | LG smart TVs | [emuhub-webos](https://github.com/gr33k/emuhub-webos) |
 | macOS | Macs and MacBooks | [emuhub-macos](https://github.com/gr33k/emuhub-macos) |
 
+## Which clients support Netplay?
+
+[Netplay](Frontend.md#netplay) is in experimental beta for two signed-in Web Player users on servers with Netplay enabled. Support for native clients is planned.
+
 ## Find an installer
 
 Open the repository for your device and choose **Releases**. If there’s no installer for your device, use the Web Player for supported games. Apps ship separately, so a Windows release won’t include an Android package.
