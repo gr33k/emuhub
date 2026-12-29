@@ -36004,8 +36004,14 @@ function collectRawCdBundleFiles(srcPath) {
         // An asynchronous lookup can outlive the request middleware's account snapshot.
         return isPairedSessionAllowed(req, auth.payload, accountStore, accountStore.getUserById(auth.user.id)) ? auth : null;
       },
-      visible(system, key, source) {
+      managed: key => ps5Managed3DSService.get(key),
+      visible(system, key, source, verifiedItem) {
         if (!isVisibleSystemId(system) || loadHiddenGames(system).has(key)) return false;
+        // The Admin scanner may have added this system since the Web wheel cached its list.
+        // The automatic resolver has read and stat-bound the exact catalog row already.
+        if (verifiedItem) return getDefinedSystemIds().has(system) && isSystemMounted(system)
+          && !RESERVED_CONFIG_IDS.has(system) && verifiedItem.type === 'game'
+          && !verifiedItem.hidden && verifiedItem.source_file === source;
         const game = resolveAccountRuntimeGame(system, key);
         return game?.gameKey === key && game.game?.source_file === source;
       },
