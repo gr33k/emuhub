@@ -185,3 +185,114 @@ test('respect API quota reset without claiming public releases are absent', asyn
   time = 301000;
   assert((await catalog.load()).clients.every(c => c.status === 'unavailable'));
 });
+
+const installers = {
+  windows: 'Windows.exe', macos: 'macOS.dmg', ios: 'iOS.ipa', android: 'Android.apk',
+  firetv: 'FireTV.apk', webos: 'webOS.ipk', ps5: 'PS5.pkg',
+};
+
+function published(client, version, day) {
+  const [platform, suffix] = installers[client.id].split('.');
+  const tag_name = 'v' + version;
+  const name = 'EmuHub-' + platform + '-' + version + '.' + suffix;
+  return {
+    tag_name, draft: false, prerelease: version.includes('-'),
+    published_at: '2026-12-' + day + 'T10:11:12Z',
+    assets: [asset(client.repository, name, {
+      digest: 'sha256:' + (version.includes('-') ? 'B' : 'a').repeat(64),
+      size: day * 100,
+      browser_download_url: 'https://github.com/' + client.repository + '/releases/download/' + tag_name + '/' + name,
+    })],
+  };
+}
+
+async function feed(entries) {
+  const catalog = createClientReleaseCatalog({fetchImpl: async url => {
+    if (url.endsWith('/releases.atom')) return {status: 200};
+    const client = CLIENTS.find(c => url === 'https://api.github.com/repos/' + c.repository + '/releases?per_page=100');
+    assert.ok(client, 'metadata request only');
+    return {ok: true, json: async () => entries(client)};
+  }});
+  return (await catalog.load()).clients;
+}
+
+test('stable and beta stay bound to their own tag, file, date and digest across all platforms', async () => {
+  const rows = await feed(c => [
+    published(c, '0.1.0-beta.1', 20), published(c, '0.1.0', 21),
+    published(c, '0.2.0-beta.2', 24), published(c, '0.3.0-pre-alpha.1', 25),
+    {...published(c, '0.4.0-beta.1', 26), draft: true},
+  ]);
+  for (const [i, row] of rows.entries()) {
+    assert.equal(row.status, 'available');
+    assert.equal(row.latestChannel, 'Pre-alpha');
+    assert.deepEqual(Object.keys(row.channels).sort(), ['beta', 'stable']);
+    for (const [key, version, day, hex] of [['stable', '0.1.0', 21, 'a'], ['beta', '0.2.0-beta.2', 24, 'b']]) {
+      const entry = published(CLIENTS[i], version, day);
+      assert.deepEqual(row.channels[key], {
+        version: entry.tag_name,
+        releaseUrl: row.sourceUrl + '/tag/' + entry.tag_name,
+        publishedAt: entry.published_at,
+        asset: {name: entry.assets[0].name, url: entry.assets[0].browser_download_url,
+          size: day * 100, sha256: hex.repeat(64)},
+      });
+    }
+    const { version, asset, releaseUrl, publishedAt } = row;
+    assert.deepEqual({version, asset, releaseUrl, publishedAt}, row.channels.stable);
+  }
+});
+
+test('beta-only native offers never enable the legacy Admin action', async () => {
+  for (const row of await feed(c => [published(c, '0.1.0-beta.1', 20)])) {
+    assert.equal(row.channels.beta.version, 'v0.1.0-beta.1');
+    assert.equal(row.channels.stable, undefined);
+    assert.equal(row.status, 'unavailable');
+    for (const field of ['asset', 'releaseUrl', 'version', 'publishedAt']) assert.equal(row[field], undefined);
+  }
+});
+
+test('invalid newest beta does not fall back, borrow stable assets or damage other clients', async () => {
+  for (const change of [
+    a => { a.digest = ''; }, a => { a.size = 0; }, a => { a.state = 'pending'; },
+    a => { a.browser_download_url = a.browser_download_url.replace('download/v0.2.0-beta.1', 'download/v0.1.0'); },
+    a => { a.browser_download_url = a.browser_download_url.replace('github.com', 'invalid.example'); },
+    a => { a.browser_download_url += '?download=1'; },
+    a => { a.browser_download_url = a.browser_download_url.replace('/download/v0.2.0-beta.1/', '/download/%ZZ/'); },
+    a => { a.browser_download_url = a.browser_download_url.replace(a.name, 'EmuHub-PS5-0.1.0.pkg'); a.name = 'EmuHub-PS5-0.1.0.pkg'; },
+    (a, r) => r.assets.push({...a}),
+  ]) {
+    const rows = await feed(c => {
+      const candidate = published(c, '0.2.0-beta.1', 25);
+      if (c.id === 'ps5') change(candidate.assets[0], candidate);
+      return [published(c, '0.1.0', 21), published(c, '0.1.0-beta.1', 20), candidate];
+    });
+    for (const row of rows) {
+      assert.equal(row.channels.stable.version, 'v0.1.0');
+      assert.equal(row.channels.beta?.version, row.id === 'ps5' ? undefined : 'v0.2.0-beta.1');
+    }
+  }
+});
+
+test('no verified channel for development stages, title-only beta, unknown previews or failed checks', async () => {
+  const rows = await feed(c => [
+    published(c, '0.2.0-rc.1', 23), published(c, '0.2.0-alpha.1', 24),
+    {...published(c, '0.3.0', 25), name: 'Beta', prerelease: true},
+    published(c, '0.4.0-nightly', 26),
+  ]);
+  assert(rows.every(c => !c.channels && !c.asset));
+  for (const status of [404, 500]) {
+    const result = await createClientReleaseCatalog({fetchImpl: async () => ({status, ok:false})}).load();
+    assert(result.clients.every(c => !c.channels));
+  }
+});
+
+test('bad stable asset URL cannot suppress a valid beta or crash the catalog', async () => {
+  for (const row of await feed(c => {
+    const stable = published(c,'1.2.3',25);
+    stable.assets[0].browser_download_url = stable.assets[0].browser_download_url.replace('/v1.2.3/', '/%FF/');
+    return [stable, published(c,'1.3.0-beta.1',24)];
+  })) {
+    assert.equal(row.status, 'missing_asset');
+    assert.equal(row.channels.stable, undefined);
+    assert.equal(row.channels.beta.version, 'v1.3.0-beta.1');
+  }
+});
