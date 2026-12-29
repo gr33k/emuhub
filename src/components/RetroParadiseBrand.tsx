@@ -1,3 +1,5 @@
+import { RetroCaption } from "./RetroCaption";
+
 interface RetroParadiseBrandProps {
   phrase: string;
 }
@@ -16,7 +18,7 @@ export function RetroParadiseBrand({ phrase }: RetroParadiseBrandProps) {
         />
       </div>
       <h1 className="sr-only">Welcome to Retro Paradise</h1>
-      <p className="retro-paradise-caption">{phrase}</p>
+      <RetroCaption phrase={phrase} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RetroCaption } from "./RetroCaption";
 import { resolveLaunchBootArt } from "@/lib/launchArt";
 import { getSessionLoadingPhrase } from "@/lib/retroPhrases";
 import { readWebLoaderArtworkMode, resolveWebLoaderArtwork, WEB_LOADER_THEME_BACKGROUND } from "@/lib/webLoaderArtwork";
@@ -39,7 +40,7 @@ export default function EmuHubLoadingScreen({ compact = false }: { compact?: boo
         <img src={DEFAULT_LOGO} alt="EmuHub" loading="eager" decoding="sync" {...{ fetchpriority: "high" }} className={`h-auto w-full object-contain drop-shadow-[0_0_26px_rgba(37,99,235,0.28)] ${compact ? "max-h-[12rem] max-w-[25rem]" : "max-h-[14rem] max-w-[28rem]"}`} />
         {bootArt && artwork.showGameLogo && logoSource && <img src={logoSource} alt="Selected game wheel logo" onError={handleLogoError} loading="eager" decoding="async" className="h-auto max-h-[11rem] w-full max-w-[23rem] object-contain drop-shadow-[0_0_24px_rgba(37,99,235,0.24)]" />}
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-300/15 border-t-cyan-300/90" aria-hidden="true" />
-        <p className="text-sm tracking-wide text-slate-300">{phrase}</p>
+        <RetroCaption phrase={phrase} />
       </div>
     </main>
   );
