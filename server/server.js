@@ -26690,6 +26690,14 @@ async function handleGetConfig(req, res) {
         config.items = visibleItems;
         config.display_items = Math.min(Object.keys(visibleItems).length, config.display_items || 11);
       }
+      if (systemId === 'ps2' && req.accountAuth?.payload?.clientId === 'ps5-native') {
+        for (const game of Object.values(config.items || {})) {
+          const serial = game?.ps2_serial ?? game?.ps2_title_id;
+          if (typeof serial === 'string' && /^[A-Z]{4}-?\d{5}$/.test(serial)) {
+            game.serial = serial.replace(/^([A-Z]{4})-?/, '$1-');
+          }
+        }
+      }
       return res.json({
         ...config,
         ...(webNativePreview ? { webNativeOnly: true } : {}),
@@ -35998,7 +36006,22 @@ function collectRawCdBundleFiles(srcPath) {
     return auth?.authSource === 'bearer' && auth.payload?.authOrigin === 'lan_pair'
       && auth.payload.clientId === 'ps5-native' ? auth : null;
   };
+  const authenticateLibrary = req => {
+    if (!accountStoreReady || !isRemoteClientAllowed(getRemoteAccessSettings(), 'ps5-native')) return null;
+    return authenticateRemoteRequest(req, { fresh: true });
+  };
   if (!includeAdminDiagnostics) {
+    const library = {
+      configDir: CONFIG_DIR, romsDir: ROMS_DIR, manifests: ps5Ps3ManifestService,
+      authenticate: authenticateLibrary,
+      allowed: (_player, id) => isVisibleSystemId(id) && getDefinedSystemIds().has(id)
+        && !RESERVED_CONFIG_IDS.has(id) && isSystemMounted(id),
+      hidden: loadHiddenGames,
+      visible: (_player, id, key) => !getSystemKnownCompatibility(id)[key]?.autoHidden,
+    };
+    const { mountPs5Library, mountPs5Delivery } = require('./ps5-library.cjs');
+    mountPs5Library(server, library);
+    mountPs5Delivery(server, library);
     require('./ps5-bug-reports.cjs').mountReports(server, {
       raw: express.raw, configDir: CONFIG_DIR,
       authenticate(req) {
@@ -36040,6 +36063,7 @@ function collectRawCdBundleFiles(srcPath) {
   require('./ps-installed-media.cjs').mountInstalledMedia(server, {
     configDir: CONFIG_DIR,
     authenticatePaired: authenticatePairedPs5,
+    authenticateDisc: includeAdminDiagnostics ? null : authenticateLibrary,
     raw: express.raw,
     credentials: () => resolveScreenScraperCredentials(),
   });
@@ -36116,7 +36140,7 @@ function collectRawCdBundleFiles(srcPath) {
       // Conditional ETags still avoid retransferring unchanged games.
       res.setHeader(
         'Cache-Control',
-        romSystemId === 'arcade'
+        res.locals.ps5LibraryFile ? 'private, no-store' : romSystemId === 'arcade'
           ? 'public, no-cache, must-revalidate'
           : 'public, max-age=3600',
       );
