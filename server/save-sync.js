@@ -61,6 +61,12 @@ const BATTERY_FAMILIES = {
 };
 
 const SAVE_TARGETS = Object.freeze({
+  cdi: Object.freeze({
+    cores: Object.freeze(['same_cdi']),
+    extension: '.srm',
+    maxBytes: 8192,
+    kind: 'battery',
+  }),
   snes: Object.freeze({
     cores: Object.freeze(['snes', 'snes9x', 'snes9x-ra-casual']),
     extension: '.srm',
@@ -958,6 +964,9 @@ class SaveSyncStore {
     // Native clients validate both entries of a 409 against the launch core.
     const replyVersion = row => publicVersion(row, { coreId: ticket.launchCoreId });
     const buffer = Buffer.isBuffer(body) ? body : Buffer.from(body || []);
+    if (ticket.systemId === 'cdi' && ticket.coreId === 'same_cdi' && buffer.length !== 8192) {
+      throw new SaveSyncError('Expected exactly 8192 bytes of SAME CD-i NVRAM', 'SAVE_SYNC_SIZE_INVALID', 422);
+    }
     if (buffer.length < 1 || buffer.length > ticket.maxBytes) {
       throw new SaveSyncError(
         `Save must be between 1 and ${ticket.maxBytes} bytes for this runtime`,

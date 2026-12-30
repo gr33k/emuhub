@@ -30,6 +30,19 @@ const isAllowedAutomaticSaveCore = vm.runInNewContext(
   },
 );
 
+test('SAME requires the matching active Windows launch, no bearer-only or PS5 flat fallback', () => {
+  const game = { systemId: 'cdi', gameKey: 'A' };
+  const verified = { id: 'id', userId: 'user', deviceId: 'device', status: 'active',
+    gameKey: 'A', systemId: 'cdi', clientId: 'desktop-windows' };
+  assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', verified), true);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'zcdi', verified), false);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi'), false);
+  for (const patch of [{ gameKey: 'B' }, { systemId: 'nes' }, { status: 'ended' },
+    { clientId: 'ps5-native' }, { clientId: 'web' }, { userId: '' }, { deviceId: '' }]) {
+    assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', { ...verified, ...patch }), false);
+  }
+});
+
 const nes = { systemId: 'nes' };
 
 test('allows NES FCEUmm saves only for an authenticated desktop launch lane', () => {
