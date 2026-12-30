@@ -4,10 +4,6 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 [How to update](docs/public-wiki/Backup-and-Upgrades.md) | [Beta image history](scripts/release/compose-releases.txt) | [Nightly image history](scripts/release/nightly-releases.txt)
 
-## Unreleased
-
-- Admin: Review household players and opt in to password-free PS5 pairing on a trusted LAN. New pairings only; existing devices keep their approved players.
-
 ## Beta
 
 | Build | What changed |
@@ -29,6 +25,7 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 | Build | What changed |
 | --- | --- |
+| 40 | Admin → Settings → Accounts now lets you review household players and enable password-free PS5 pairing on a trusted LAN. Existing devices keep their approved players. |
 | 39 | Continue supported SAME CD-i MPEG games between the signed-in Web Player and Windows. Web waits for saves on exit and skips clock-only changes. Paired PS5 support requires a compatible client and is still in testing. |
 | 38 | Compatible Windows clients can now sync SAME CD-i saves through EmuHub. Resume on another Windows installation or recover an earlier save from History. |
 | 37 | SAME CD-i plays recognized MPEG editions in the Web Player with an optional Digital Video Cartridge ROM from Admin > BIOS. Compatible native clients can request the combined BIOS automatically. The original ZIP stays unchanged. |
