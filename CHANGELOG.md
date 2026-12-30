@@ -25,6 +25,7 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 | Build | What changed |
 | --- | --- |
+| 39 | Continue supported SAME CD-i MPEG games between the signed-in Web Player and Windows. Web waits for saves on exit and skips clock-only changes. Paired PS5 support requires a compatible client and is still in testing. |
 | 38 | Compatible Windows clients can now sync SAME CD-i saves through EmuHub. Resume on another Windows installation or recover an earlier save from History. |
 | 37 | SAME CD-i plays recognized MPEG editions in the Web Player with an optional Digital Video Cartridge ROM from Admin > BIOS. Compatible native clients can request the combined BIOS automatically. The original ZIP stays unchanged. |
 | 36 | Paired PS5 clients can browse PS3 folders, original Xbox ISOs, Wii U WUA files and prepared Vita ZIPs. PS2 and PS3 disc logos use the serial and title. Missing PS4 and PS5 logos can refresh without replacing other artwork. |
