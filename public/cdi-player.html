@@ -5344,6 +5344,41 @@
         }, 4500);
       }
 
+      // SAME keeps game progress in MAME's per-title NVRAM, not SAVE_RAM.
+      // A browser can discard the iframe without running retro_deinit.
+      const cdiSaveMounts = new WeakSet();
+      function installCdiSaveFlush(emulator) {
+        const manager = emulator?.gameManager;
+        const fs = manager?.FS;
+        const save = manager?.Module?._eh_nvram;
+        if (emulator?.getCore?.() !== 'same_cdi' || typeof save !== 'function'
+          || !fs?.unmount || !fs.lookupPath || cdiSaveMounts.has(fs)) return;
+        cdiSaveMounts.add(fs);
+        const flush = () => {
+          if (window.EJS_emulator === emulator && emulator.started) save();
+        };
+        const interval = window.setInterval(flush, 15000);
+        const onHide = () => { if (document.hidden) flush(); };
+        document.addEventListener('visibilitychange', onHide);
+        window.addEventListener('pagehide', flush);
+        const unmount = fs.unmount.bind(fs);
+        fs.unmount = (path) => {
+          if (path !== '/data/saves') return unmount(path);
+          window.clearInterval(interval);
+          document.removeEventListener('visibilitychange', onHide);
+          window.removeEventListener('pagehide', flush);
+          save();
+          const mount = fs.lookupPath(path).node.mount;
+          // IDBFS queues writes. Removing the mount first can persist an empty tree.
+          const finish = (remaining) => {
+            if (fs.lookupPath(path).node.mount !== mount) return;
+            if (!mount?.idbPersistState) return unmount(path);
+            if (remaining > 0) window.setTimeout(() => finish(remaining - 1), 20);
+          };
+          finish(45);
+        };
+      }
+
       const cdiStartupRecoveryAttempts = new WeakSet();
       const cdiSavedShaderAttempts = new WeakSet();
 
@@ -5544,6 +5579,19 @@
             systemId,
           );
           const launchCore = resolveLaunchCore(systemId, preferredCore);
+          // Distinct report version prevents a cached pre-DVC core from winning.
+          const sameMpeg = systemId === 'cdi' && ['cdi', 'same_cdi'].includes(launchCore)
+            && game.cdi_mpeg_web === true && ['pal', 'ntsc'].includes(game.cdi_mpeg_region);
+          if (sameMpeg) {
+            const base = '/emulatorjs/cores/same_cdi-mpeg/';
+            const data = base + 'same_cdi-legacy-wasm.data';
+            window.EJS_paths = {
+              'same_cdi.json': base + 'same_cdi.json',
+              'same_cdi-legacy-wasm.data': data,
+              'same_cdi-wasm.data': data,
+              ...window.EJS_paths,
+            };
+          }
           const bioFiles = Array.isArray(defaults.bios_files) ? defaults.bios_files : [];
           const biosFile = normalizeStringLike(
             game.bios_file
@@ -5582,7 +5630,7 @@
           } else {
             delete window.EJS_system;
           }
-          window.EJS_core = launchCore;
+          window.EJS_core = sameMpeg ? 'same_cdi' : launchCore;
           window.EJS_DEBUG = consoleDebugEnabled;
           window.EJS_gameName = normalizeStringLike(game.title || gameKey, gameKey);
           window.EJS_color = '#111111';
@@ -5627,7 +5675,7 @@
           }
 
           const isDosboxCoreLaunch = systemId === 'dos' && launchCore === 'dosbox_core';
-          const forceThreadsDisabledByPolicy = THREAD_DISABLED_BY_DEFAULT_SYSTEMS.has(systemId) && requestedThreadedSystem === false;
+          const forceThreadsDisabledByPolicy = sameMpeg || (THREAD_DISABLED_BY_DEFAULT_SYSTEMS.has(systemId) && requestedThreadedSystem === false);
           const requestedRuntimeShader = isDosboxCoreLaunch
             ? ''
             : resolveRequestedRuntimeShaderPreset(systemId, game, defaults);
@@ -5648,7 +5696,7 @@
             );
           const forceShaderWebgl2 = shouldForceShaderWebgl2(systemId, runtimeShader);
           const forceThreadsDisabledForShader = shouldDisableThreadsForShader(systemId, runtimeShader);
-          const isThreadedSystem = forceThreadsDisabledForShader ? false : requestedThreadedSystem;
+          const isThreadedSystem = sameMpeg || forceThreadsDisabledForShader ? false : requestedThreadedSystem;
           if (runtimeShader) {
             window.EJS_defaultOptions = {
               ...(window.EJS_defaultOptions || {}),
@@ -6926,6 +6974,7 @@
             window.EJS_onGameStart = (...args) => {
               previousOnGameStart?.(...args);
               scheduleCdiStartupActivation(window.EJS_emulator);
+              installCdiSaveFlush(window.EJS_emulator);
               scheduleCdiSavedShader(window.EJS_emulator, cdiSavedShader, runtimeRevision);
             };
           }

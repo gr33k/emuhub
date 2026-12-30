@@ -2521,7 +2521,7 @@ const BIOS_REGISTRY = {
   cdi: [
     { filename: 'cdibios.zip', description: 'CD-i BIOS bundle (cdi200, cdi220b, slave test ROM)', md5: '80efc8294a76783c92e9f7b5a6b6c11b', required: true },
     { filename: 'cdimono1.zip', description: 'CD-i Mono1 BIOS bundle', md5: 'c59f92647701428bc453976740eb75cf', required: true },
-    { filename: 'cdimono2.zip', description: 'CD-i Mono2 / Digital Video Cartridge BIOS bundle', md5: '85084d1702b14385a0d3bdceb38501a3', required: false },
+    { filename: 'cdimono2.zip', description: 'CD-i Mono2 BIOS bundle', md5: '85084d1702b14385a0d3bdceb38501a3', required: false },
   ],
   zxspectrum: [
     { filename: 'fuse/128p-0.rom', description: 'Pentagon 128K ROM 0', md5: 'a249565f03b98d004ee7f019570069cd', required: false },
@@ -2547,6 +2547,11 @@ function getBiosDirId(systemId) {
 
 function getBiosList(systemId) {
   return BIOS_REGISTRY[systemId] || BIOS_REGISTRY[getBiosDirId(systemId)] || [];
+}
+
+function adminBiosList(systemId) {
+  const entries = getBiosList(systemId);
+  return systemId === 'cdi' ? [...entries, require('./cdi-cartridge').cartridge] : entries;
 }
 
 function getBiosFilePath(systemId, filename) {
@@ -13052,7 +13057,7 @@ function computeFileHashes(filePath) {
 
 function getBiosRegistryEntry(systemId, filename) {
   const requested = String(filename || '').toLowerCase();
-  return getBiosList(systemId).find((entry) => entry.filename.toLowerCase() === requested) || null;
+  return adminBiosList(systemId).find((entry) => entry.filename.toLowerCase() === requested) || null;
 }
 
 /**
@@ -26700,6 +26705,7 @@ async function handleGetConfig(req, res) {
       }
       return res.json({
         ...config,
+        ...(systemId === 'cdi' && req.app === app ? { items: require('./cdi-cartridge').catalog(config.items) } : {}),
         ...(webNativePreview ? { webNativeOnly: true } : {}),
         ...(['wiiu', 'vita', 'switch'].includes(systemId)
           ? { desktopNativeReady: shouldExposeIOSPlayBetaSystem(req, systemId) } : {}),
@@ -26715,6 +26721,7 @@ async function handleGetConfig(req, res) {
     const normalizedConfig = enforceWolf3dDefaultFloor(enforceMsxDefaultFloor(config));
     return res.json({
       ...normalizedConfig,
+      ...(systemId === 'cdi' && req.app === app ? { items: require('./cdi-cartridge').catalog(normalizedConfig.items) } : {}),
       ...(webNativePreview ? { webNativeOnly: true } : {}),
       ...(['wiiu', 'vita', 'switch'].includes(systemId)
         ? { desktopNativeReady: shouldExposeIOSPlayBetaSystem(req, systemId) } : {}),
@@ -26801,10 +26808,11 @@ async function handleGetLaunchConfig(req, res) {
     return res.status(404).json({ error: 'Game not found' });
   }
 
+  const launchItems = { [resolvedGameKey]: candidateItems[resolvedGameKey] };
   return res.json({
     ...config,
     display_items: 1,
-    items: { [resolvedGameKey]: candidateItems[resolvedGameKey] },
+    items: systemId === 'cdi' ? require('./cdi-cartridge').catalog(launchItems, EMULATORJS_CORES_DIR) : launchItems,
     resolved_game_key: resolvedGameKey,
     ...(systemId === 'wii' ? { webNativeOnly: true } : {}),
   });
@@ -36318,7 +36326,7 @@ function collectRawCdBundleFiles(srcPath) {
       .update(JSON.stringify({
         version: BIOS_BUNDLE_CACHE_VERSION,
         systemId,
-        registry: getBiosList(systemId),
+        registry: adminBiosList(systemId),
         sourceStats,
       }))
       .digest('hex');
@@ -36375,7 +36383,7 @@ function collectRawCdBundleFiles(srcPath) {
   }
 
   // BIOS bundle endpoint — serves all BIOS files for a system as a single zip
-  server.get(/^\/api\/bios\/([^/]+)\/(.+)$/, (req, res) => {
+  server.get(/^\/api\/bios\/([^/]+)\/(.+)$/, async (req, res) => {
     const systemId = decodeURIComponent(req.params[0] || '').trim();
     const requestedEntry = decodeURIComponent(req.params[1] || '').replace(/\\/g, '/').replace(/^\/+/, '').trim();
     if (!systemId || !requestedEntry || requestedEntry.includes('..')) {
@@ -36393,6 +36401,15 @@ function collectRawCdBundleFiles(srcPath) {
     }
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Content-Type', 'application/octet-stream');
+    if (systemId === 'cdi' && requestedEntry === 'cdimono1.zip' && req.query.dvc === '1') {
+      res.setHeader('Cache-Control', 'private, no-store');
+      if (req.accountAuth?.authSource !== 'bearer' || !req.accountAuth.user) {
+        return res.status(401).json({ error: 'Native sign-in required' });
+      }
+      const runtime = await require('./cdi-cartridge').withCartridge(
+        resolvedEntry.biosPath, resolveExistingBiosPath('cdi', 'vmpega.rom'), createZipBuffer);
+      return runtime ? res.send(runtime) : res.sendFile(resolvedEntry.biosPath);
+    }
     if (systemId === 'dos') {
       setDosLiveNoCacheHeaders(res);
     } else {
@@ -36437,7 +36454,11 @@ function collectRawCdBundleFiles(srcPath) {
       for (const bios of biosList) {
         const biosPath = resolveExistingBiosPath(systemId, bios.filename);
         if (biosPath) {
-          const data = fs.readFileSync(biosPath);
+          const runtime = systemId === 'cdi' && bios.filename === 'cdimono1.zip'
+            ? await require('./cdi-cartridge').withCartridge(
+              biosPath, resolveExistingBiosPath('cdi', 'vmpega.rom'), createZipBuffer)
+            : null;
+          const data = runtime || fs.readFileSync(biosPath);
           if (systemId === 'neocd') {
             getNeocdBiosEntryNames(bios.filename).forEach(entryName => addEntry(entryName, data));
             if (bios.filename.toLowerCase().endsWith('.zip')) {
@@ -37331,6 +37352,18 @@ function serveBundledCdnCoreDataFile(req, res, next) {
   }
 }
 
+function serveSameMpegCore(req, res) {
+  const cdi = require('./cdi-cartridge');
+  if (!cdi.canUseRuntime(EMULATORJS_CORES_DIR)) return res.sendStatus(404);
+  if (req.params.file === 'same_cdi.json') {
+    return res.set('Cache-Control', 'private, no-cache').json({
+      buildStart: cdi.runtimeHash, options: { defaultWebGL2: false },
+    });
+  }
+  if (req.params.file !== 'same_cdi-legacy-wasm.data') return res.sendStatus(404);
+  return sendEmulatorJsRuntimeAssetDirect(res, cdi.runtime, { allowPrivateRevalidation: true });
+}
+app.get('/emulatorjs/cores/same_cdi-mpeg/:file', serveSameMpegCore);
 app.get('/emulatorjs/cores/:filename', serveBundledCdnCoreDataFile, serveRetroAchievementsCoreDataFile, serveDolphinCoreOverrideDataFile, serveDreamcastCoreOverrideDataFile, serveExtraCoreDataFile);
 
 async function serve3doOverrideCoreDataFile(req, res, next) {
@@ -38060,6 +38093,7 @@ mgmt.use('/emulatorjs-3do', async (req, res, next) => {
 });
 
 // Dedicated core .data file route (management) - same priority as frontend.
+mgmt.get('/emulatorjs/cores/same_cdi-mpeg/:file', serveSameMpegCore);
 mgmt.get('/emulatorjs/cores/:filename', serveBundledCdnCoreDataFile, serveRetroAchievementsCoreDataFile, serveExtraCoreDataFile);
 mgmt.get('/emulatorjs-3do/cores/:filename', serve3doOverrideCoreDataFile);
 mgmt.get('/emulatorjs-3do/cores/:filename', serveExtraCoreDataFile);
@@ -38553,7 +38587,7 @@ mgmt.get('/api/admin/scanner-bootstrap', async (req, res) => {
   // Bios status (simplified — just presence, skip MD5 for bootstrap speed)
   const biosPresence = {};
   for (const systemId of listBiosSystemIds()) {
-    const biosFiles = getBiosList(systemId);
+    const biosFiles = adminBiosList(systemId);
     const entries = biosFiles.map(bios => {
       const biosPath = resolveExistingBiosPath(systemId, bios.filename);
       return { ...bios, present: !!biosPath, valid: null, actualMd5: null };
@@ -43362,7 +43396,7 @@ mgmt.get('/api/admin/bios-status', async (req, res) => {
   const results = {};
 
   for (const systemId of listBiosSystemIds()) {
-    const biosFiles = getBiosList(systemId);
+    const biosFiles = adminBiosList(systemId);
     const systemResults = [];
     for (const bios of biosFiles) {
       const biosPath = resolveExistingBiosPath(systemId, bios.filename);
