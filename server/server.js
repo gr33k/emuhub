@@ -10405,8 +10405,8 @@ function clearFrontendAuthCookies(req, res) {
   res.clearCookie(FRONTEND_SESSION_HINT_COOKIE, { httpOnly: true, sameSite: 'strict', secure, path: '/' });
 }
 
-function authenticateRemoteRequest(req, { allowAdminCookie = false, allowFrontendCookie = false } = {}) {
-  if (req.accountAuth) return req.accountAuth;
+function authenticateRemoteRequest(req, { allowAdminCookie = false, allowFrontendCookie = false, fresh = false } = {}) {
+  if (!fresh && req.accountAuth) return req.accountAuth;
   const bearerToken = getBearerToken(req);
   const cookieToken = allowAdminCookie
     ? getRequestCookie(req, ADMIN_ACCESS_COOKIE)
@@ -33625,11 +33625,14 @@ function collectRawCdBundleFiles(srcPath) {
   server.get('/api/remote/profile', (req, res) => {
     const auth = authenticateRemoteRequest(req);
     if (!auth) return buildRemoteAuthError(res, 401, 'Remote access token required');
+    res.setHeader('Cache-Control', 'private, no-store');
+    const serverVersion = require('./ps5-bug-reports.cjs').releaseVersion(process.env.EMUHUB_RELEASE);
     if (!accountStoreReady) {
-      return res.json({ profile: sanitizeAccountUser(auth.user), preferences: { version: 1, values: {} } });
+      return res.json({ serverVersion, profile: sanitizeAccountUser(auth.user), preferences: { version: 1, values: {} } });
     }
     try {
       return res.json({
+        serverVersion,
         profile: sanitizeAccountUser(accountStore.getProfile(auth.user.id)),
         preferences: accountStore.getPreferences(auth.user.id),
       });
@@ -35996,6 +35999,15 @@ function collectRawCdBundleFiles(srcPath) {
       && auth.payload.clientId === 'ps5-native' ? auth : null;
   };
   if (!includeAdminDiagnostics) {
+    require('./ps5-bug-reports.cjs').mountReports(server, {
+      raw: express.raw, configDir: CONFIG_DIR,
+      authenticate(req) {
+        if (!accountStoreReady || !isRemoteClientAllowed(getRemoteAccessSettings(), 'ps5-native')) return null;
+        // Revalidate after receipt of the body, not from an earlier middleware snapshot.
+        return authenticateRemoteRequest(req, { fresh: true });
+      },
+      authorize: (id, secret) => accountStore.authorizeHouseholdDevice(id, secret, 'ps5-native'),
+    });
     require('./ps5-game-digest.cjs').mountGameDigest(server, {
       json: express.json, configDir: CONFIG_DIR, dataDir: DATA_DIR, romsDir: ROMS_DIR,
       authenticate(req) {
