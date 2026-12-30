@@ -4,6 +4,10 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 [How to update](docs/public-wiki/Backup-and-Upgrades.md) | [Beta image history](scripts/release/compose-releases.txt) | [Nightly image history](scripts/release/nightly-releases.txt)
 
+## Unreleased
+
+- Admin: Review household players and opt in to password-free PS5 pairing on a trusted LAN. New pairings only; existing devices keep their approved players.
+
 ## Beta
 
 | Build | What changed |

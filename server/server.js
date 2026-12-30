@@ -48,7 +48,10 @@ const { listVisibleCheatGames } = require('./cheat-library-index');
 const { createPs3ManifestService, Ps3ManifestError, isDirectLanRequest } = require('./ps5-ps3-manifest');
 const { isDirectNativeLanRequest } = require('./native-lan-guard');
 const { decorateSystems } = require('./system-order');
-const { isTrustedHouseholdRequest, isPairedSessionAllowed, effectivePairedUser } = require('./household-security');
+const {
+  isTrustedHouseholdRequest, isPairedSessionAllowed, effectivePairedUser,
+  ps5EasyPolicyAllows, easyPairPlayers, easyPairBlocker,
+} = require('./household-security');
 const { createNativeBetaCatalog } = require('./switch2-native-beta-catalog.cjs');
 const { buildDiscoveryDocument, buildPairingTrustDocument, readHouseholdSettings, writeAdvertisementSnapshot, updateHouseholdSettingsAndAdvertisement } = require('./household-discovery');
 const { mountPs2DiscMedia } = require('./ps2-disc-media');
@@ -33131,11 +33134,16 @@ function collectRawCdBundleFiles(srcPath) {
 
   server.get('/.well-known/emuhub', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    return res.json(buildDiscoveryDocument({
+    const isLan = isTrustedHouseholdRequest(req);
+    const discovery = buildDiscoveryDocument({
       configDir: CONFIG_DIR,
-      isLan: isTrustedHouseholdRequest(req),
-      lanOrigin: isTrustedHouseholdRequest(req) ? getRequestOrigin(req) : '',
-    }));
+      isLan,
+      lanOrigin: isLan ? getRequestOrigin(req) : '',
+    });
+    if (discovery.capabilities.nativeLanEasyLogin) {
+      discovery.capabilities.nativeLanEasyLogin = accountStoreReady && ps5EasyPolicyAllows(getRemoteAccessSettings());
+    }
+    return res.json(discovery);
   });
 
   function authorizeHouseholdRequest(req, res) {
@@ -33196,7 +33204,7 @@ function collectRawCdBundleFiles(srcPath) {
     // Enable each other client after its own picker, credential storage,
     // revocation, and physical-device checks are in place.
     const easyAllowed = clientId === 'ps5-native'
-      && !remoteSettings.ps5RequireLogin && settings.nativeLanEasyLogin;
+      && ps5EasyPolicyAllows(remoteSettings) && settings.nativeLanEasyLogin;
     if (!easyAllowed) {
       return res.status(403).json({ error: 'Sign-in is required for this native client' });
     }
@@ -33212,9 +33220,7 @@ function collectRawCdBundleFiles(srcPath) {
       return res.status(400).json({ error: 'Device name and platform are required' });
     }
     try {
-      const userIds = accountStore.listUsers()
-        .filter((user) => user.status === 'active' && user.householdVisible && !user.mustChangePassword)
-        .map((user) => user.id);
+      const userIds = easyPairPlayers(accountStore.listUsers()).map(user => user.id);
       if (userIds.length === 0 || userIds.length > 16) {
         return res.status(409).json({ error: 'Configure 1 to 16 visible Home players' });
       }
@@ -40640,15 +40646,24 @@ mgmt.get('/api/admin/accounts/users', (req, res) => {
   }
 });
 
+function householdEasyBlocker(settings, players) {
+  const lanReady = LAN_HTTPS_ENABLED && fs.existsSync(HTTPS_CERT_PATH) && fs.existsSync(HTTPS_KEY_PATH)
+    && Boolean(process.env.NATIVE_GUEST_LAN_CIDR?.trim());
+  return easyPairBlocker(settings, getRemoteAccessSettings(), lanReady, players);
+}
+
 mgmt.get('/api/admin/accounts/household', (req, res) => {
   const auth = requireAdminAccount(req, res);
   if (!auth) return;
   res.setHeader('Cache-Control', 'no-store');
   try {
+    const settings = readHouseholdSettings(CONFIG_DIR);
+    const users = accountStore.listUsers();
     return res.json({
-      settings: readHouseholdSettings(CONFIG_DIR),
+      settings,
+      easyLoginBlocker: householdEasyBlocker(settings, easyPairPlayers(users)),
       devices: accountStore.listHouseholdDevices(),
-      profiles: accountStore.listUsers().map((user) => ({
+      profiles: users.map((user) => ({
         id: user.id,
         username: user.username,
         nickname: user.nickname,
@@ -40670,6 +40685,17 @@ mgmt.put('/api/admin/accounts/household/settings', (req, res) => {
   try {
     const current = readHouseholdSettings(CONFIG_DIR);
     const requested = { ...current, ...req.body };
+    if (requested.nativeLanEasyLogin === true
+      && (!current.nativeLanEasyLogin || !current.pickerEnabled)) {
+      const players = easyPairPlayers(accountStore.listUsers());
+      const blocker = householdEasyBlocker(requested, players);
+      if (blocker) return res.status(409).json({ error: blocker });
+      const expected = req.body.expectedPlayerIds;
+      if (expected !== undefined && (!Array.isArray(expected) || expected.length !== players.length
+        || !players.every(player => expected.includes(player.id)))) {
+        return res.status(409).json({ error: 'The player list changed. Refresh and review the players again.' });
+      }
+    }
     const discoveryPort = Number(process.env.EMUHUB_DISCOVERY_PORT || 0);
     if (requested.announceEnabled && (!LAN_HTTPS_ENABLED || !fs.existsSync(HTTPS_CERT_PATH)
       || !Number.isInteger(discoveryPort) || discoveryPort < 1 || discoveryPort > 65535

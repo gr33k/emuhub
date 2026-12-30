@@ -6,6 +6,30 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { AccountStore } = require('./account-store');
+const { easyPairPlayers } = require('./household-security');
+
+test('easy pairing snapshots eligible players without expanding prior devices', () => withStore(store => {
+  const admin = store.bootstrapFirstAdmin({ username: 'owner', password: 'OwnerPass123!', nickname: 'Owner' });
+  const actor = { actorUserId: admin.id };
+  const add = username => store.createUser({ username, role: 'player', lanOnly: true, nickname: username }, actor);
+  const second = add('second');
+  const third = add('third');
+  const pair = ids => {
+    const { code } = store.createHouseholdPairing(ids);
+    return store.redeemHouseholdPairing({ code, name: 'Test', platform: 'PS5', clientId: 'ps5-native' });
+  };
+  const profiles = device => store.listHouseholdProfiles(
+    store.authorizeHouseholdDevice(device.id, device.secret, 'ps5-native')).map(p => p.id).sort();
+  store.setHouseholdVisibility(admin.id, true, actor);
+  const first = pair([admin.id]);
+  store.setHouseholdVisibility(second.id, true, actor);
+  const fresh = pair(easyPairPlayers(store.listUsers()).map(p => p.id));
+  store.setHouseholdVisibility(third.id, true, actor);
+  assert.deepEqual(profiles(first), [admin.id]);
+  assert.deepEqual(profiles(fresh), [admin.id, second.id].sort());
+  store.setHouseholdVisibility(second.id, false, actor);
+  assert.deepEqual(profiles(fresh), [admin.id]);
+}));
 
 function withStore(callback) {
   const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'emuhub-household-'));

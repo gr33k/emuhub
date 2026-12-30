@@ -22,4 +22,23 @@ function effectivePairedUser(user, payload) {
   return payload?.authOrigin === 'lan_pair' ? { ...user, role: 'player' } : user;
 }
 
-module.exports = { isTrustedHouseholdRequest, isPairedSessionAllowed, effectivePairedUser };
+function ps5EasyPolicyAllows(remote) {
+  return remote?.allowedClients?.['ps5-native'] === true && remote.ps5RequireLogin === false;
+}
+
+function easyPairPlayers(users) {
+  return users.filter(user => user.status === 'active' && user.householdVisible && !user.mustChangePassword);
+}
+
+function easyPairBlocker(settings, remote, lanReady, players) {
+  if (!settings.pickerEnabled) return 'Enable the household player picker first.';
+  if (!lanReady) return 'Configure direct LAN HTTPS and a trusted LAN subnet first.';
+  if (!ps5EasyPolicyAllows(remote)) return 'Enable PS5 (LAN only), turn off Require PS5 sign-in and save settings.';
+  if (players.length < 1 || players.length > 16) return 'Choose between 1 and 16 eligible household players.';
+  return null;
+}
+
+module.exports = {
+  isTrustedHouseholdRequest, isPairedSessionAllowed, effectivePairedUser,
+  ps5EasyPolicyAllows, easyPairPlayers, easyPairBlocker,
+};
