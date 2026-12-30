@@ -845,8 +845,26 @@ export default function EmulatorPlayer() {
     'zx81',
     'zxspectrum',
   ]);
-  const exitGame = useCallback(() => {
+  const cdiExitPending = useRef(false);
+  const exitGame = useCallback(async () => {
     const returnGame = exitGameKeyRef.current;
+    if (systemId === 'cdi') {
+      const frame = containerRef.current as unknown as HTMLIFrameElement | null;
+      const sync = (frame?.contentWindow as (Window & {
+        EmuHubSaveSync?: { flushCdi?: () => Promise<boolean> };
+      }) | null)?.EmuHubSaveSync;
+      if (sync?.flushCdi) {
+        if (cdiExitPending.current) return;
+        cdiExitPending.current = true;
+        try {
+          const synced = await sync.flushCdi().catch(() => false);
+          if (!frame?.isConnected || frame !== (containerRef.current as unknown)) return;
+          if (!synced && !window.confirm('Cloud save not confirmed. Exit anyway? Cancel to stay in the game.')) return;
+        } finally {
+          cdiExitPending.current = false;
+        }
+      }
+    }
     const gameplayExitPath = returningToFavorites
       ? '/favorites'
       : `/system/${systemId}${returnGame ? `?returnGame=${encodeURIComponent(returnGame)}` : ''}`;

@@ -11245,12 +11245,22 @@ function resolveConfiguredAutomaticSaveCore(runtimeGame) {
   return coreId;
 }
 
-function isAllowedAutomaticSaveCore(runtimeGame, requestedCoreId, launchSession = null) {
+function isAllowedAutomaticSaveCore(runtimeGame, requestedCoreId, launchSession = null, auth = null) {
   const coreId = String(requestedCoreId || '').trim();
-  // SAME writes per-disc mk48t08 NVRAM, not libretro SAVE_RAM. Only
-  // the Windows reader has opted in to this wire format.
+  // SAME uses a single per-disc mk48t08, never generic libretro SAVE_RAM.
   if (runtimeGame.systemId === 'cdi') {
-    return coreId === 'same_cdi' && launchSession?.clientId === 'desktop-windows'
+    if (coreId !== 'same_cdi') return false;
+    if (!launchSession) {
+      return auth?.authSource === 'cookie' && auth.device?.clientId === 'web'
+        && Boolean(auth.user?.id) && ['cdi', 'same_cdi'].includes(resolveConfiguredAutomaticSaveCore(runtimeGame));
+    }
+    if (launchSession.clientId === 'ps5-native') {
+      // Only the paired, approved direct TLS branch can supply this flat ticket.
+      return auth?.authSource === 'bearer' && auth.payload?.clientId === 'ps5-native'
+        && auth.payload.authOrigin === 'lan_pair' && Boolean(auth.payload.pairId && auth.user?.id)
+        && !launchSession.id;
+    }
+    return launchSession.clientId === 'desktop-windows'
       && launchSession.status === 'active' && launchSession.systemId === 'cdi'
       && launchSession.gameKey === runtimeGame.gameKey
       && Boolean(launchSession.id && launchSession.deviceId && launchSession.userId);
@@ -34087,7 +34097,7 @@ function collectRawCdBundleFiles(srcPath) {
         return buildRemoteAuthError(res, 401, 'PS3 save account access is no longer active');
       }
     }
-    if (!isAllowedAutomaticSaveCore(game, coreId, req.automaticSaveLaunch)) {
+    if (!isAllowedAutomaticSaveCore(game, coreId, req.automaticSaveLaunch, auth)) {
       return res.status(409).json({
         error: 'Automatic saves are not enabled for this game launch lane',
         code: 'SAVE_SYNC_CORE_MISMATCH',
@@ -34164,6 +34174,12 @@ function collectRawCdBundleFiles(srcPath) {
         target: issued.target,
         latest: issued.latest,
         conflicts: issued.conflicts,
+        // Keep browser NVRAM separate from anonymous play and other household profiles.
+        ...(game.systemId === 'cdi' && auth.authSource === 'cookie' ? {
+          cdiSlot: crypto.createHash('sha256').update(JSON.stringify([
+            'same_cdi', auth.user.id, saveGameKey,
+          ])).digest('hex').slice(0, 32),
+        } : {}),
         ...(cap32Plus ? { cap32Plus } : {}),
         ...(game.systemId === 'ps3' ? { identity: {
           systemId: game.systemId,

@@ -192,6 +192,7 @@
     </div>
     <div id="emulator-container"></div>
     <script src="/emuhub-player-cheats.js"></script>
+    <script src="/emuhub-save-sync.js?v=same-cdi-1"></script>
     <script>
       const SYSTEM_ID_ALIASES = {
         segacd: 'segaCD',
@@ -5347,7 +5348,7 @@
       // SAME keeps game progress in MAME's per-title NVRAM, not SAVE_RAM.
       // A browser can discard the iframe without running retro_deinit.
       const cdiSaveMounts = new WeakSet();
-      function installCdiSaveFlush(emulator) {
+      function installCdiSaveFlush(emulator, cloudEnabled) {
         const manager = emulator?.gameManager;
         const fs = manager?.FS;
         const save = manager?.Module?._eh_nvram;
@@ -5357,10 +5358,12 @@
         const flush = () => {
           if (window.EJS_emulator === emulator && emulator.started) save();
         };
-        const interval = window.setInterval(flush, 15000);
+        const interval = cloudEnabled ? 0 : window.setInterval(flush, 15000);
         const onHide = () => { if (document.hidden) flush(); };
-        document.addEventListener('visibilitychange', onHide);
-        window.addEventListener('pagehide', flush);
+        if (!cloudEnabled) {
+          document.addEventListener('visibilitychange', onHide);
+          window.addEventListener('pagehide', flush);
+        }
         const unmount = fs.unmount.bind(fs);
         fs.unmount = (path) => {
           if (path !== '/data/saves') return unmount(path);
@@ -6418,7 +6421,8 @@
             mountExternalBundle(window.__EMUHUB_WOLF3D_BUNDLE_URL, '/usr/local/share/games/wolf3d/');
           }
 
-          const forceBiosBundle = false;
+          // A recognized DVC disc needs the combined BIOS even on a new library.
+          const forceBiosBundle = sameMpeg;
           const usesDolphinFamilyCore = DOLPHIN_SYSTEMS.has(systemId) && (window.EJS_core === 'dolphin' || window.EJS_core === ISHIIRUKA_CORE_ID);
           const shouldMountDosSupportBundle = !(
             usesDosLikeLaunchAdapter
@@ -6974,9 +6978,16 @@
             window.EJS_onGameStart = (...args) => {
               previousOnGameStart?.(...args);
               scheduleCdiStartupActivation(window.EJS_emulator);
-              installCdiSaveFlush(window.EJS_emulator);
+              installCdiSaveFlush(window.EJS_emulator, cdiCloud?.enabled);
               scheduleCdiSavedShader(window.EJS_emulator, cdiSavedShader, runtimeRevision);
             };
+            const cdiCloud = sameMpeg && window.EmuHubSaveSync
+              ? await window.EmuHubSaveSync.prepare({ systemId, gameKey, coreId: 'same_cdi', title: window.EJS_gameName })
+              : null;
+            if (cdiCloud?.stopLaunch) {
+              setStatus('Launch stopped. Check your CD-i saves in Profile.');
+              return;
+            }
           }
 
           // 3. Load EmulatorJS runtime with cache-busting revision
