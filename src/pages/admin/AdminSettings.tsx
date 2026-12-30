@@ -31,6 +31,7 @@ import { clearMediaCache } from '@/lib/mediaCache';
 import { clearArtLayerFailureCache } from '@/components/ArtLayers';
 import DisplaySettings from '@/components/DisplaySettings';
 import AdminUserManager from '@/components/admin/AdminUserManager';
+import HouseholdPairing from '@/components/admin/HouseholdPairing';
 import IgdbCredentialsSection from '@/pages/admin/IgdbCredentialsSection';
 import {
   retroAchievementsSupportLabel,
@@ -1583,6 +1584,9 @@ export default function AdminSettings() {
             value={settings.remoteAccess}
             onChange={(remoteAccess) => update('remoteAccess', remoteAccess)}
           />
+          <SettingsSection title="PS5 LAN pairing" icon={<Users className="h-3.5 w-3.5" />}>
+            <HouseholdPairing policyPending={dirty || saving} />
+          </SettingsSection>
         </TabsContent>
 
         {/* ── Frontend ── */}

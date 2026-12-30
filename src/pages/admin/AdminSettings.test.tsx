@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import AdminSettings from '@/pages/admin/AdminSettings';
+import { AdminAuthContext } from '@/lib/admin-auth-context';
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -15,6 +16,9 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const path = new URL(String(input), 'http://emuhub.test').pathname;
+    if (path === '/api/admin/accounts/household') return jsonResponse({
+      settings: { pickerEnabled: true, nativeLanEasyLogin: false }, easyLoginBlocker: null, profiles: [],
+    });
     if (path === '/api/admin/settings') {
       return jsonResponse({
         touchpadStyle: 'system-artwork',
@@ -41,6 +45,20 @@ afterEach(() => {
 });
 
 describe('AdminSettings section deep links', () => {
+  it('shows PS5 LAN pairing beside Accounts policy and waits for unsaved policy edits', async () => {
+    render(<AdminAuthContext.Provider value={{
+      user: { id: 'owner', username: 'owner', nickname: 'Owner', role: 'admin', status: 'active' },
+      refreshSession: async () => true, signOut: async () => {},
+    }}>
+      <MemoryRouter initialEntries={['/settings?tab=users']}><AdminSettings /></MemoryRouter>
+    </AdminAuthContext.Provider>);
+    expect(await screen.findByRole('heading', { name: 'PS5 LAN pairing' })).toBeVisible();
+    expect(await screen.findByRole('switch', { name: 'Password-free PS5 pairing' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('switch', { name: /Require PS5 sign-in/ }));
+    expect(screen.getByText('Save your settings before editing PS5 pairing.')).toBeVisible();
+    expect(screen.queryByRole('switch', { name: 'Password-free PS5 pairing' })).toBeNull();
+  });
+
   it('saves separate Web and native Netplay preferences without the server setup flag', async () => {
     render(<MemoryRouter initialEntries={['/settings?tab=frontend']}><AdminSettings /></MemoryRouter>);
     const web = await screen.findByRole('switch', { name: 'Web Player Netplay', checked: true });
