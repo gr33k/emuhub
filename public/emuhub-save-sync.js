@@ -33,7 +33,26 @@
     statusText: null,
     statusDot: null,
     cap32PlusRequested: false,
+    cdiSlot: '',
+    cdiPath: '',
+    cdiAcknowledged: null,
+    cdiClosing: false,
   };
+
+  function sameCdi() {
+    return state.context?.systemId === 'cdi' && state.context.coreId === 'same_cdi';
+  }
+
+  function equalBytes(left, right) {
+    return left?.length === 8192 && right?.length === 8192 && left.every((byte, i) => byte === right[i]);
+  }
+
+  // SAME timekpr.cpp: MK48T08 offsets 0x1ff9..0x1fff are the running clock.
+  // Compare progress without clock ticks; transfers and readbacks always use the whole chip.
+  function sameCdiProgress(left, right) {
+    return left?.length === 8192 && right?.length === 8192
+      && left.subarray(0, 0x1ff9).every((byte, i) => byte === right[i]);
+  }
 
   function normalizeContext(input = {}) {
     return {
@@ -211,6 +230,17 @@
     });
     if (!response.ok) return false;
     const payload = await response.json();
+    if (sameCdi()) {
+      if (payload.enabled === false) return false;
+      if (!/^[a-f0-9]{32}$/.test(payload.cdiSlot) || (state.cdiSlot && state.cdiSlot !== payload.cdiSlot)
+        || payload.target?.kind !== 'battery' || payload.target?.coreId !== 'same_cdi'
+        || payload.target.maxBytes !== 8192 || !Array.isArray(payload.conflicts)
+        || (payload.latest !== null && (!Number.isSafeInteger(payload.latest?.revision)
+          || payload.latest.revision <= 0 || !/^[a-f0-9]{64}$/.test(payload.latest.sha256)))) {
+        throw new Error('Invalid CD-i cloud slot or changed profile');
+      }
+      state.cdiSlot = payload.cdiSlot;
+    }
     if (expectedId && payload.latest?.id !== expectedId) return false;
     if (hydrate && payload.conflicts?.length) {
       return chooseBeforePlay(payload, id => createSession({ hydrate: true, expectedId: id }));
@@ -243,6 +273,14 @@
         throw new Error(`Latest save could not be loaded (${latestResponse.status})`);
       }
       const bytes = new Uint8Array(await latestResponse.arrayBuffer());
+      if (sameCdi()) {
+        const hash = await digest(bytes);
+        if (bytes.length !== 8192 || (hash && hash !== state.lastHash)
+          || latestResponse.headers.get('X-EmuHub-Save-SHA256') !== state.lastHash
+          || latestResponse.headers.get('X-EmuHub-Save-Revision') !== String(state.baseRevision)) {
+          throw new Error('CD-i save changed during restore');
+        }
+      }
       if (expectedId && latestResponse.headers.get('X-EmuHub-Save-SHA256') !== payload.latest.sha256) return false;
       const maxBytes = Number(payload.target?.maxBytes || 0);
       if (!bytes.length || !maxBytes || bytes.length > maxBytes) throw new Error('Latest save failed client size validation');
@@ -271,6 +309,45 @@
       current += `/${segment}`;
       if (!FS.analyzePath(current).exists) FS.mkdir(current);
     }
+  }
+
+  // MAME opens the clock chip during callMain, before the usual EJS start hook.
+  // Give the mounted CHD a profile-specific basename without touching the original disc or local saves.
+  function installCdiRuntime(emulator) {
+    const start = emulator.startGame;
+    emulator.startGame = function (...args) {
+      const manager = this.gameManager;
+      const fs = manager?.FS;
+      try {
+        if (this.getCore() !== 'same_cdi' || typeof manager.Module?._eh_nvram !== 'function'
+          || !/^[^/\\\0]+\.chd$/i.test(this.fileName)) throw new Error('Unsupported CD-i runtime');
+        const name = 'eh-' + state.cdiSlot;
+        const path = '/data/saves/SAME_CDI/same_cdi/nvram/' + name + '/cdimono1/mk48t08';
+        const read = file => fs.analyzePath(file).exists ? fs.readFile(file) : null;
+        const local = read(path);
+        const remote = state.initialBuffer;
+        if (local && !sameCdiProgress(local, remote) && (!remote || !sameCdiProgress(local, read(path + '.synced')))) {
+          throw new Error('Unsynced CD-i save preserved on this device');
+        }
+        fs.rename('/' + this.fileName, '/' + name + '.chd');
+        this.fileName = name + '.chd';
+        if (remote) {
+          ensureFsPath(fs, path);
+          fs.writeFile(path, remote);
+          if (!equalBytes(read(path), remote)) throw new Error('CD-i save readback failed');
+          fs.writeFile(path + '.synced', remote);
+        }
+        state.initialBuffer = null;
+        state.cdiAcknowledged = remote;
+        state.cdiPath = path;
+      } catch (error) {
+        state.blocked = true;
+        setStatus('error', 'Restore stopped', error.message);
+        this.startGameError(error.message);
+        return;
+      }
+      return start.apply(this, args);
+    };
   }
 
   function hydrateRuntime() {
@@ -306,7 +383,8 @@
       ? new Uint8Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
       : new Uint8Array(bytes);
     if (!view.length) return;
-    const nextHash = await digest(view);
+    if (sameCdi() && (view.length !== 8192 || sameCdiProgress(view, state.cdiAcknowledged))) return;
+    const nextHash = sameCdi() ? '' : await digest(view);
     if (nextHash && nextHash === state.lastHash) return;
     if (!await ensureFreshTicket()) throw new Error('Save session could not be renewed');
     setStatus('saving', 'Saving…');
@@ -348,8 +426,15 @@
       return;
     }
     if (!response.ok) throw new Error(payload.error || `Save upload failed (${response.status})`);
+    if (sameCdi() && (!Number.isSafeInteger(payload.version?.revision) || payload.version.revision < 1
+      || !/^[a-f0-9]{64}$/.test(payload.version.sha256))) throw new Error('Invalid CD-i save acknowledgement');
     state.baseRevision = Number(payload.version?.revision || state.baseRevision || 0);
     state.lastHash = String(payload.version?.sha256 || nextHash || '');
+    if (sameCdi()) {
+      state.cdiAcknowledged = view;
+      const fs = state.emulator.gameManager.FS;
+      if (fs.analyzePath(state.cdiPath).exists) fs.writeFile(state.cdiPath + '.synced', view);
+    }
     setStatus('synced', payload.deduplicated ? 'Up to date' : 'Synced');
   }
 
@@ -370,6 +455,15 @@
   function captureNow() {
     if (!state.enabled || state.blocked || !state.emulator?.started || !state.emulator.gameManager) return;
     try {
+      if (sameCdi()) {
+        if (!state.cdiPath || state.cdiClosing) return;
+        const manager = state.emulator.gameManager;
+        manager.Module._eh_nvram();
+        const bytes = manager.FS.readFile(state.cdiPath);
+        if (bytes.length !== 8192) throw new Error('Invalid CD-i NVRAM size');
+        queueUpload(bytes);
+        return bytes;
+      }
       if (state.targetKind === 'state') {
         queueUpload(state.emulator.gameManager.getState());
         return;
@@ -380,6 +474,17 @@
     }
   }
 
+  async function flushCdi() {
+    if (!sameCdi() || !state.enabled || !state.emulator?.started) return true;
+    const finalBytes = captureNow();
+    if (!finalBytes) return false;
+    state.cdiClosing = true;
+    await state.queue;
+    const synced = sameCdiProgress(finalBytes, state.cdiAcknowledged);
+    if (!synced) state.cdiClosing = false;
+    return synced;
+  }
+
   function attachRuntimeHooks() {
     state.emulator = window.EJS_emulator || null;
     if (!state.emulator) {
@@ -387,7 +492,9 @@
       setStatus('error', 'Runtime unavailable');
       return;
     }
-    if (state.targetKind === 'state') {
+    if (sameCdi()) {
+      installCdiRuntime(state.emulator);
+    } else if (state.targetKind === 'state') {
       state.emulator.on('saveState', (payload) => queueUpload(payload?.state));
     } else {
       state.emulator.on('saveSaveFiles', queueUpload);
@@ -415,7 +522,7 @@
       hydrateRuntime();
       try { previousGameStart?.(...args); } catch (error) { console.warn('[EmuHub Player] Existing start hook failed:', error); }
       if (state.intervalId) window.clearInterval(state.intervalId);
-      state.intervalId = window.setInterval(captureNow, SAVE_INTERVAL_MS);
+      state.intervalId = window.setInterval(captureNow, sameCdi() ? 15000 : SAVE_INTERVAL_MS);
       if (!state.blocked) setStatus('synced', state.baseRevision > 0 ? 'Restored' : 'Ready');
     };
 
@@ -470,6 +577,10 @@
       state.enabled = false;
       state.blocked = true;
       if (error?.stopLaunch) return { enabled: false, stopLaunch: true, cancelled: !!error.cancelled };
+      if (sameCdi() && state.cdiSlot) {
+        setStatus('error', 'Restore stopped', 'Could not verify the CD-i save. Reopen the game.');
+        return { enabled: false, stopLaunch: true };
+      }
       if (cap32) {
         state.ticket = '';
         state.ticketExpiresAt = 0;
@@ -486,5 +597,5 @@
   }
 
   loadLaunchCredentialsFromLocation();
-  window.EmuHubSaveSync = Object.freeze({ prepare, setLaunchCredentials, chooseBeforePlay });
+  window.EmuHubSaveSync = Object.freeze({ prepare, setLaunchCredentials, chooseBeforePlay, flushCdi });
 })();

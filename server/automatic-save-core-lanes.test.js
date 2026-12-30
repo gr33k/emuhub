@@ -30,13 +30,25 @@ const isAllowedAutomaticSaveCore = vm.runInNewContext(
   },
 );
 
-test('SAME requires the matching active Windows launch, no bearer-only or PS5 flat fallback', () => {
+test('SAME requires the matching Windows launch, a Web cookie or authenticated PS5 pairing', () => {
   const game = { systemId: 'cdi', gameKey: 'A' };
   const verified = { id: 'id', userId: 'user', deviceId: 'device', status: 'active',
     gameKey: 'A', systemId: 'cdi', clientId: 'desktop-windows' };
   assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', verified), true);
   assert.equal(isAllowedAutomaticSaveCore(game, 'zcdi', verified), false);
   assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi'), false);
+  const web = { user: { id: 'user' }, authSource: 'cookie', device: { clientId: 'web' } };
+  const paired = { user: web.user, authSource: 'bearer',
+    payload: { authOrigin: 'lan_pair', pairId: 'pair', clientId: 'ps5-native' } };
+  const ps5 = { clientId: 'ps5-native' };
+  assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', null, web), true);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', ps5, paired), true);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', null, paired), false);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', ps5, web), false);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', ps5, { ...paired, payload: { ...paired.payload, pairId: '' } }), false);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', null, { ...web, authSource: 'bearer' }), false);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'zcdi', null, web), false);
+  assert.equal(isAllowedAutomaticSaveCore(game, 'zcdi', ps5, paired), false);
   for (const patch of [{ gameKey: 'B' }, { systemId: 'nes' }, { status: 'ended' },
     { clientId: 'ps5-native' }, { clientId: 'web' }, { userId: '' }, { deviceId: '' }]) {
     assert.equal(isAllowedAutomaticSaveCore(game, 'same_cdi', { ...verified, ...patch }), false);
