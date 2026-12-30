@@ -34,6 +34,28 @@ function createHarness(options = {}) {
   };
 }
 
+test('Windows SAME mk48t08 exact size, new ticket, user and disc isolation', t => {
+  const h = createHarness();
+  t.after(() => h.close());
+  const issue = (gameKey = 'A', userId = USER_A, coreId = 'same_cdi') =>
+    h.store.issueTicket({ userId, gameKey, coreId, systemId: 'cdi' });
+  assert.throws(() => issue('A', USER_A, 'zcdi'), { code: 'SAVE_SYNC_UNSUPPORTED_TARGET' });
+  const first = issue();
+  assert.equal(first.latest, null);
+  assert.equal(first.target.kind, 'battery');
+  assert.equal(first.target.maxBytes, 8192);
+  for (const n of [0, 8191, 8193]) {
+    assert.throws(() => h.store.syncForTicket(first.token, USER_A, Buffer.alloc(n), { baseRevision: 0 }),
+      { code: 'SAVE_SYNC_SIZE_INVALID' });
+  }
+  const bytes = Buffer.alloc(8192, 0x51);
+  const saved = h.store.syncForTicket(first.token, USER_A, bytes, { baseRevision: 0 });
+  assert.equal(saved.version.revision, 1);
+  assert.deepEqual(h.store.readCurrentForTicket(issue().token, USER_A).buffer, bytes);
+  assert.equal(issue('B').latest, null);
+  assert.equal(issue('A', USER_B).latest, null);
+});
+
 function issueSnesTicket(store, userId = USER_A) {
   return store.issueTicket({
     userId,

@@ -11247,6 +11247,14 @@ function resolveConfiguredAutomaticSaveCore(runtimeGame) {
 
 function isAllowedAutomaticSaveCore(runtimeGame, requestedCoreId, launchSession = null) {
   const coreId = String(requestedCoreId || '').trim();
+  // SAME writes per-disc mk48t08 NVRAM, not libretro SAVE_RAM. Only
+  // the Windows reader has opted in to this wire format.
+  if (runtimeGame.systemId === 'cdi') {
+    return coreId === 'same_cdi' && launchSession?.clientId === 'desktop-windows'
+      && launchSession.status === 'active' && launchSession.systemId === 'cdi'
+      && launchSession.gameKey === runtimeGame.gameKey
+      && Boolean(launchSession.id && launchSession.deviceId && launchSession.userId);
+  }
   if (launchSession?.clientId === 'ps5-native') {
     // RPCS3 requires a real verified per-game session, never the flat-save device shortcut.
     if (runtimeGame.systemId === 'ps3') {
