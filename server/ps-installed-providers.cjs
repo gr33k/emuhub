@@ -6,7 +6,7 @@ const { createIgdbFileAuth } = require('../verified-media-adapter/providers');
 const { createSteamGridDBLogo } = require('./switch2-steamgriddb-logo');
 const run = promisify(execFile);
 const MiB = 1024 * 1024;
-const systems = { ps4: [60, 'PlayStation 4'], ps5: [284, 'PlayStation 5'] };
+const systems = { ps2: [58], ps3: [59], ps4: [60, 'PlayStation 4'], ps5: [284, 'PlayStation 5'] };
 const roles = {
   logo: [2, 'wheel-hd', 'wheel'],
   box3d: [4, 'box-3D'],
@@ -44,7 +44,7 @@ async function download(fetcher, url, max, options = {}) {
 }
 
 // Never follow provider-supplied URLs. Rebuild requests from validated IDs and fixed endpoints.
-async function screenSearch(wanted, account, fetcher) {
+async function screenSearch(wanted, account, fetcher, logoOnly) {
   const [systemeid] = systems[wanted.system];
   const request = (name, args, max) => {
     const params = new URLSearchParams({
@@ -68,7 +68,14 @@ async function screenSearch(wanted, account, fetcher) {
     game.noms.some((n) => fold(n?.text) === fold(wanted.title));
   const base = wanted.title.replace(/\s+Remastered[\u00ae\u2122]?\s*$/i, '');
   let game;
-  for (const recherche of new Set([wanted.title, base])) {
+  const disc = wanted.system === 'ps2' || wanted.system === 'ps3';
+  if (disc) {
+    game = (await meta('jeuInfos', { serialnum: wanted.id }))?.jeu;
+    const serial = game?.rom?.romserial;
+    if (!matches(game) || typeof serial !== 'string' || !/^[A-Z]{4}-?\d{5}$/.test(serial)
+        || serial.replace('-', '') !== wanted.id.replace('-', '')) return null;
+  }
+  for (const recherche of disc ? [] : new Set([wanted.title, base])) {
     const rows = (await meta('jeuRecherche', { recherche }))?.jeux || [];
     if (!Array.isArray(rows) || rows.length > 30) unavailable();
     const exact = rows.filter(matches);
@@ -93,6 +100,7 @@ async function screenSearch(wanted, account, fetcher) {
   const media = Array.isArray(game.medias) ? game.medias : [];
   const sources = {};
   for (const [role, [, ...types]] of Object.entries(roles)) {
+    if ((disc || logoOnly) && role !== 'logo') continue;
     const formats = role === 'video' ? ['mp4'] : role === 'logo' ? ['png'] : ['png', 'jpg', 'jpeg'];
     const rank = (m) => (m.region === 'us' ? 0 : m.region === 'wor' ? 1 : 2);
     sources[role] = [];
@@ -262,7 +270,8 @@ function createScraper({
   logos = createSteamGridDBLogo({ configDir, fetchImpl: fetcher }),
   check = validate,
 }) {
-  return async (wanted) => {
+  return async (wanted, logoOnly = false) => {
+    const disc = wanted.system === 'ps2' || wanted.system === 'ps3';
     const result = new Map();
     let attempted = false,
       failed = false,
@@ -287,14 +296,14 @@ function createScraper({
       const ss = credentials();
       if (ss?.user && ss.pass && ss.devId && ss.devPass) {
         attempted = true;
-        const sources = await screenSearch(wanted, ss, fetcher);
+        const sources = await screenSearch(wanted, ss, fetcher, logoOnly);
         if (sources?.conflict) return result;
         await collect(sources);
       }
     } catch {
       failed = true;
     }
-    if ((!result.has('screenshot') || !result.has('box2d')) && igdb.available()) {
+    if (!disc && !logoOnly && (!result.has('screenshot') || !result.has('box2d')) && igdb.available()) {
       attempted = true;
       try {
         await collect(await igdbSearch(wanted, igdb, fetcher));
@@ -302,7 +311,7 @@ function createScraper({
         failed = true;
       }
     }
-    if (matched && !result.has('logo')) {
+    if (!disc && matched && !result.has('logo')) {
       try {
         const logo = await logos.exactLogo(wanted.title);
         if (logo.status === 'logo-candidate' && fold(logo.gameTitle) === fold(wanted.title))

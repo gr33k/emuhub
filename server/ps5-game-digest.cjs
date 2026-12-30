@@ -367,4 +367,4 @@ function mountGameDigest(server, options) {
   });
 }
 
-module.exports = { mountGameDigest, directQueue, lookup, identity, location, receiptName, valid, digest, sha };
+module.exports = { mountGameDigest, directQueue, lookup, identity, location, receiptName, valid, digest, sha, paired, readJson, safe };

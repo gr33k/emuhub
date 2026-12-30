@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { isTrustedHouseholdRequest } = require('./household-security');
+const { paired } = require('./ps5-game-digest.cjs');
 const { createScraper, fold, roles, limit } = require('./ps-installed-providers.cjs');
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const day = 86400000;
@@ -12,13 +13,15 @@ const base = '/api/remote/ps5/installed-media';
 
 function parseRequest(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length > 512) return null;
-  const match =
+  const disc =
+    /^PS23LOGO1\nsystem=(ps2|ps3)\nid=([A-Z]{4}-?\d{5})\ntitle_hex=((?:[a-f0-9]{2}){1,180})\n$/.exec(bytes.toString('latin1'));
+  const match = disc ||
     /^PS45MEDIA1\nsystem=(ps4|ps5)\nid=((?:CUSA|PPSA)\d{5})\ntitle_hex=((?:[a-f0-9]{2}){1,180})\n$/.exec(
       bytes.toString('latin1'),
     );
   if (!match) return null;
   const [, system, id, hex] = match;
-  if (!id.startsWith(system === 'ps4' ? 'CUSA' : 'PPSA')) return null;
+  if (disc ? (id.includes('-') !== (system === 'ps2')) : !id.startsWith(system === 'ps4' ? 'CUSA' : 'PPSA')) return null;
   const title = Buffer.from(hex, 'hex').toString('utf8');
   if (Buffer.from(title).toString('hex') !== hex || !fold(title) || /[\x00-\x1f\x7f-\x9f]/.test(title))
     return null;
@@ -85,7 +88,8 @@ function createJobs({ configDir, scraper, now = Date.now }) {
     });
     if (st && !st.isDirectory()) throw new Error('unsafe cache entry');
     const cached = st && (await readAssets(dir).catch(() => null));
-    if (cached && now() - st.mtimeMs < (cached.length ? 7 * day : day)) return cached;
+    const missingLogo = cached?.length > 0 && !cached.some(a => a.role === 'logo');
+    if (cached && now() - st.mtimeMs < (cached.length && !missingLogo ? 7 * day : day)) return cached;
     const prior = cached || [];
     if (now() < next) return prior.length ? prior : null;
     const disk = await fs.statfs(root);
@@ -93,7 +97,8 @@ function createJobs({ configDir, scraper, now = Date.now }) {
     next = now() + 45000;
     let results;
     try {
-      results = await scraper(job.wanted);
+      results = await scraper(job.wanted, missingLogo);
+      if (missingLogo) results = new Map([...results].filter(([role]) => role === 'logo'));
     } catch (err) {
       if (prior.length) return prior;
       throw err;
@@ -180,10 +185,11 @@ function createJobs({ configDir, scraper, now = Date.now }) {
       });
     return job;
   }
-  async function asset(owner, hash) {
+  async function asset(owner, hash, allowDisc = false) {
     if (!digest.test(hash)) return null;
     for (const job of jobs.values()) {
       if (job.owner !== owner || job.until <= now() || job.status !== 200) continue;
+      if (!allowDisc && ['ps2','ps3'].includes(job.wanted.system)) continue;
       const item = job.assets.find((a) => a.hash === hash);
       if (!item) continue;
       const st = await fs.lstat(job.dir);
@@ -222,6 +228,8 @@ function mountInstalledMedia(server, options) {
   server.post(base, guard, raw({ type: 'text/plain', limit: 512, inflate: false }), (req, res) => {
     const wanted = parseRequest(req.body);
     if (!wanted) return res.status(400).end();
+    const disc = wanted.system === 'ps2' || wanted.system === 'ps3';
+    if (disc && (!options.authenticateDisc || !paired(req, options.authenticateDisc))) return res.status(403).end();
     const job = jobs.request(wanted, sha(req.body), res.locals.mediaOwner);
     if (job.status !== 200) {
       if (job.status === 202 || job.status === 429)
@@ -231,10 +239,11 @@ function mountInstalledMedia(server, options) {
     const rows = job.assets.map((a) => [a.role, a.size, a.hash].join('\t'));
     res
       .type('text/plain')
-      .send(['PS45MEDIA1', wanted.system, wanted.id].join('\t') + '\n' + rows.join('\n') + '\n');
+      .send([disc ? 'PS23LOGO1' : 'PS45MEDIA1', wanted.system, wanted.id].join('\t') + '\n' + rows.join('\n') + '\n');
   });
   server.get(base + '/:hash', guard, async (req, res) => {
-    const found = await jobs.asset(res.locals.mediaOwner, req.params.hash).catch(() => null);
+    const disc = options.authenticateDisc && paired(req, options.authenticateDisc);
+    const found = await jobs.asset(res.locals.mediaOwner, req.params.hash, Boolean(disc)).catch(() => null);
     if (!found) return res.status(404).end();
     res.type(found.role === 'video' ? 'video/mp4' : 'image/png').send(found.data);
   });
