@@ -25,6 +25,7 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 | Build | What changed |
 | --- | --- |
+| 37 | SAME CD-i plays recognized MPEG editions in the Web Player with an optional Digital Video Cartridge ROM from Admin > BIOS. Compatible native clients can request the combined BIOS automatically. The original ZIP stays unchanged. |
 | 36 | Paired PS5 clients can browse PS3 folders, original Xbox ISOs, Wii U WUA files and prepared Vita ZIPs. PS2 and PS3 disc logos use the serial and title. Missing PS4 and PS5 logos can refresh without replacing other artwork. |
 | 35 | Signed-in clients can show the server version. Paired PS5 clients can submit reviewed bug reports to GitHub through an [optional server relay](scripts/release/PS5-REPORTS.md). Reporting is off by default. |
 | 34 | Native clients can check for updates on their installed channel, beta or stable. Admin still offers stable installers only. Nothing downloads or installs automatically. |
