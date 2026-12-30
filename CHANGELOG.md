@@ -25,6 +25,7 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 | Build | What changed |
 | --- | --- |
+| 35 | Signed-in clients can show the server version. Paired PS5 clients can submit reviewed bug reports to GitHub through an [optional server relay](scripts/release/PS5-REPORTS.md). Reporting is off by default. |
 | 34 | Native clients can check for updates on their installed channel, beta or stable. Admin still offers stable installers only. Nothing downloads or installs automatically. |
 | 33 | PS5 Storage can verify unchanged ROMs again after a drive remount. Loading messages now use the same pixel font in Admin and the Web Player. |
 | 32 | PS5 Storage can verify more games automatically, including prepared discs and extracted DS games. Manage Web Netplay in Admin under Settings > Frontend. The native preference is reserved for future EmuHub lobbies. |
