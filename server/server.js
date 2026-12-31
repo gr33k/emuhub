@@ -38075,6 +38075,9 @@ mgmt.use('/api', (req, res, next) => {
 // Parse the legacy large management payload only after authentication. Public
 // account and narrowly scoped remote routes above keep their much smaller
 // parsers, so an unauthenticated request cannot spend memory on a 25 MB body.
+require('./steamgriddb-admin-credentials').mountSteamGridCredentials(mgmt, {
+  directory: CONFIG_DIR, requireAdminAccount, json: express.json,
+});
 mgmt.use('/api/admin/igdb-credentials', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();

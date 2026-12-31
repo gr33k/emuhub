@@ -33,6 +33,7 @@ import DisplaySettings from '@/components/DisplaySettings';
 import AdminUserManager from '@/components/admin/AdminUserManager';
 import HouseholdPairing from '@/components/admin/HouseholdPairing';
 import IgdbCredentialsSection from '@/pages/admin/IgdbCredentialsSection';
+import SteamGridCredentialsSection from '@/pages/admin/SteamGridCredentialsSection';
 import {
   retroAchievementsSupportLabel,
   type RetroAchievementsSupportMatrix,
@@ -1487,6 +1488,7 @@ export default function AdminSettings() {
           </SettingsSection>
 
           <IgdbCredentialsSection />
+          <SteamGridCredentialsSection />
 
         </TabsContent>
 

@@ -5,7 +5,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { isTrustedHouseholdRequest } = require('./household-security');
 const { paired } = require('./ps5-game-digest.cjs');
-const { createScraper, fold, roles, limit } = require('./ps-installed-providers.cjs');
+const { createScraper, fold, roles, limit, needsResize } = require('./ps-installed-providers.cjs');
 const { productFor } = require('./ps-installed-sony.cjs');
 const { MediaBackoff, pool, pacedScraper } = require('./ps-installed-schedule.cjs');
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -70,7 +70,7 @@ function createJobs({ configDir, scraper, now = Date.now }) {
   const flights = new Map();
   const read = pool(2, 16, now);
   const write = pool(1, 8, now);
-  async function readAssets(dir) {
+  async function readAssets(dir, installed) {
     const list = JSON.parse(await readFile(path.join(dir, 'index.json'), 2048));
     if (!Array.isArray(list) || list.length > Object.keys(roles).length) throw new Error('bad index');
     const output = [];
@@ -87,7 +87,7 @@ function createJobs({ configDir, scraper, now = Date.now }) {
         throw new Error('bad role');
       const data = await readFile(path.join(dir, hash), limit(role));
       if (size !== data.length || hash !== sha(data)) throw new Error('bad object');
-      output.push({ role, hash, size });
+      output.push({ role, hash, size, invalid: installed && role !== 'video' && needsResize(data) });
     }
     return output;
   }
@@ -98,11 +98,14 @@ function createJobs({ configDir, scraper, now = Date.now }) {
       if (err.code !== 'ENOENT') throw err;
     });
     if (st && !st.isDirectory()) throw new Error('unsafe cache entry');
-    const cached = st && (await readAssets(dir).catch(() => null));
-    const prior = cached || [];
+    const installed = ['ps4', 'ps5'].includes(job.wanted.system);
+    const cached = st && (await readAssets(dir, installed).catch(() => null));
+    // Never advertise an oversized digest. Re-fetch the failed role on the
+    // normal repair path, keeping unrelated working assets.
+    const prior = (cached || []).filter(a => !a.invalid).map(({role, hash, size}) => ({role, hash, size}));
     const missing = missingStills(job.wanted, prior);
     const ttl = missing.length ? retryStills : prior.length ? 7 * day : day;
-    return { prior, missing, fresh: cached && now() - st.mtimeMs < ttl };
+    return { prior, missing, fresh: cached && cached.length === prior.length && now() - st.mtimeMs < ttl };
   }
   async function populate(job) {
     const { prior, missing, fresh } = await read(() => inspect(job));
