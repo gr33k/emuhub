@@ -4,6 +4,24 @@ import AdminClients from './AdminClients';
 
 afterEach(() => vi.unstubAllGlobals());
 
+it.each([false, true])('offers a verified beta independently of stable availability (%s)', async stable => {
+  const version = 'v0.1.0-beta.1';
+  const name = 'EmuHub-PS5-0.1.0-beta.1.pkg';
+  const url = `https://github.com/gr33k/emuhub-ps5/releases/download/${version}/${name}`;
+  const clients = [{
+    id: 'ps5', latestChannel: 'Beta', latestPrerelease: true, latestVersion: version,
+    status: stable ? 'available' : 'unavailable',
+    asset: stable ? { url: '/stable.pkg' } : undefined,
+    channels: { beta: { version, asset: { name, url, size: 42, sha256: 'a'.repeat(64) } } },
+  }];
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ schemaVersion: 1, clients }) })));
+  render(<AdminClients />);
+  expect(await screen.findByRole('link', { name: 'Download beta' })).toHaveAttribute('href', url);
+  const link = screen.queryByRole('link', { name: 'Download stable' });
+  if (stable) expect(link).toHaveAttribute('href', '/stable.pkg');
+  else expect(link).toBeNull();
+});
+
 it('keeps all seven platforms in one aligned list and separates previews from verified downloads', async () => {
   const clients = ['windows', 'macos', 'ios', 'android', 'firetv', 'webos', 'ps5'].map(id => ({
     repositoryUrl: `https://github.com/gr33k/emuhub-${id}`,
@@ -33,6 +51,7 @@ it('keeps all seven platforms in one aligned list and separates previews from ve
   expect(mac.getByRole('link', { name: 'v2-beta' })).toHaveAttribute('href', '/preview');
   expect(mac.getByText('Beta')).toBeInTheDocument();
   expect(mac.queryByText(/Download/)).toBeNull();
+  expect(list.queryByText('Download beta')).toBeNull();
   expect(list.getByText('Check failed. Try again.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Check releases' }));
   await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('client-releases?refresh=1'), expect.anything()));
