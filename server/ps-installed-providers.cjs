@@ -4,6 +4,8 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { createIgdbFileAuth } = require('../verified-media-adapter/providers');
 const { createSteamGridDBLogo } = require('./switch2-steamgriddb-logo');
+const { linkedProduct, sonyImages } = require('./ps-installed-sony.cjs');
+const { linkedApp, steamImages } = require('./ps-installed-steam.cjs');
 const run = promisify(execFile);
 const MiB = 1024 * 1024;
 const systems = { ps2: [58], ps3: [59], ps4: [60, 'PlayStation 4'], ps5: [284, 'PlayStation 5'] };
@@ -44,7 +46,7 @@ async function download(fetcher, url, max, options = {}) {
 }
 
 // Never follow provider-supplied URLs. Rebuild requests from validated IDs and fixed endpoints.
-async function screenSearch(wanted, account, fetcher, logoOnly) {
+async function screenSearch(wanted, account, fetcher) {
   const [systemeid] = systems[wanted.system];
   const request = (name, args, max) => {
     const params = new URLSearchParams({
@@ -100,7 +102,7 @@ async function screenSearch(wanted, account, fetcher, logoOnly) {
   const media = Array.isArray(game.medias) ? game.medias : [];
   const sources = {};
   for (const [role, [, ...types]] of Object.entries(roles)) {
-    if ((disc || logoOnly) && role !== 'logo') continue;
+    if (disc && role !== 'logo') continue;
     const formats = role === 'video' ? ['mp4'] : role === 'logo' ? ['png'] : ['png', 'jpg', 'jpeg'];
     const rank = (m) => (m.region === 'us' ? 0 : m.region === 'wor' ? 1 : 2);
     sources[role] = [];
@@ -125,35 +127,7 @@ async function screenSearch(wanted, account, fetcher, logoOnly) {
           limit(role),
         );
         if (!item.format.startsWith('jp')) return bytes;
-        await probe(bytes, 'jpeg_pipe', 'mjpeg');
-        return pipe(
-          'ffmpeg',
-          [
-            '-v',
-            'error',
-            '-max_alloc',
-            '67108864',
-            '-protocol_whitelist',
-            'pipe',
-            '-threads',
-            '1',
-            '-f',
-            'jpeg_pipe',
-            '-i',
-            'pipe:0',
-            '-frames:v',
-            '1',
-            '-threads',
-            '1',
-            '-c:v',
-            'png',
-            '-f',
-            'image2pipe',
-            'pipe:1',
-          ],
-          bytes,
-          limit(role),
-        );
+        return toPng(bytes, 'jpeg_pipe', limit(role));
       });
     }
   }
@@ -186,7 +160,7 @@ async function igdbSearch(wanted, auth, fetcher) {
     'games',
     'search ' +
       JSON.stringify(wanted.title) +
-      '; fields name,platforms,cover.image_id,screenshots.image_id; limit 20;',
+      '; fields name,platforms,cover.image_id,screenshots.image_id,websites.url; limit 20;',
   );
   const exact = games.filter(
     (g) =>
@@ -210,7 +184,7 @@ async function igdbSearch(wanted, auth, fetcher) {
           ),
       ];
   }
-  return sources;
+  return { sources, product: linkedProduct(wanted.id, exact[0].websites), app: linkedApp(exact[0].websites) };
 }
 
 // Force a single demuxer and pipe only the downloaded bytes. No playlists or network input.
@@ -220,7 +194,7 @@ async function pipe(program, args, bytes, maxBuffer) {
   proc.child.stdin.end(bytes);
   return (await proc).stdout;
 }
-async function validate(role, bytes) {
+async function validate(role, bytes, requireWheel = false) {
   const video = role === 'video';
   if (
     !bytes.length ||
@@ -230,7 +204,8 @@ async function validate(role, bytes) {
       : bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a')
   )
     unavailable();
-  return probe(bytes, video ? 'mov' : 'png_pipe', video ? 'h264' : 'png');
+  await probe(bytes, video ? 'mov' : 'png_pipe', video ? 'h264' : 'png');
+  if (role === 'logo' && requireWheel) await checkWheel(bytes);
 }
 async function probe(bytes, format, codec) {
   const args = [
@@ -262,6 +237,39 @@ async function probe(bytes, format, codec) {
     unavailable();
 }
 
+async function toPng(bytes, format, max, bounds) {
+  await probe(bytes, format, format === 'jpeg_pipe' ? 'mjpeg' : 'png');
+  const filter = bounds
+    ? ['-vf', "scale=w='min(iw," + bounds[0] + ")':h='min(ih," + bounds[1] + ")':force_original_aspect_ratio=decrease"]
+    : [];
+  return pipe('ffmpeg', [
+    '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'pipe',
+    '-threads', '1', '-f', format, '-i', 'pipe:0', '-frames:v', '1',
+    ...filter, '-threads', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1',
+  ], bytes, max);
+}
+
+async function storeAsset(role, url, read) {
+  let bytes = await read(url, limit(role));
+  const jpg = /\.jpe?g$/i.test(url);
+  const bounds = role === 'logo' ? [1200, 700] : [1920, 1080];
+  if (jpg || (bytes.length >= 24 && (bytes.readUInt32BE(16) > bounds[0] || bytes.readUInt32BE(20) > bounds[1]))) {
+    bytes = await toPng(bytes, jpg ? 'jpeg_pipe' : 'png_pipe', limit(role), bounds);
+  }
+  return bytes;
+}
+
+async function checkWheel(bytes) {
+  // A provider's logo label alone does not exclude opaque tiles or empty art.
+  const alpha = await pipe('ffmpeg', [
+    '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'pipe',
+    '-threads', '1', '-f', 'png_pipe', '-i', 'pipe:0', '-frames:v', '1',
+    '-vf', 'format=rgba,alphaextract,scale=64:64:flags=area', '-threads', '1',
+    '-pix_fmt', 'gray', '-f', 'rawvideo', 'pipe:1',
+  ], bytes, 4096);
+  if (alpha.length !== 4096 || !alpha.some(a => a < 16) || !alpha.some(a => a > 128)) unavailable();
+}
+
 function createScraper({
   configDir,
   credentials,
@@ -270,20 +278,22 @@ function createScraper({
   logos = createSteamGridDBLogo({ configDir, fetchImpl: fetcher }),
   check = validate,
 }) {
-  return async (wanted, logoOnly = false) => {
+  return async (wanted, only = null) => {
     const disc = wanted.system === 'ps2' || wanted.system === 'ps3';
     const result = new Map();
+    const needs = role => (!only || only.includes(role)) && !result.has(role);
     let attempted = false,
       failed = false,
       matched = false;
     async function collect(sources) {
       if (sources) matched = true;
       for (const [role, candidates] of Object.entries(sources || {})) {
-        if (result.has(role)) continue;
+        if (!needs(role)) continue;
         for (const fetchAsset of candidates) {
           try {
             const bytes = await fetchAsset();
-            await check(role, bytes);
+            await check(role, bytes, !disc);
+            if (!disc && [...result.values()].some(previous => previous.equals(bytes))) continue;
             result.set(role, bytes);
             break;
           } catch {
@@ -296,22 +306,28 @@ function createScraper({
       const ss = credentials();
       if (ss?.user && ss.pass && ss.devId && ss.devPass) {
         attempted = true;
-        const sources = await screenSearch(wanted, ss, fetcher, logoOnly);
+        const sources = await screenSearch(wanted, ss, fetcher);
         if (sources?.conflict) return result;
         await collect(sources);
       }
     } catch {
       failed = true;
     }
-    if (!disc && !logoOnly && (!result.has('screenshot') || !result.has('box2d')) && igdb.available()) {
+    let product = wanted.contentId, app;
+    if (!disc && (needs('screenshot') || needs('box2d') || needs('logo')) && igdb.available()) {
       attempted = true;
       try {
-        await collect(await igdbSearch(wanted, igdb, fetcher));
+        const found = await igdbSearch(wanted, igdb, fetcher);
+        if (found) {
+          product ||= found.product;
+          app = found.app;
+          await collect(found.sources);
+        }
       } catch {
         failed = true;
       }
     }
-    if (!disc && matched && !result.has('logo')) {
+    if (!disc && matched && needs('logo')) {
       try {
         const logo = await logos.exactLogo(wanted.title);
         if (logo.status === 'logo-candidate' && fold(logo.gameTitle) === fold(wanted.title))
@@ -320,6 +336,27 @@ function createScraper({
         failed = true;
       }
     }
+    async function storeFallback(lookup) {
+      if (disc || (!needs('logo') && !needs('screenshot'))) return;
+      attempted = true;
+      const read = (url, max) => download(fetcher, url, max);
+      try {
+        const images = await lookup(read);
+        for (const role of ['logo', 'screenshot']) {
+          if (images?.[role] && needs(role))
+            await collect({ [role]: [() => storeAsset(role, images[role], read)] });
+        }
+      } catch {
+        failed = true;
+      }
+    }
+    if (product) await storeFallback(async read => {
+      const paths = await sonyImages(wanted, product, fold, read);
+      if (!paths) return null;
+      return Object.fromEntries(Object.entries(paths).map(([key, value]) =>
+        [key, 'https://image.api.playstation.com/' + value]));
+    });
+    if (app) await storeFallback(read => steamImages(app, wanted.title, fold, read));
     if ((!attempted || failed) && !result.size) unavailable();
     return result;
   };

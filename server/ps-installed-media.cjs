@@ -6,8 +6,15 @@ const { createHash } = require('node:crypto');
 const { isTrustedHouseholdRequest } = require('./household-security');
 const { paired } = require('./ps5-game-digest.cjs');
 const { createScraper, fold, roles, limit } = require('./ps-installed-providers.cjs');
+const { productFor } = require('./ps-installed-sony.cjs');
+const { MediaBackoff, pool, pacedScraper } = require('./ps-installed-schedule.cjs');
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const day = 86400000;
+const retryStills = 600000;
+function missingStills(wanted, assets) {
+  if (wanted.system !== 'ps4' && wanted.system !== 'ps5') return [];
+  return ['logo', 'screenshot'].filter(role => !assets.some(a => a.role === role));
+}
 const digest = /^[0-9a-f]{64}$/;
 const base = '/api/remote/ps5/installed-media';
 
@@ -16,7 +23,7 @@ function parseRequest(bytes) {
   const disc =
     /^PS23LOGO1\nsystem=(ps2|ps3)\nid=([A-Z]{4}-?\d{5})\ntitle_hex=((?:[a-f0-9]{2}){1,180})\n$/.exec(bytes.toString('latin1'));
   const match = disc ||
-    /^PS45MEDIA1\nsystem=(ps4|ps5)\nid=((?:CUSA|PPSA)\d{5})\ntitle_hex=((?:[a-f0-9]{2}){1,180})\n$/.exec(
+    /^PS45MEDIA1\nsystem=(ps4|ps5)\nid=((?:CUSA|PPSA)\d{5})\ntitle_hex=((?:[a-f0-9]{2}){1,180})\n(?:content_id=([A-Z0-9_-]{36})\n)?$/.exec(
       bytes.toString('latin1'),
     );
   if (!match) return null;
@@ -25,7 +32,9 @@ function parseRequest(bytes) {
   const title = Buffer.from(hex, 'hex').toString('utf8');
   if (Buffer.from(title).toString('hex') !== hex || !fold(title) || /[\x00-\x1f\x7f-\x9f]/.test(title))
     return null;
-  return { system, id, title };
+  if (!match[4]) return { system, id, title };
+  if (!productFor(id, match[4])) return null;
+  return { system, id, title, contentId: match[4] };
 }
 
 // Only this cache is disposable. Never use the library, game paths or the console's own files.
@@ -58,8 +67,9 @@ async function readFile(file, max) {
 function createJobs({ configDir, scraper, now = Date.now }) {
   const root = path.join(configDir, 'ps-installed-media-v1');
   const jobs = new Map();
-  let busy = false,
-    next = 0;
+  const flights = new Map();
+  const read = pool(2, 16, now);
+  const write = pool(1, 8, now);
   async function readAssets(dir) {
     const list = JSON.parse(await readFile(path.join(dir, 'index.json'), 2048));
     if (!Array.isArray(list) || list.length > Object.keys(roles).length) throw new Error('bad index');
@@ -68,6 +78,7 @@ function createJobs({ configDir, scraper, now = Date.now }) {
       if (
         typeof role !== 'string' ||
         !Object.hasOwn(roles, role) ||
+        output.some(item => item.role === role || item.hash === hash) ||
         typeof hash !== 'string' ||
         !digest.test(hash) ||
         !Number.isSafeInteger(size) ||
@@ -80,7 +91,7 @@ function createJobs({ configDir, scraper, now = Date.now }) {
     }
     return output;
   }
-  async function populate(job) {
+  async function inspect(job) {
     await ensureDir(root);
     const dir = job.dir;
     const st = await fs.lstat(dir).catch((err) => {
@@ -88,17 +99,31 @@ function createJobs({ configDir, scraper, now = Date.now }) {
     });
     if (st && !st.isDirectory()) throw new Error('unsafe cache entry');
     const cached = st && (await readAssets(dir).catch(() => null));
-    const missingLogo = cached?.length > 0 && !cached.some(a => a.role === 'logo');
-    if (cached && now() - st.mtimeMs < (cached.length && !missingLogo ? 7 * day : day)) return cached;
     const prior = cached || [];
-    if (now() < next) return prior.length ? prior : null;
+    const missing = missingStills(job.wanted, prior);
+    const ttl = missing.length ? retryStills : prior.length ? 7 * day : day;
+    return { prior, missing, fresh: cached && now() - st.mtimeMs < ttl };
+  }
+  async function populate(job) {
+    const { prior, missing, fresh } = await read(() => inspect(job));
+    if (fresh) return prior;
+    try {
+      return await write(() => refresh(job, prior, missing));
+    } catch (err) {
+      if (err instanceof MediaBackoff && prior.length) return prior;
+      throw err;
+    }
+  }
+  async function refresh(job, prior, missing) {
+    const dir = job.dir;
     const disk = await fs.statfs(root);
     if (disk.bavail * disk.bsize < 128 * 1024 ** 2) throw new Error('insufficient cache space');
-    next = now() + 45000;
     let results;
     try {
-      results = await scraper(job.wanted, missingLogo);
-      if (missingLogo) results = new Map([...results].filter(([role]) => role === 'logo'));
+      // A first fetch may bring optional roles. Repairs must never displace working art.
+      const repair = prior.length && missing.length ? missing : null;
+      results = await scraper(job.wanted, repair);
+      if (repair) results = new Map([...results].filter(([role]) => repair.includes(role)));
     } catch (err) {
       if (prior.length) return prior;
       throw err;
@@ -115,12 +140,14 @@ function createJobs({ configDir, scraper, now = Date.now }) {
         )
           throw new Error('invalid asset');
         const hash = sha(data);
-        if (!list.some((a) => a.hash === hash))
-          await fs.writeFile(path.join(stage, hash), data, { flag: 'wx', mode: 0o600 });
+        // A repaired role must not reuse the other role's bytes.
+        if (list.some(a => a.hash === hash) ||
+            prior.some(a => a.hash === hash && role !== a.role)) continue;
+        await fs.writeFile(path.join(stage, hash), data, { flag: 'wx', mode: 0o600 });
         list.push({ role, hash, size: data.length });
       }
       for (const item of prior) {
-        if (results.has(item.role)) continue;
+        if (list.some(a => a.role === item.role)) continue;
         if (!list.some((a) => a.hash === item.hash))
           await fs.copyFile(path.join(dir, item.hash), path.join(stage, item.hash));
         list.push(item);
@@ -140,14 +167,18 @@ function createJobs({ configDir, scraper, now = Date.now }) {
           (await readFile(path.join(target, 'index.json'), 2048)
             .then((bytes) => JSON.parse(bytes).reduce((n, r) => n + Number(r.size), 0))
             .catch(() => 0)) || 0;
-        entries.push({ target, size, time: st.mtimeMs });
+        entries.push({ target, size, time: st.mtimeMs, key: f.name });
         total += size;
       }
       // One writer; evict only our generated entries, never any imported media.
       entries.sort((a, b) => b.time - a.time);
-      while (entries.length && (entries.length >= 512 || total > 2 * 1024 ** 3)) {
+      let count = entries.length;
+      while (count >= 512 || total > 2 * 1024 ** 3) {
         const oldest = entries.pop();
+        if (!oldest) throw new Error('media cache busy');
+        if (flights.has(oldest.key)) continue;
         await fs.rm(oldest.target, { recursive: true, force: true });
+        count--;
         total -= oldest.size;
       }
       await fs.rm(dir, { recursive: true, force: true });
@@ -159,30 +190,44 @@ function createJobs({ configDir, scraper, now = Date.now }) {
   }
   function request(wanted, key, owner) {
     const clock = now();
-    for (const [k, job] of jobs) if (job.until <= clock) jobs.delete(k);
+    for (const [k, job] of jobs) if ((job.expire ?? job.until) <= clock) jobs.delete(k);
     const id = owner + ':' + key;
     const existing = jobs.get(id);
     if (existing) return existing;
-    if (busy || jobs.size >= 256) return { status: 429 };
+    if (jobs.size >= 256) return { status: 429, until: clock + 5000 };
     const job = { owner, wanted, dir: path.join(root, key), status: 202, until: Infinity };
     jobs.set(id, job);
-    busy = true;
-    job.done = populate(job)
+    // Only the full authenticated request digest may coalesce. Grants, status
+    // and owner-specific asset reads remain distinct even on simultaneous hits.
+    let flight = flights.get(key);
+    if (!flight) {
+      flight = populate(job).finally(() => flights.delete(key));
+      flights.set(key, flight);
+    }
+    job.done = flight
       .then((assets) => {
-        if (!assets) {
-          job.status = 429;
-          return;
-        }
         job.assets = assets;
+        job.missing = missingStills(wanted, assets);
         job.status = assets.length ? 200 : 204;
       })
-      .catch(() => {
-        job.status = 503;
+      .catch(err => {
+        if (err instanceof MediaBackoff) {
+          job.status = 429;
+          job.until = Math.max(now() + 1000, err.until);
+        } else job.status = 503;
       })
       .finally(() => {
-        job.until = job.status === 429 ? next : now() + (job.status === 503 ? 60000 : 600000);
-        busy = false;
+        if (job.status !== 429) job.until = now() + (job.status === 503 ? 60000 : 600000);
+        // Keep deferred status long enough for polling but don't pin a grant
+        // slot for a long upstream pause. The provider enforces the full delay.
+        else if (job.until > now() + 60000) job.expire = now() + 60000;
       });
+    // Share a single short wait across polls. Verified disk hits usually finish
+    // before it elapses, so a warm scan does not cost one poll per game.
+    job.quick = new Promise(resolve => {
+      const timer = setTimeout(resolve, 35);
+      job.done.then(() => { clearTimeout(timer); resolve(); });
+    });
     return job;
   }
   async function asset(owner, hash, allowDisc = false) {
@@ -204,7 +249,9 @@ function createJobs({ configDir, scraper, now = Date.now }) {
 
 function mountInstalledMedia(server, options) {
   const { authenticatePaired, raw } = options;
-  const jobs = createJobs({ ...options, scraper: options.scraper || createScraper(options) });
+  const scraper = options.scraper || pacedScraper(
+    fetcher => createScraper({ ...options, fetcher }), options);
+  const jobs = createJobs({ ...options, scraper });
   function guard(req, res, next) {
     res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
     const auth =
@@ -225,15 +272,26 @@ function mountInstalledMedia(server, options) {
     res.locals.mediaOwner = sha(JSON.stringify([auth.payload.pairId, auth.user.id]));
     next();
   }
-  server.post(base, guard, raw({ type: 'text/plain', limit: 512, inflate: false }), (req, res) => {
+  server.post(base, guard, raw({ type: 'text/plain', limit: 512, inflate: false }), async (req, res) => {
     const wanted = parseRequest(req.body);
     if (!wanted) return res.status(400).end();
     const disc = wanted.system === 'ps2' || wanted.system === 'ps3';
     if (disc && (!options.authenticateDisc || !paired(req, options.authenticateDisc))) return res.status(403).end();
     const job = jobs.request(wanted, sha(req.body), res.locals.mediaOwner);
+    if (job.status === 202) await job.quick;
+    // Keep legacy clients able to consume good rows, not perpetual 202s.
+    if (!disc && job.missing) {
+      res.set('X-EmuHub-Missing-Stills', job.missing.join(',') || 'none');
+      if (job.missing.length) res.set('Retry-After', String(retryStills / 1000));
+    }
     if (job.status !== 200) {
-      if (job.status === 202 || job.status === 429)
-        res.set('Retry-After', job.status === 202 ? '3' : '15');
+      if ([202, 429, 503].includes(job.status)) {
+        const remaining = job.status === 202 ? 1000 : job.until - (options.now || Date.now)();
+        const seconds = String(Math.max(1, Math.ceil(remaining / 1000)));
+        res.set('Retry-After', seconds);
+        if (!disc && job.status !== 503)
+          return res.status(job.status).type('text/plain').send(seconds + '\n');
+      }
       return res.status(job.status).end();
     }
     const rows = job.assets.map((a) => [a.role, a.size, a.hash].join('\t'));
