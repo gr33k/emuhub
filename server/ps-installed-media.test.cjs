@@ -26,6 +26,109 @@ const game = {
   rom: { romserial: 'PPSA-12345' },
 };
 const key = createHash('sha256').update(raw).digest('hex');
+const product = 'UP1234-PPSA12345_00-ABCDEFGHIJKLMNOP';
+
+function storePage(media, name = wanted.title, id = product) {
+  const entry = { id, name, personalizedMeta: { media } };
+  const body = JSON.stringify({ cache: { ['Product:' + product]: entry } });
+  return new Response('<script type="application/json">' + body + '</script>');
+}
+
+test('optional public product is bound to the installed ID, never a client URL or arbitrary suffix', () => {
+  const parse = value => parseRequest(Buffer.from(raw + 'content_id=' + value + '\n'));
+  assert.deepEqual(parse(product), { ...wanted, contentId: product });
+  for (const bad of ['https://example.org/a', product.replace('PPSA', 'CUSA'), product.replace('5_', '6_'),
+    product.replace('UP', 'ZZ'), product + '\ntitle=x', product + ' ', product.replace('ABC', '../')])
+    assert.equal(parse(bad), null);
+});
+
+test('original PS45 request can use a unique exact Store link, preserves existing art and refuses substitutions', async () => {
+  const root = 'https://store.playstation.com/en-us/product/';
+  const image = 'https://image.api.playstation.com/vulcan/img/rnd/';
+  const calls = [];
+  const run = (urls, logoOnly = false) => createScraper({
+    ...mock,
+    credentials: () => ({}),
+    igdb: { available: () => true, credentials: async () => ({}) },
+    fetcher: async (url, options) => {
+      calls.push(url);
+      assert.equal(options.redirect, 'error');
+      if (url.endsWith('/platforms')) return json([{ id: 167, name: 'PlayStation 5' }]);
+      if (url.endsWith('/games')) return json([{ name: wanted.title, platforms: [167],
+        websites: urls.map(url => ({ url })), cover: { image_id: 'one' } }]);
+      if (url.startsWith('https://images.igdb.com/')) return new Response('existing cover');
+      if (url === root + product) return storePage([
+        { role: 'MASTER', type: 'IMAGE', url: image + 'icon.png' },
+        { role: 'PREVIEW', type: 'VIDEO', url: image + 'movie.mp4' },
+        { role: 'SCREENSHOT', type: 'IMAGE', url: image + 'scene.png' },
+      ]);
+      if (url === image + 'scene.png') return new Response('scene');
+      throw Error('unexpected fetch');
+    },
+  })(wanted, logoOnly ? ['logo'] : null);
+  assert.deepEqual([...(await run([root + product])).keys()], ['box2d', 'screenshot']);
+  assert.equal(calls.filter(x => x.startsWith(image)).length, 1);
+  assert.equal((await run([root + product], true)).size, 0);
+  assert.equal(calls.filter(x => x.startsWith(image)).length, 1);
+  for (const urls of [[root + product, root + product.replace('ABC','BCD')],
+    [root + product.replace('PPSA','CUSA')], [root.replace('.com/', '.com.example/') + product]]) {
+    calls.length = 0;
+    assert.deepEqual([...(await run(urls)).keys()], ['box2d']);
+    assert.equal(calls.some(url => url.startsWith(root)), false);
+  }
+});
+
+test('wrong edition, redirect, invalid host and cover or trailer only cannot produce a wheel', async () => {
+  const media = [{ type: 'IMAGE', role: 'LOGO', url: 'https://image.api.playstation.com/vulcan/logo.png' }];
+  for (const page of [storePage(media, 'Orbit Test II'), storePage(media, wanted.title, 'other'),
+    storePage([{...media[0],role:'GAMEHUB_COVER_ART'}, {...media[0],type:'VIDEO',role:'PREVIEW'}]),
+    storePage([{...media[0],url:'https://image.api.playstation.com.example/vulcan/logo.png'}]),
+    storePage([{...media[0],url:'https://image.api.playstation.com/vulcan/../logo.png'}])]) {
+    const calls = [];
+    const scraper = createScraper({ ...mock, credentials: () => ({}),
+      fetcher: async url => { calls.push(url); return page; } });
+    assert.equal((await scraper({ ...wanted, contentId: product })).size, 0);
+    assert.equal(calls.length, 1);
+  }
+  await assert.rejects(createScraper({ ...mock, credentials: () => ({}),
+    fetcher: async () => Response.redirect('https://example.org') })({ ...wanted, contentId: product }));
+});
+
+test('a Store LOGO must have both visible and transparent pixels', async t => {
+  const { spawnSync } = require('node:child_process');
+  if (['ffmpeg', 'ffprobe'].some(bin => spawnSync(bin, ['-version']).error?.code === 'ENOENT'))
+    return t.skip('media tools are supplied by the Docker runtime');
+  const url = 'https://image.api.playstation.com/vulcan/img/game.png';
+  for (const [alpha, valid] of [['255', false], ['0', false], ['if(lt(X,32),0,255)', true]]) {
+    const img = spawnSync('ffmpeg', [
+      '-v','error','-f','lavfi','-i',"color=white:s=64x64,format=rgba,geq=r=255:g=255:b=255:a='" + alpha + "'",
+      '-threads','1','-frames:v','1','-c:v','png','-pix_fmt','rgba','-f','image2pipe','pipe:1',
+    ]);
+    assert.equal(img.status, 0, img.stderr.toString());
+    const scraper = createScraper({ ...mock, credentials: () => ({}), check: validate,
+      fetcher: async link => link === url ? new Response(img.stdout) : storePage([{ type: 'IMAGE', role: 'LOGO', url }]),
+    });
+    const get = scraper({ ...wanted, contentId: product }, ['logo']);
+    if (valid) assert.deepEqual((await get).get('logo'), img.stdout);
+    else await assert.rejects(get);
+  }
+});
+
+test('Sony cannot displace a standard wheel or bypass a ScreenScraper serial conflict', async () => {
+  for (const conflict of [false, true]) {
+    const calls = [];
+    const scraper = createScraper({ ...mock, fetcher: async url => {
+      calls.push(url);
+      if (url.includes('jeuRecherche')) return json({ response: { jeux: [game] } });
+      if (url.includes('jeuInfos')) return json({ response: { jeu: { ...game,
+        rom: conflict ? { romserial: 'PPSA00000' } : game.rom, medias: [{ type:'wheel',format:'png' }] } } });
+      return new Response('standard');
+    } });
+    const result = await scraper({ ...wanted, contentId: product }, ['logo']);
+    assert.equal(result.get('logo')?.toString(), conflict ? undefined : 'standard');
+    assert.ok(calls.every(url => new URL(url).host === 'api.screenscraper.fr'));
+  }
+});
 
 test('request accepts exact installed IDs and valid UTF8 only', () => {
   assert.deepEqual(parseRequest(Buffer.from(raw)), wanted);
@@ -78,7 +181,7 @@ test('mixed role responses keep both boxes; no framed wheels, composites, extern
           },
         });
       calls.push(u.searchParams.get('media'));
-      return new Response('fixture');
+      return new Response(u.searchParams.get('media'));
     },
   });
   assert.deepEqual([...(await scraper(wanted))].map(([k]) => k).sort(), [
@@ -127,7 +230,7 @@ test('IGDB only supplies stills for the exact platform and title, never trailers
           },
         ]);
       assert.equal(new URL(url).host, 'images.igdb.com');
-      return new Response('fixture');
+      return new Response(new URL(url).pathname);
     },
   });
   assert.deepEqual([...(await scraper(wanted)).keys()], ['box2d', 'screenshot']);
@@ -158,11 +261,14 @@ test('one job per request, digest and owner scoped reads, no repeat download aft
   const job = jobs.request(wanted, key, 'a');
   assert.equal(job.status, 202);
   assert.equal(jobs.request(wanted, key, 'a'), job);
-  assert.equal(jobs.request(wanted, 'b'.repeat(64), 'b').status, 429);
+  const peer = jobs.request(wanted, key, 'peer');
+  assert.notEqual(job, peer);
+  await peer.done;
   await job.done;
   assert.equal(job.status, 200);
   const hash = job.assets[0].hash;
   assert.equal(await jobs.asset('b', hash), null);
+  assert.deepEqual((await jobs.asset('peer', hash)).data, data);
   assert.deepEqual((await jobs.asset('a', hash)).data, data);
   const second = createJobs({ configDir, scraper });
   assert.equal(await second.asset('a', hash), null);
@@ -222,9 +328,9 @@ test('PS4/5 missing-logo retry is bounded, keeps working art and reads by owner'
     const configDir=await store(t);
     let time=Date.now();
     const calls=[];
-    const jobs=createJobs({configDir,now:()=>time,scraper:async (_,onlyLogo)=>{
-      calls.push(onlyLogo);
-      return onlyLogo?new Map([['logo',Buffer.from('logo')],['box2d',Buffer.from('other')]]):new Map([['box2d',Buffer.from('cover')]]);
+    const jobs=createJobs({configDir,now:()=>time,scraper:async (_,only)=>{
+      calls.push(only);
+      return only?new Map([['logo',Buffer.from('logo')],['box2d',Buffer.from('other')]]):new Map([['box2d',Buffer.from('cover')]]);
     }});
     async function poll(){
       const job=jobs.request({...wanted,system,id},key,'original');
@@ -233,15 +339,119 @@ test('PS4/5 missing-logo retry is bounded, keeps working art and reads by owner'
       return job.assets;
     }
     const [cover]=await poll();
-    time+=23*3600000;
+    time+=9*60000;
     assert.deepEqual(await poll(),[cover]);
-    time+=2*3600000;
+    time+=2*60000;
     const [logo,prior]=await poll();
     assert.equal(logo.role,'logo');
     assert.deepEqual(prior,cover);
     assert.equal(await jobs.asset('other',logo.hash),null);
     assert.equal((await jobs.asset('original',cover.hash)).data.toString(),'cover');
     await poll();
-    assert.deepEqual(calls,[false,true]);
+    assert.deepEqual(calls,[null,['logo','screenshot']]);
   }
+});
+
+test('PS4/5 require two distinct stills; video absence does not trigger repairs', async t => {
+  for (const [system,id] of [['ps4','CUSA12345'],['ps5','PPSA12345']]) {
+    for (const missing of ['logo','screenshot']) {
+      const configDir = await store(t);
+      const title = {...wanted,system,id};
+      const good = missing === 'logo' ? 'screenshot' : 'logo';
+      let time = Date.now();
+      const calls = [];
+      const start = () => createJobs({configDir,now:()=>time,scraper:async (_,only)=>{
+        calls.push(only);
+        const next = new Map([[good,Buffer.from(only ? 'wrong' : 'original')]]);
+        if (only) next.set(missing,Buffer.from('new'));
+        return next;
+      }});
+      const first = start().request(title,key,'device');
+      await first.done;
+      assert.deepEqual(first.missing,[missing]);
+      const {mtimeMs} = await fs.stat(first.dir);
+      time = mtimeMs + 590000;
+      const cached = start().request(title,key,'device');
+      await cached.done;
+      assert.deepEqual(cached.missing,[missing]);
+      time = mtimeMs + 610000;
+      const jobs = start();
+      const complete = jobs.request(title,key,'device');
+      await complete.done;
+      assert.deepEqual(complete.missing,[]);
+      assert.equal(complete.assets.length,2);
+      assert.equal((await jobs.asset('device',first.assets[0].hash)).data.toString(),'original');
+      time += 3600000;
+      const warm = start().request(title,key,'device');
+      await warm.done;
+      assert.deepEqual(warm.missing,[]);
+      assert.deepEqual(calls,[null,[missing]]);
+    }
+  }
+});
+
+test('repair only downloads the missing screenshot, never a video or a second logo', async () => {
+  const calls = [];
+  const scrape = createScraper({...mock,fetcher:async url=>{
+    if (url.includes('jeuRecherche')) return json({response:{jeux:[game]}});
+    if (url.includes('jeuInfos')) return json({response:{jeu:{...game,medias:[
+      {type:'ss',format:'png'},{type:'wheel',format:'png'},{type:'video',format:'mp4'}]}}});
+    calls.push(new URL(url).searchParams.get('media'));
+    return new Response('still');
+  }});
+  assert.deepEqual([...(await scrape(wanted,['screenshot'])).keys()],['screenshot']);
+  assert.deepEqual(calls,['ss']);
+});
+
+test('a cover or repeated logo cannot fill the missing screenshot across a repair', async t => {
+  const configDir = await store(t);
+  let time = Date.now();
+  const jobs = createJobs({configDir,now:()=>time,scraper:async (_,only)=>
+    new Map([[only ? 'screenshot' : 'logo',Buffer.from('same')]])});
+  for (let pass=0; pass<2; pass++) {
+    const job = jobs.request(wanted,key,'paired');
+    await job.done;
+    assert.equal(job.status,200);
+    assert.deepEqual(job.missing,['screenshot']);
+    assert.deepEqual(job.assets.map(a=>a.role),['logo']);
+    time += 610000;
+  }
+});
+
+test('unique platform link, Steam app ID and exact edition required; no trailer/image substitutions', async () => {
+  const {linkedApp, steamImages} = require('./ps-installed-steam.cjs');
+  const root = 'https://store.steampowered.com/app/';
+  const shot = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/123/ss_' + 'a'.repeat(40) + '.1920x1080.jpg';
+  assert.equal(linkedApp([{url:root+'123/Orbit_Test/'}]),'123');
+  assert.equal(linkedApp([{url:root+'123/'},{url:root+'456/'}]),null);
+  assert.equal(linkedApp([{url:root.replace('.com/','.com.other/')+'123/'}]),null);
+  const data = {steam_appid:123,type:'game',name:wanted.title,screenshots:[{path_full:shot+'?t=1'}]};
+  const run = changes => steamImages('123',wanted.title,s=>s,async url=>{
+    assert.equal(url,'https://store.steampowered.com/api/appdetails?appids=123&l=english');
+    return Buffer.from(JSON.stringify({123:{success:true,data:{...data,...changes}}}));
+  });
+  assert.equal((await run({})).screenshot,shot);
+  for (const changes of [{steam_appid:456},{type:'dlc'},{name:'Orbit Test Deluxe'}])
+    assert.equal(await run(changes),null);
+  for (const url of [shot.replace('/123/','/456/'),shot.replace('shared.','other.'),shot+'?redirect=1'])
+    assert.equal((await run({screenshots:[{path_full:url}]})).screenshot,undefined);
+});
+
+test('legacy PS45MEDIA1 uses a linked exact Steam logo only if the primary sources lack one', async () => {
+  const calls = [];
+  const scrape = createScraper({...mock,credentials:()=>({}),
+    igdb:{available:()=>true,credentials:async()=>({})},fetcher:async (url,options)=>{
+      calls.push(url);
+      assert.equal(options.redirect,'error');
+      if (url.endsWith('/platforms')) return json([{id:167,name:'PlayStation 5'}]);
+      if (url.endsWith('/games')) return json([{name:wanted.title,platforms:[167],
+        websites:[{url:'https://store.steampowered.com/app/123/Orbit/'}]}]);
+      if (url.startsWith('https://store.steampowered.com/api/appdetails?'))
+        return json({123:{success:true,data:{steam_appid:123,type:'game',name:wanted.title}}});
+      if (url === 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/123/logo.png')
+        return new Response('test-logo');
+      throw Error('unexpected call');
+    }});
+  assert.equal((await scrape(wanted,['logo'])).get('logo').toString(),'test-logo');
+  assert.equal(calls.length,4);
 });
