@@ -8,6 +8,7 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 | Build | What changed |
 | --- | --- |
+| 42 | Choose between conflicting saves and keep the other copy in History. Sync compatible CD-i saves across devices, manage LAN pairing and SteamGridDB credentials, and fetch better PS4 and PS5 wheel artwork. The PS5 client is a separate package. |
 | 21 | The Web core updater installs only the updates you select and protects custom files. SuperGrafx games can load RetroAchievements again. |
 | 11 | Local HTTPS keeps its identity across restarts. Servers can handle paired PS5 sessions. Web games no longer need a PlayStation 2 folder to start. |
 | 10 | Admin shows available server updates. With the optional Linux helper, you can back up and update from the dashboard. |
