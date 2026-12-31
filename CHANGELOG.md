@@ -25,7 +25,6 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 | Build | What changed |
 | --- | --- |
-| 42 | Manage the SteamGridDB key in Settings > Credentials. PS4 and PS5 artwork checks resize oversized logos, skip review cards and try other sources for missing images. |
 | 41 | PS5 clients can fetch artwork for installed PS4 and PS5 games without the 45-second wait between titles. Missing wheel logos and screenshots retry separately, with PlayStation Store and Steam as fallback sources for matched games. |
 | 40 | Admin → Settings → Accounts now lets you review household players and enable password-free PS5 pairing on a trusted LAN. Existing devices keep their approved players. |
 | 39 | Continue supported SAME CD-i MPEG games between the signed-in Web Player and Windows. Web waits for saves on exit and skips clock-only changes. Paired PS5 support requires a compatible client and is still in testing. |
