@@ -23,6 +23,8 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 ## Nightly
 
+**PS5 client Beta 1 (private testing):** Server nightly .42 adds artwork improvements for the native client. The console PKG is a separate release, not part of the Docker image. [PKG availability](https://emuhub.tv/clients/#ps5) · [Requirements and setup](https://github.com/gr33k/emuhub/wiki/PS5-Client)
+
 | Build | What changed |
 | --- | --- |
 | 42 | Manage the SteamGridDB key in Settings > Credentials. PS4 and PS5 artwork checks resize oversized logos, skip review cards and try other sources for missing images. |
