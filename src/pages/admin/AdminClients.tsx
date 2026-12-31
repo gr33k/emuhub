@@ -3,6 +3,13 @@ import { Download, ExternalLink, RefreshCw } from 'lucide-react';
 import { API_BASE } from '@/config/api';
 import { Button } from '@/components/ui/button';
 
+interface ClientAsset {
+  name: string;
+  url: string;
+  size: number;
+  sha256: string;
+}
+
 interface ClientRelease {
   id: string;
   name: string;
@@ -18,7 +25,8 @@ interface ClientRelease {
   version?: string;
   publishedAt?: string;
   releaseUrl?: string;
-  asset?: { name: string; url: string; size: number; sha256: string };
+  asset?: ClientAsset;
+  channels?: { beta?: { version: string; asset: ClientAsset } };
 }
 
 interface ReleaseCatalog {
@@ -105,6 +113,7 @@ export default function AdminClients() {
               {catalog.clients.map(client => {
                 const platform = platforms[client.id];
                 const ready = client.status === 'available' && client.asset;
+                const beta = client.channels?.beta;
                 const version = client.latestVersion || client.version;
                 const versionUrl = client.latestReleaseUrl || client.releaseUrl;
                 const statusColor = client.latestPrerelease ? 'text-amber-400' : ready ? 'text-emerald-400' : 'text-muted-foreground';
@@ -136,7 +145,15 @@ export default function AdminClients() {
                         {ready && (
                           <Button asChild size="sm" className="h-8 px-2 text-xs">
                             <a href={ready.url} target="_blank" rel="noopener noreferrer" title={ready.name}>
-                              <Download className="mr-1 h-3.5 w-3.5" />{client.latestPrerelease ? 'Download stable' : 'Download'}
+                              <Download className="mr-1 h-3.5 w-3.5" />{client.latestPrerelease || beta ? 'Download stable' : 'Download'}
+                            </a>
+                          </Button>
+                        )}
+                        {beta?.asset?.url && (
+                          <Button asChild variant="outline" size="sm" className="h-8 px-2 text-xs">
+                            <a href={beta.asset.url} target="_blank" rel="noopener noreferrer" title={beta.asset.name}>
+                              <Download className="mr-1 h-3.5 w-3.5" />Download beta
+                              {beta.version !== version && <span className="ml-1">{beta.version}</span>}
                             </a>
                           </Button>
                         )}
@@ -154,7 +171,7 @@ export default function AdminClients() {
           </table>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Select a platform to open its GitHub project or a version to see the release. Private projects require access. Direct downloads are for verified stable installers only.</p>
+      <p className="text-xs text-muted-foreground">Select a platform to open its GitHub project or a version to see the release. Direct downloads appear for verified stable and beta packages. Beta builds are for testing.</p>
     </div>
   );
 }
