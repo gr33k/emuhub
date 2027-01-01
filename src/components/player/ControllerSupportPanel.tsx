@@ -21,6 +21,7 @@ import {
 import { resolvePlayerControlProfile, type PlayerControlVisual } from "@/lib/playerControlProfiles";
 import { readMenuShortcutPreference, writeMenuShortcutPreference, type MenuShortcut } from "@/lib/gamepadMenuShortcut";
 import { readStandardGamepadState } from "@/lib/gamepadInput";
+import type { CdiStick } from "@/lib/cdiPointer";
 
 interface GamepadSnapshot extends GamepadLike {
   id: string;
@@ -181,6 +182,8 @@ function CompactGamepadDiagram({ family, visual = "standard", systemId = "" }: {
 }
 
 interface ControllerSupportPanelProps {
+  cdiStick?: CdiStick;
+  onCdiStickChange?: (stick: CdiStick) => void;
   systemId?: string;
   gameId?: string;
   coreId?: string;
@@ -379,6 +382,8 @@ const PET_BOMBER_GAMEPAD_ROWS = [
 ];
 
 export function ControllerSupportPanel({
+  cdiStick,
+  onCdiStickChange,
   systemId = "",
   gameId = "",
   coreId = "",
@@ -658,6 +663,24 @@ export function ControllerSupportPanel({
         </div>
 
         {panelTab === "controls" && <>
+
+        {cdiStick && onCdiStickChange && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/45 px-3 py-2 text-xs">
+            <div>
+              <span className="block font-medium text-slate-100">CD-i pointer</span>
+              <span className="text-[10px] text-slate-400">The D-pad always works.</span>
+            </div>
+            <div role="group" aria-label="CD-i pointer" className="flex gap-1">
+              {(["left", "right", "off"] as const).map(stick => (
+                <button key={stick} type="button" aria-pressed={cdiStick === stick}
+                  onClick={() => onCdiStickChange(stick)}
+                  className={`rounded px-2 py-1.5 text-[11px] font-semibold ${cdiStick === stick ? "bg-blue-500 text-white" : "bg-white/5 text-slate-300 hover:bg-white/10"}`}>
+                  {stick === "left" ? "Left stick" : stick === "right" ? "Right stick" : "Off"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {inputModeAvailable && onInputModeChange && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-white/8 bg-slate-950/45 px-3 py-2 text-xs">

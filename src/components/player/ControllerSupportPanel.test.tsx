@@ -26,10 +26,22 @@ afterEach(() => {
 });
 
 describe("ControllerSupportPanel", () => {
+  it("offers CD-i stick choices without a restart", () => {
+    stubGamepads([]);
+    const change = vi.fn();
+    render(<ControllerSupportPanel systemId="cdi" coreId="same_cdi" open cdiStick="left" onCdiStickChange={change} />);
+    expect(screen.getByRole("button", { name: "Left stick" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Right stick" }));
+    fireEvent.click(screen.getByRole("button", { name: "Off" }));
+    expect(change.mock.calls).toEqual([["right"], ["off"]]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("reuses the labeled Help controller artwork for Virtual Boy", () => {
     stubGamepads([]);
 
     render(<ControllerSupportPanel systemId="vb" open />);
+    expect(screen.queryByRole("group", { name: "CD-i pointer" })).toBeNull();
 
     const diagram = screen.getByRole("img", { name: /8BitDo SN30 Pro button positions/ });
     expect(diagram).toBeVisible();

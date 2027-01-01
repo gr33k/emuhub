@@ -5,6 +5,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { assetUrl, fetchLaunchSystemConfig } from '@/config/api';
 import { buildGameRouteSlug, findGameKeyFromSlug } from '@/lib/slug';
 import { ControllerSupportPanel } from '@/components/player/ControllerSupportPanel';
+import { attachCdiPointer, CDI_STICK_KEY, readCdiStick } from '@/lib/cdiPointer';
 import netplayEmblem from '@/assets/netplay-emblem.png';
 import { confirmNetplayRestart, installNetplayToolbar } from '../../public/emuhub-netplay-toolbar.mjs';
 import {
@@ -806,6 +807,13 @@ export default function EmulatorPlayer() {
   const returningToFavorites = new URLSearchParams(location.search).get('returnTo') === 'favorites';
   const clientPerformanceProfile = getClientPerformanceProfile();
   const clientRuntimeFamily = getClientRuntimeProfile().family;
+  const [cdiStick, setCdiStick] = useState(readCdiStick);
+  const webCdi = systemId === 'cdi' && clientRuntimeFamily === 'web' && !embeddedClient;
+  useEffect(() => {
+    if (!webCdi || loading || error || !playerSrc || controlsOpen || playerMenuOpen || nativeMappingOpen) return;
+    const frame = (containerRef.current as unknown as HTMLIFrameElement | null)?.contentWindow;
+    if (frame) return attachCdiPointer(frame, cdiStick);
+  }, [webCdi, loading, error, playerSrc, controlsOpen, playerMenuOpen, nativeMappingOpen, cdiStick]);
   const desktopNativeClient = clientRuntimeFamily === 'desktop-windows'
     || clientRuntimeFamily === 'desktop-macos';
   const enhancedFireTvClient = clientPerformanceProfile === 'enhanced-fire-tv';
@@ -3279,6 +3287,11 @@ export default function EmulatorPlayer() {
         systemId={systemId}
         gameId={gameId}
         coreId={activeCore}
+        cdiStick={webCdi && ['', 'cdi', 'same_cdi'].includes(activeCore) ? cdiStick : undefined}
+        onCdiStickChange={(stick) => {
+          setCdiStick(stick);
+          try { localStorage.setItem(CDI_STICK_KEY, stick); } catch { /* Keep this session's selection. */ }
+        }}
         inputMode={keyboardMode}
         open={controlsOpen && (!hidePlayerChrome || menuControlsOpen)}
         onOpenChange={(open) => {
