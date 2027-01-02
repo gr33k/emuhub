@@ -1247,7 +1247,13 @@ export default function AdminDashboard() {
                           ? <span className="text-amber-300" title="No qualified web core; use a supported native client">Native only</span>
                           : <StatusDot tone={core?.present ? 'good' : 'error'} label={core?.present ? 'Available' : core ? 'Missing' : 'Unmapped'} />}
                       </span>
-                      <span role="cell">{isNativeClientBeta ? <StatusDot tone="warning" label="Beta" /> : <span className="text-muted-foreground" title="Client-specific installation is not tracked here">—</span>}</span>
+                      <span role="cell" title="Native clients bundle their own cores. Support varies by client and game.">
+                        {isNativeClientBeta
+                          ? <StatusDot tone="warning" label="Beta" />
+                          : SYSTEMS[system.id]?.id === system.id
+                            ? <StatusDot tone="good" label="Available" />
+                            : <StatusDot tone="error" label="Unavailable" />}
+                      </span>
                       <span role="cell"><StatusDot tone={mediaStorageState === 'idle' || mediaStorageState === 'loading' ? 'neutral' : mediaStorageState === 'error' ? 'neutral' : mediaBytes > 0 ? 'good' : 'warning'} label={mediaStorageState === 'idle' || mediaStorageState === 'loading' ? 'Checking' : mediaStorageState === 'error' ? 'Unavailable' : mediaBytes > 0 ? 'Stored' : 'No media'} /></span>
                       <span role="cell"><StatusDot tone={system.hasConfig ? 'good' : 'warning'} label={system.hasConfig ? 'Ready' : 'Needs setup'} /></span>
                       <span role="cell" className="text-right">

@@ -216,6 +216,25 @@ describe('AdminDashboard approved overview', () => {
     await waitFor(() => expect(screen.getByTitle('Supported profiles · 2 systems with games')).toBeInTheDocument());
   });
 
+  it('shows native coverage independently of Web core installation and marks unknown systems unavailable', async () => {
+    vi.stubGlobal('fetch', createFetch({
+      systems: [
+        { id: 'snes', name: 'SNES', gameCount: 12, hasConfig: true },
+        { id: 'custom', name: 'Custom', gameCount: 3, hasConfig: true },
+      ],
+      coreStatus: { snes: { core: 'snes9x', present: false, source: 'cdn' } },
+    }));
+
+    render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
+
+    const table = await screen.findByRole('table', { name: 'Detected systems readiness' });
+    const snes = within(table).getByRole('row', { name: /snes/i });
+    expect(within(snes).getAllByRole('cell')[2]).toHaveTextContent('Missing');
+    expect(within(snes).getAllByRole('cell')[3]).toHaveTextContent('Available');
+    const custom = within(table).getByRole('row', { name: /custom/i });
+    expect(within(custom).getAllByRole('cell')[3]).toHaveTextContent('Unavailable');
+  });
+
   it('labels the PS2 catalog as a native-client Beta without claiming a browser core', async () => {
     vi.stubGlobal('fetch', createFetch({
       systems: [{ id: 'ps2', name: 'PlayStation 2', gameCount: 70, hasConfig: true }],

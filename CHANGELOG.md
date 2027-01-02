@@ -28,6 +28,7 @@ Choose the section for the Docker tag you use. **Beta** is the default and `late
 
 | Build | What changed |
 | --- | --- |
+| 44 | The Admin dashboard shows native system availability instead of a dash. Native-only previews keep their Beta label. Web core status still reflects the server's installed cores. |
 | 43 | In the Web Player, SAME CD-i uses the left stick for the pointer. Choose the right stick or Off in Game controls. The D-pad still works. Admin lists verified beta client downloads separately from stable installers. |
 | 42 | Manage the SteamGridDB key in Settings > Credentials. PS4 and PS5 artwork checks resize oversized logos, skip review cards and try other sources for missing images. |
 | 41 | PS5 clients can fetch artwork for installed PS4 and PS5 games without the 45-second wait between titles. Missing wheel logos and screenshots retry separately, with PlayStation Store and Steam as fallback sources for matched games. |
